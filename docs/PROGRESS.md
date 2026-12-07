@@ -38,4 +38,24 @@
 - `config/fitness.yaml`, `config/fuzzy.yaml`, `config/expert_rules.yaml`: içerik ve kaynak
 - `tests/fixtures/expected_digests.yaml`: referans kesim sonuçları ve kaynakları
 
-## Aşama 1: DNA modülü (başlamadı, Melek'in onayı bekleniyor)
+## Aşama 1: DNA ve Enzim Analizi + uygulama kabuğu (tamamlandı, 2026-12-07)
+
+- `digesttwin/models.py`: `SequenceRecord`, `EnzymeInfo`, `CutSite`, `Fragment`, `DigestResult`. Kaynak etiketleri: "kullanıcı girdisi", "referans", "sentetik" ("gerçek" şimdilik kullanılmıyor).
+- `digesttwin/sequence_io.py`: FASTA/düz metin okuma, doğrulama (geçersiz karakter ve 1 tabanlı konum), birden çok FASTA kaydını reddetme, istatistikler, `data/sequences/sequences.yaml` kayıt defteri.
+- `digesttwin/enzymes.py`: katalog `config/enzymes.yaml`'dan; özellikler Bio.Restriction'dan; TODO kayıtları atlanır ve listelenir; bilinmeyen ad veya tek bölgede iki kez kesen enzim → `ConfigError`.
+- `digesttwin/digest.py`: benzersiz kesimler (aynı noktayı kesen enzimler tek kesim), doğrusal n+1 / halkasal n parça, halkasal 0 kesim → "kesilmedi", başa sarma, toplam kontrolü, 0 bp parça koruması.
+- Konum kuralı `tests/test_restriction_convention.py` ile doğrulandı: `search()` kesimden sonraki ilk bazın 1 tabanlı indeksini döndürür.
+- Test durumları tek kaynakta: `tests/fixtures/digest_cases.yaml` (8 temel durum D1–D8 + ek durumlar). `scripts/export_cases.py` → `results/tab1_cases.csv` (18 durum, hepsi geçti).
+- `ui/session.py` (girdi parmak izi ile geçersiz kılma), `ui/sidebar.py` (01–05, 02–05 "yakında", oturumu sıfırla), `ui/tab1.py`, `ui/restriction_map.py` (çakışmayan etiketler; 60'tan fazla kesimde etiketler tabloda).
+- Testler: 81 geçti, 1 atlandı (referans kesim: `expected_digests.yaml` değerleri TODO).
+
+### Sınırlılıklar (Aşama 1)
+
+- Tek tanıma bölgesinde iki kez kesen enzimler (ör. BaeI) desteklenmez; katalogda `ConfigError` ile reddedilir. Aynı not Modül 01'deki yöntem notunda.
+- Parça uzunlukları üst iplik kesim konumlarına göre; yapışkan uç çıkıntıları uzunluğa ayrıca eklenmez.
+- Metilasyon duyarlılığı, yıldız aktivitesi, kısmi kesim ve tampon uyumluluğu modellenmez.
+- Yalnızca A/C/G/T; N gibi belirsiz bazlar reddedilir.
+- Halkasal DNA haritası bu aşamada başlangıç noktasından açılmış doğrusal gösterimdir; halkasal plazmid haritası "İyi olur" kapsamında.
+- Arayüzde şimdilik yalnızca XbaI ve SmaI seçilebilir (8 katalog kaydı TODO).
+
+## Aşama 2: GA modülü (başlamadı, Melek'in onayı bekleniyor)

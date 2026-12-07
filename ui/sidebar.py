@@ -1,0 +1,31 @@
+"""Sidebar: the single navigation of the app."""
+
+from __future__ import annotations
+
+import streamlit as st
+
+from ui.session import reset_session
+
+MODULE_DNA = "01 DNA ve Enzim Analizi"
+MODULES: list[tuple[str, bool]] = [  # (label, implemented)
+    (MODULE_DNA, True),
+    ("02 AI Enzim Optimizasyonu", False),
+    ("03 Sanal Jel", False),
+    ("04 Gerçek Jel Analizi", False),
+    ("05 Karşılaştırma ve Uzman Sistem", False),
+]
+SOON = " (yakında)"
+
+
+def render_sidebar() -> tuple[str, bool]:
+    """Draw the sidebar; return (selected module label, implemented)."""
+    st.sidebar.title("DigestTwin")
+    labels = [label + ("" if done else SOON) for label, done in MODULES]
+    choice = st.sidebar.radio("Modüller", labels, key="nav_module")
+    index = labels.index(choice)
+    st.sidebar.divider()
+    if st.sidebar.button("Oturumu sıfırla", key="reset_session", help="Girdileri ve bütün sonuçları siler."):
+        reset_session(st.session_state)
+        st.rerun()
+    st.sidebar.caption("Çevrimdışı çalışır. Sonuçlar yalnızca bu oturumda tutulur.")
+    return MODULES[index][0], MODULES[index][1]

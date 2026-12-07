@@ -1,0 +1,100 @@
+"""Data classes shared by the computation modules.
+
+Position convention used everywhere in DigestTwin
+-------------------------------------------------
+A cut is described by ``position`` = the number of bases (1-based) on the top
+strand that lie *before* the cut, i.e. the cut is between base ``position``
+and base ``position + 1``.
+
+* Linear DNA:   1 <= position <= length - 1 (a cut at either end is no cut).
+* Circular DNA: 1 <= position <= length; ``position == length`` means the cut
+  lies exactly on the origin junction (between the last and the first base).
+
+Bio.Restriction ``search()`` returns ``position + 1`` (the first base after the
+cut); see tests/test_restriction_convention.py.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+# Source labels (shown in the UI). "gerçek" is intentionally not used yet.
+LABEL_USER = "kullanıcı girdisi"
+LABEL_REFERENCE = "referans"
+LABEL_SYNTHETIC = "sentetik"
+SOURCE_LABELS: frozenset[str] = frozenset({LABEL_USER, LABEL_REFERENCE, LABEL_SYNTHETIC})
+
+# End types (UI text).
+END_BLUNT = "küt"
+END_5_OVERHANG = "5' çıkıntı"
+END_3_OVERHANG = "3' çıkıntı"
+
+
+@dataclass(frozen=True)
+class SequenceRecord:
+    """A validated, upper-case DNA sequence (A/C/G/T only) with its origin."""
+
+    name: str
+    sequence: str
+    source_label: str
+
+    def __post_init__(self) -> None:
+        if self.source_label not in SOURCE_LABELS:
+            raise ValueError(f"Geçersiz kaynak etiketi: {self.source_label!r}")
+
+    def __len__(self) -> int:
+        return len(self.sequence)
+
+
+@dataclass(frozen=True)
+class EnzymeInfo:
+    """Catalogue enzyme; every field except ``source`` is read from Bio.Restriction."""
+
+    name: str
+    site: str
+    cut_notation: str  # Bio.Restriction elucidate(): ^ top-strand cut, _ bottom-strand cut
+    end_type: str
+    source: str = ""
+
+
+@dataclass(frozen=True)
+class CutSite:
+    """One unique cut position and every selected enzyme that cuts there."""
+
+    position: int
+    enzymes: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Fragment:
+    """A fragment between two cuts. ``start``/``end`` are 1-based, inclusive.
+
+    For circular DNA a fragment may run across the origin; then ``end < start``
+    and ``wraps_origin`` is True.
+    """
+
+    start: int
+    end: int
+    length: int
+    wraps_origin: bool = False
+
+
+@dataclass(frozen=True)
+class DigestResult:
+    """Outcome of a digest.
+
+    ``total_ok`` is True/False when fragments exist (sum of lengths == DNA
+    length), and None for an uncut circular molecule (no fragments produced).
+    """
+
+    sequence_length: int
+    circular: bool
+    enzymes: tuple[str, ...]
+    cut_sites: tuple[CutSite, ...]
+    fragments: tuple[Fragment, ...]
+    total_ok: bool | None
+    warnings: tuple[str, ...] = field(default_factory=tuple)
+
+    @property
+    def fragment_lengths(self) -> list[int]:
+        return [f.length for f in self.fragments]

@@ -1,0 +1,12 @@
+# Referans dizi kayıtları. Uygulama yalnızca dosyası bu klasörde bulunan VE
+# erişim numarası (accession) girilmiş kayıtları "referans" etiketiyle örnek olarak sunar.
+# İndirme adımları: README.md -> "Referans dizileri NCBI'dan indirme".
+#
+# Kayıt biçimi:
+#   - file: "<dosya>.fasta"          # bu klasöre göre
+#     name: "<görünen ad>"
+#     accession: "<NCBI erişim numarası ve sürümü, ör. XX_000000.1>"
+#     download_date: "YYYY-MM-DD"
+#     source: "NCBI Nucleotide, <tam URL>"
+source: "TODO: Merve kaynaktan dolduracak"
+sequences: []

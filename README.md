@@ -2,7 +2,7 @@
 
 Restriksiyon enzimleriyle DNA kesimini simüle eden, genetik algoritmayla enzim kombinasyonu arayan, sanal jel çizen, gerçek jel fotoğrafını analiz eden ve beklenen ile gözlenen bantları bulanık mantık ve uzman sistemle karşılaştıran, çevrimdışı çalışan bir Streamlit uygulaması.
 
-Durum: **Aşama 0 (altyapı)**. Bilimsel modüller henüz uygulanmadı. Ayrıntı için [docs/PROGRESS.md](docs/PROGRESS.md) ve [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Durum: **Aşama 1** — Modül 01 (DNA ve Enzim Analizi) çalışıyor; Modül 02–05 "yakında". Ayrıntı için [docs/PROGRESS.md](docs/PROGRESS.md) ve [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Kurulum (Windows, Python 3.12)
 
@@ -31,6 +31,32 @@ py -3.12 -m venv .venv
 ```
 
 Uygulama `http://localhost:8501` adresinde açılır. İnternet bağlantısı gerekmez.
+
+Kesim test durumları tablosu (Merve'nin test belgesi için):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\export_cases.py   # -> results\tab1_cases.csv
+```
+
+## Referans dizileri NCBI'dan indirme
+
+Uygulama internete bağlanmaz; referans FASTA dosyaları önceden elle indirilir ve `data/sequences/` klasörüne konur.
+
+1. https://www.ncbi.nlm.nih.gov/nuccore adresinde dizinin **erişim numarasını sürümüyle** arayın (ör. `XX_000000.1` biçiminde; sürüm numarası önemlidir, dizi güncellenirse değişir).
+2. Kayıt sayfasında **Send to → File → Format: FASTA → Create File** ile indirin.
+3. Dosyayı `data/sequences/<kisa_ad>.fasta` olarak kaydedin. Dosyada **tek bir** FASTA kaydı olmalı; yalnızca A/C/G/T kabul edilir.
+4. `data/sequences/sequences.yaml` dosyasına kayıt ekleyin: `file`, `name`, `accession` (sürümüyle), `download_date` (YYYY-MM-DD), `source` (kaydın tam URL'si).
+5. Erişim numarası girilmiş ve dosyası bulunan kayıtlar uygulamada "Kayıtlı referans dizi" seçeneğinde **referans** etiketiyle görünür.
+
+Topoloji (doğrusal/halkasal) FASTA dosyasından okunmaz; uygulamada seçilir. Plazmidler genellikle halkasaldır; NCBI kaydındaki `LOCUS` satırında `circular` / `linear` yazar.
+
+## Kaynak etiketleri
+
+| Etiket | Ne zaman |
+|---|---|
+| kullanıcı girdisi | Yapıştırılan veya yüklenen dizi |
+| referans | `sequences.yaml`'da erişim numarası kayıtlı dosya |
+| sentetik | Uygulama içi test dizileri (`tests/fixtures/digest_cases.yaml`) |
 
 ## Ekip
 

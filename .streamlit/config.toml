@@ -8,3 +8,5 @@ gatherUsageStats = false
 [server]
 # Uygulama sadece bu bilgisayardan erişilebilir.
 address = "localhost"
+# FASTA yükleme sınırı (MB).
+maxUploadSize = 5

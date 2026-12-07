@@ -1,0 +1,207 @@
+# Aşama 1 kesim test durumları — tek kaynak.
+# tests/test_digest_cases.py ve scripts/export_cases.py bu dosyayı okur.
+#
+# Diziler SENTETİKTİR (biyolojik referans değil); beklenen değerler elle hesaplanmıştır.
+# Konum kuralı: "position" = kesimden ÖNCEKİ baz sayısı (kesim position ile position+1 arasında).
+# Halkasalda position = uzunluk ise kesim tam başlangıç/bitiş birleşimindedir.
+# Kesim gösterimleri Bio.Restriction elucidate(): EcoRI G^AATT_C, BamHI G^GATC_C,
+# Acc65I ve Asp718I G^GTAC_C, MboI ^GATC (N^GATC_N), NlaIII CATG^ (_CATG^).
+source: "Elle hesaplanmış sentetik test dizileri (DigestTwin ekibi)"
+label: sentetik
+
+cases:
+  - id: D1
+    core: true
+    title: "Kesim yok (doğrusal)"
+    input: "AAAAACCCCCGGGGGTTTTT"
+    circular: false
+    enzymes: [EcoRI]
+    calculation: "20 bp dizide GAATTC yok -> 0 kesim -> doğrusal 0+1 = 1 parça = 20 bp."
+    expected:
+      cut_sites: []
+      fragments: [20]
+      warning: "Kesim bulunamadı"
+
+  - id: D1h
+    core: false
+    title: "Kesim yok (halkasal)"
+    input: "AAAAACCCCCGGGGGTTTTT"
+    circular: true
+    enzymes: [EcoRI]
+    calculation: "Halkasal, 0 kesim -> parça yok, 'kesilmedi' uyarısı; toplam kontrolü uygulanamaz."
+    expected:
+      cut_sites: []
+      fragments: []
+      warning: "Kesilmedi"
+
+  - id: D2
+    core: true
+    title: "Doğrusal tek kesim"
+    input: "AAAAGAATTCAAAA"
+    circular: false
+    enzymes: [EcoRI]
+    calculation: "14 bp; GAATTC 5-10. bazlarda, G^AATTC -> kesim 5. bazdan sonra -> 5 + 9 = 14."
+    expected:
+      cut_sites: [{position: 5, enzymes: [EcoRI]}]
+      fragments: [5, 9]
+
+  - id: D3
+    core: true
+    title: "Halkasal tek kesim"
+    input: "AAAAGAATTCAAAA"
+    circular: true
+    enzymes: [EcoRI]
+    calculation: "Aynı 14 bp dizi halkasal; 1 kesim (5. bazdan sonra) -> 1 parça = 14 bp (6. bazdan başlayıp 5. bazda biter)."
+    expected:
+      cut_sites: [{position: 5, enzymes: [EcoRI]}]
+      fragments: [14]
+
+  - id: D4
+    core: true
+    title: "Doğrusal iki enzim"
+    input: "AAGAATTCAAAAGGATCCAA"
+    circular: false
+    enzymes: [EcoRI, BamHI]
+    calculation: "20 bp; GAATTC 3-8 -> kesim 3'ten sonra; GGATCC 13-18, G^GATCC -> kesim 13'ten sonra. Parçalar 3, 13-3 = 10, 20-13 = 7; toplam 20."
+    expected:
+      cut_sites: [{position: 3, enzymes: [EcoRI]}, {position: 13, enzymes: [BamHI]}]
+      fragments: [3, 10, 7]
+
+  - id: D5
+    core: true
+    title: "Aynı noktayı kesen iki enzim"
+    input: "AAAGGTACCAAA"
+    circular: false
+    enzymes: [Acc65I, Asp718I]
+    calculation: "12 bp; GGTACC 4-9. Acc65I ve Asp718I ikisi de G^GTACC -> ikisi de 4'ten sonra keser -> TEK kesim (iki ad korunur). Parçalar 4 + 8 = 12."
+    expected:
+      cut_sites: [{position: 4, enzymes: [Acc65I, Asp718I]}]
+      fragments: [4, 8]
+
+  - id: D6
+    core: true
+    title: "Halkasalda başlangıç/bitiş sınırını aşan site"
+    input: "ATTCAAGGATCCAAAAAGA"
+    circular: true
+    enzymes: [EcoRI, BamHI]
+    calculation: "19 bp halkasal. EcoRI sitesi 18-19 (GA) + 1-4 (ATTC) -> kesim 18'den sonra. BamHI GGATCC 7-12 -> kesim 7'den sonra. Parçalar: 8..18 = 11 bp; 19 ve 1..7 (başa sarar) = 1 + 7 = 8 bp. Toplam 11 + 8 = 19."
+    expected:
+      cut_sites: [{position: 7, enzymes: [BamHI]}, {position: 18, enzymes: [EcoRI]}]
+      fragments: [11, 8]
+
+  - id: D7
+    core: true
+    title: "Küçük harf ve boşluklu FASTA girdi"
+    input: ">ornek dizi\naaaa gaat\ntc aaaa\n"
+    circular: false
+    enzymes: [EcoRI]
+    calculation: "Temizlenince AAAAGAATTCAAAA (D2 ile aynı, 14 bp) -> 5 + 9."
+    expected:
+      cut_sites: [{position: 5, enzymes: [EcoRI]}]
+      fragments: [5, 9]
+
+  - id: D8a
+    core: true
+    title: "Hatalı girdi: boş"
+    input: "   \n  "
+    circular: false
+    enzymes: [EcoRI]
+    calculation: "Boşluklar temizlenince dizi boş -> SequenceError."
+    expected_error: "DNA dizisi boş"
+
+  - id: D8b
+    core: true
+    title: "Hatalı girdi: N içeren"
+    input: "AAANAA"
+    circular: false
+    enzymes: [EcoRI]
+    calculation: "4. baz N -> SequenceError, mesajda karakter ve konum."
+    expected_error: "Geçersiz karakter 'N' (konum 4)"
+
+  - id: D8c
+    core: true
+    title: "Hatalı girdi: birden çok FASTA kaydı"
+    input: ">a\nACGTACGT\n>b\nACGTACGT\n"
+    circular: false
+    enzymes: [EcoRI]
+    calculation: "İki '>' başlığı -> birleştirilmez, SequenceError."
+    expected_error: "2 FASTA kaydı"
+
+  - id: E1
+    core: false
+    title: "Halkasal: kesim tam başlangıç/bitiş birleşiminde (EcoRI)"
+    input: "AATTCAAAAG"
+    circular: true
+    enzymes: [EcoRI]
+    calculation: "10 bp halkasal; site G(10)+AATTC(1-5), kesim 10'dan sonra = birleşim noktası -> position 10, 1 parça 1..10 = 10 bp."
+    expected:
+      cut_sites: [{position: 10, enzymes: [EcoRI]}]
+      fragments: [10]
+
+  - id: E1b
+    core: false
+    title: "Halkasal: kesim tam birleşimde (MboI ^GATC)"
+    input: "GATCAAAA"
+    circular: true
+    enzymes: [MboI]
+    calculation: "8 bp halkasal; GATC 1-4, kesim sitenin önünde = 8. ile 1. baz arası -> position 8, 1 parça = 8 bp."
+    expected:
+      cut_sites: [{position: 8, enzymes: [MboI]}]
+      fragments: [8]
+
+  - id: E2
+    core: false
+    title: "Doğrusal: tanıma dizisi tam başta"
+    input: "GAATTCAAAA"
+    circular: false
+    enzymes: [EcoRI]
+    calculation: "10 bp; GAATTC 1-6, kesim 1'den sonra -> 1 + 9 = 10."
+    expected:
+      cut_sites: [{position: 1, enzymes: [EcoRI]}]
+      fragments: [1, 9]
+
+  - id: E3
+    core: false
+    title: "Doğrusal: tanıma dizisi tam sonda"
+    input: "AAAAGAATTC"
+    circular: false
+    enzymes: [EcoRI]
+    calculation: "10 bp; GAATTC 5-10, kesim 5'ten sonra -> 5 + 5 = 10."
+    expected:
+      cut_sites: [{position: 5, enzymes: [EcoRI]}]
+      fragments: [5, 5]
+
+  - id: E4
+    core: false
+    title: "Doğrusal: kesim tam dizinin başına düşüyor (MboI ^GATC)"
+    input: "GATCAAAA"
+    circular: false
+    enzymes: [MboI]
+    calculation: "Kesim 1. bazdan önce = doğrusal molekülün ucu -> kesim sayılmaz, 0 bp parça yok -> 1 parça 8 bp."
+    expected:
+      cut_sites: []
+      fragments: [8]
+      warning: "Kesim bulunamadı"
+
+  - id: E5
+    core: false
+    title: "Doğrusal: kesim tam dizinin sonuna düşüyor (NlaIII CATG^)"
+    input: "AAAACATG"
+    circular: false
+    enzymes: [NlaIII]
+    calculation: "Kesim 8. bazdan sonra = doğrusal molekülün ucu -> kesim sayılmaz -> 1 parça 8 bp."
+    expected:
+      cut_sites: []
+      fragments: [8]
+      warning: "Kesim bulunamadı"
+
+  - id: E6
+    core: false
+    title: "Aynı enzim iki kez seçildi"
+    input: "AAAAGAATTCAAAA"
+    circular: false
+    enzymes: [EcoRI, EcoRI]
+    calculation: "Tekrarlanan seçim bir kez sayılır -> D2 ile aynı: 1 kesim, 5 + 9."
+    expected:
+      cut_sites: [{position: 5, enzymes: [EcoRI]}]
+      fragments: [5, 9]
