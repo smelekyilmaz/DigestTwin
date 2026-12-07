@@ -38,6 +38,26 @@ Kesim test durumları tablosu (Merve'nin test belgesi için):
 .\.venv\Scripts\python.exe scripts\export_cases.py   # -> results\tab1_cases.csv
 ```
 
+## Akademik deneyler (Aşama 6)
+
+Her betik tek komutla çalışır, `--seed` alır (varsayılan 0), sonuçları `results/<deney>/` altına yazar
+(`params.json`: parametreler + ortam/sürümler/tarih/git commit; CSV; 300 dpi PNG). Her çıktıda veri etiketi
+(sentetik / gerçek / referans) bulunur. Veri yoksa betik çökmez, `DURUM.md` içine "veri bekleniyor" yazar.
+`--quick` hızlı (küçük) sürüm, `--out` farklı klasör.
+
+```powershell
+.\.venv\Scripts\python.exe -m experiments.exp4_ga_scaling --seed 0       # Deney 4: GA ölçeklenmesi (~16 dk)
+.\.venv\Scripts\python.exe -m experiments.exp23_gel_detection --seed 0   # Deney 2–3: bant tespiti + kalibrasyon (~15 sn)
+.\.venv\Scripts\python.exe -m experiments.ablation --seed 0              # Ablasyon: bulanık/eşik, kalibrasyonlu/kalibrasyonsuz
+.\.venv\Scripts\python.exe -m experiments.exp1_nebcutter                 # Deney 1: data/exp1_scenarios.csv
+.\.venv\Scripts\python.exe -m experiments.exp5_end_to_end --seed 0       # Deney 5: data/exp5_cases.csv
+.\.venv\Scripts\python.exe -m experiments.make_figures                   # makale tabloları/şekilleri -> results/paper
+```
+
+Deney 1 ve 5 şablonlarının sütunları: [data/EXPERIMENT_TEMPLATES.md](data/EXPERIMENT_TEMPLATES.md).
+Deney 4 katalogları (`experiments/catalogs/`) **deney kataloğudur, proje kataloğu değildir**; kuralı
+`experiments/catalogs.py` içinde belgelidir.
+
 ## Referans dizileri NCBI'dan indirme
 
 Uygulama internete bağlanmaz; referans FASTA dosyaları önceden elle indirilir ve `data/sequences/` klasörüne konur.

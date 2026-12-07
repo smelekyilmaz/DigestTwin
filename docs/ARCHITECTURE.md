@@ -61,3 +61,26 @@ Modüller arası paylaşılan girdiler bileşen anahtarı değil, kalıcı anaht
 ## Destekleyici ekranlar
 
 Genel Bakış, Deneyler ve Bilimsel Yöntemler ekranları yalnızca mevcut sonuçları okur, kendileri hesap yapmaz (Aşama 7).
+
+## Deney katmanı (experiments/, Aşama 6)
+
+`experiments/` uygulamanın parçası değildir; `digesttwin/` fonksiyonlarını çağıran bağımsız betiklerdir
+(Streamlit import etmez). Ortak kurallar `experiments/common.py` içinde:
+
+- `--seed` (varsayılan 0), `--quick`, `--out`; çıktı `results/<deney>/`.
+- `params.json`: deney adı, parametreler, veri etiketi, durum, notlar ve ortam (Python, platform, paket sürümleri,
+  tarih, git commit).
+- Her CSV'de `veri_etiketi` sütunu; her PNG 300 dpi ve köşesinde "veri: <etiket>" damgası.
+- Veri yoksa `DURUM.md` + `params.json` durum = "veri bekleniyor"; betik 0 ile çıkar.
+
+| Betik | Girdi | Çıktı |
+|---|---|---|
+| `exp4_ga_scaling.py` | `experiments/catalogs/` (10/25/40), sentetik DNA (5/10/48 kb × 3 seed), kayıtlı referans FASTA | runs, summary, wilcoxon, convergence (CSV), yakınsama ve optimum oranı şekilleri |
+| `exp23_gel_detection.py` | sentetik jel ızgarası (gürültü × bulanıklık); `data/gels/` gerçek + etiket | grid, summary, ısı haritaları, gürbüzlük; gerçek tablo veya `real_DURUM.md` |
+| `ablation.py` | sentetik bozulmalar; sentetik jel + koşu uzunluğu çarpanı | bulanık/eşik istatistikleri, kalibrasyon ablasyonu |
+| `exp1_nebcutter.py` | `data/exp1_scenarios.csv` | comparison.csv veya `DURUM.md` |
+| `exp5_end_to_end.py` | `data/exp5_cases.csv` | cases.csv, vaka raporları (yoksa tek sentetik demo) |
+| `make_figures.py` | `results/*` CSV'leri | `results/paper/` tablo (MD+CSV) ve şekiller; eksik girdi listesi |
+
+Deney 1'de NEBcutter konumları, satırda belirtilen tanıma göre DigestTwin tanımına (kesimden önceki son baz,
+1 tabanlı) çevrilir: `onceki_baz_1` → +0, `sonraki_baz_1` → −1; halkasalda 0 → dizi uzunluğu (birleşme noktası).

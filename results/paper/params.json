@@ -1,0 +1,43 @@
+{
+  "deney": "Makale tabloları ve şekilleri",
+  "durum": "tamamlandı",
+  "veri_etiketi": "karışık (her tabloda veri_etiketi)",
+  "parametreler": {
+    "girdi": "C:\\dev\\DigestTwin\\results",
+    "uretilen": [
+      "tablo_deney4_ozet.md/.csv",
+      "tablo_deney4_wilcoxon.md/.csv",
+      "sekil_deney4_yakinsama.png",
+      "tablo_deney23.md/.csv",
+      "sekil_deney23_gurbuzluk.png",
+      "tablo_ablasyon_bulanik.md/.csv",
+      "sekil_ablasyon_ayirt_edicilik.png",
+      "tablo_ablasyon_kalibrasyon.md/.csv",
+      "tablo_deney5.md/.csv"
+    ],
+    "eksik": [
+      "exp1/comparison.csv (veri bekleniyor)"
+    ]
+  },
+  "notlar": [
+    "Eksik girdiler uydurulmaz; ilgili tablo/şekil üretilmez."
+  ],
+  "ortam": {
+    "tarih": "2026-12-07T18:50:34",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git_commit": "f3360a7",
+    "paketler": {
+      "biopython": "1.88",
+      "deap": "1.4.4",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "2.2.3",
+      "matplotlib": "3.11.2",
+      "opencv-python-headless": "5.1.0.95",
+      "scikit-image": "0.26.0",
+      "pyyaml": "6.0.4",
+      "streamlit": "1.68.0"
+    }
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "deney": "Deney 4 — GA ölçeklenmesi",
+  "durum": "tamamlandı",
+  "veri_etiketi": "sentetik",
+  "parametreler": {
+    "seed": 0,
+    "quick": false,
+    "senaryolar": [
+      "10/≤3",
+      "25/≤3",
+      "40/≤5"
+    ],
+    "dna_uzunluklari": [
+      5000,
+      10000,
+      48000
+    ],
+    "dna_seed_sayisi": 3,
+    "ga_seedleri": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dna_listesi": [
+      {
+        "dna": "sentetik_5kb_s0",
+        "uzunluk": 5000,
+        "etiket": "sentetik"
+      },
+      {
+        "dna": "sentetik_5kb_s1",
+        "uzunluk": 5000,
+        "etiket": "sentetik"
+      },
+      {
+        "dna": "sentetik_5kb_s2",
+        "uzunluk": 5000,
+        "etiket": "sentetik"
+      },
+      {
+        "dna": "sentetik_10kb_s0",
+        "uzunluk": 10000,
+        "etiket": "sentetik"
+      },
+      {
+        "dna": "sentetik_10kb_s1",
+        "uzunluk": 10000,
+        "etiket": "sentetik"
+      },
+      {
+        "dna": "sentetik_10kb_s2",
+        "uzunluk": 10000,
+        "etiket": "sentetik"
+      },
+      {
+        "dna": "sentetik_48kb_s0",
+        "uzunluk": 48000,
+        "etiket": "sentetik"
+      },
+      {
+        "dna": "sentetik_48kb_s1",
+        "uzunluk": 48000,
+        "etiket": "sentetik"
+      },
+      {
+        "dna": "sentetik_48kb_s2",
+        "uzunluk": 48000,
+        "etiket": "sentetik"
+      }
+    ],
+    "topoloji": "doğrusal",
+    "fitness": {
+      "min_bp": 100.0,
+      "max_bp": 10000.0,
+      "target_fragments": 4,
+      "ref_log_diff": 0.1,
+      "max_enzymes": 3,
+      "w_count": 0.4,
+      "w_separation": 0.3,
+      "w_enzyme": 0.1,
+      "w_range": 0.2
+    },
+    "ga": {
+      "population": 30,
+      "generations": 20,
+      "cxpb": 0.7,
+      "mutpb": 0.2,
+      "indpb": null,
+      "tournament_size": 3,
+      "elite": 2
+    },
+    "duyarlilik_ga": {
+      "population": 50,
+      "generations": 40
+    },
+    "rastgele_arama_butcesi": "GA koşusunun benzersiz değerlendirme sayısı",
+    "kataloglar": [
+      "results\\exp4\\catalogs\\catalog_10.yaml",
+      "results\\exp4\\catalogs\\catalog_25.yaml",
+      "results\\exp4\\catalogs\\catalog_40.yaml"
+    ],
+    "katalog_kurali": "Bio.Restriction.CommOnly; 6 bazlık, yalnızca A/C/G/T, palindromik tanıma dizisi; tek kesim/site ve bilinen kesim konumu (DigestTwin resolve_enzyme); tanıma dizisi başına bir enzim (alfabetik ilk); random.Random(seed).sample(40) — 25 ve 10'luk kataloglar bu örneğin ilk 25/10'u",
+    "toplam_sure_s": 946.5
+  },
+  "notlar": [
+    "Kataloglar deney kataloğudur, proje kataloğu değildir.",
+    "Wilcoxon işaretli sıra testi: GA ve rastgele aramanın aynı (DNA, seed) çiftlerindeki en iyi fitness farkları."
+  ],
+  "ortam": {
+    "tarih": "2026-12-07T18:50:21",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git_commit": "f3360a7",
+    "paketler": {
+      "biopython": "1.88",
+      "deap": "1.4.4",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "2.2.3",
+      "matplotlib": "3.11.2",
+      "opencv-python-headless": "5.1.0.95",
+      "scikit-image": "0.26.0",
+      "pyyaml": "6.0.4",
+      "streamlit": "1.68.0"
+    }
+  }
+}

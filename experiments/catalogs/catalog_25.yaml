@@ -1,0 +1,34 @@
+not: deney kataloğu, proje kataloğu değil
+kural: Bio.Restriction.CommOnly; 6 bazlık, yalnızca A/C/G/T, palindromik tanıma dizisi;
+  tek kesim/site ve bilinen kesim konumu (DigestTwin resolve_enzyme); tanıma dizisi
+  başına bir enzim (alfabetik ilk); random.Random(seed).sample(40) — 25 ve 10'luk
+  kataloglar bu örneğin ilk 25/10'u
+seed: 0
+biopython: '1.88'
+uygun_enzim_sayisi: 56
+enzimler:
+- SspI
+- BseX3I
+- PaeI
+- Bsp1407I
+- Acc16I
+- AsuNHI
+- BstSNI
+- BssNAI
+- BsiWI
+- BclI
+- BspMAI
+- Bsa29I
+- Ecl136II
+- AseI
+- PaeR7I
+- AflII
+- BamHI
+- EcoRI
+- AcvI
+- PciI
+- Cfr9I
+- AgeI
+- MfeI
+- HindIII
+- AccIII

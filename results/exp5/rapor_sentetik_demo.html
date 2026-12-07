@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>DigestTwin analiz raporu</title>
+<style>body{font-family:sans-serif;max-width:960px;margin:2em auto;color:#222}h1{font-size:1.5em}h2{font-size:1.15em;border-bottom:1px solid #ccc;margin-top:1.6em}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:3px 8px;font-size:.9em}.note{background:#fff4e0;padding:6px}.missing{color:#888;font-style:italic}</style></head><body>
+<h1>DigestTwin analiz raporu</h1>
+<p class="note">Uyum puanı model çıktısıdır; deneyin doğruluk olasılığı değildir.</p>
+<h2>Analiz kimliği ve tarihi</h2>
+<p>Analiz kimliği: sentetik_demo</p>
+<p>Tarih: 2026-12-07 18:37:41</p>
+<h2>Uygulama sürümü</h2>
+<p>DigestTwin 0.0.1</p>
+<h2>DNA bilgisi</h2>
+<p>Ad: sentetik_6kb_XbaI</p>
+<p>Uzunluk: 6000 bp</p>
+<p>Kaynak etiketi: sentetik</p>
+<p>Topoloji: doğrusal</p>
+<h2>Enzimler</h2>
+<p>XbaI</p>
+<h2>Kesimler</h2>
+<table><tr><th>Kesimden önceki son baz (1 tabanlı)</th><th>Enzim(ler)</th></tr>
+<tr><td>800</td><td>XbaI</td></tr>
+<tr><td>2300</td><td>XbaI</td></tr>
+</table>
+<h2>Teorik parçalar (Modül 01)</h2>
+<p>800 bp, 1500 bp, 3700 bp</p>
+<h2>GA sonucu</h2>
+<p class="missing">mevcut değil</p>
+<h2>Sanal jel</h2>
+<p class="missing">mevcut değil</p>
+<h2>Gerçek jel analizi</h2>
+<p>Görüntü: sentetik_seed0.png (SHA-256 3b5c78bf62fe8c41…)</p>
+<p>Veri etiketi: sentetik</p>
+<p>Şerit sayısı: 2, bant sayısı: 11 (manuel: 0)</p>
+<p>Ters çevirme: zemin koyu (medyan 0.14); açık uç farkı 0.56 ≥ koyu uç farkı 0.09 → açık bantlar, çevrilmedi</p>
+<h2>Kalibrasyon</h2>
+<p>Merdiven: TEST MERDİVENİ — gerçek değil (8 bant)</p>
+<p>Model: doğrusal log10(bp) ~ y</p>
+<p>R² = 1.0000; LOO % bp hatası: ortalama 0.04, en büyük 0.09</p>
+<p>Kalibrasyon aralığı: 100–10000 bp</p>
+<h2>Beklenen–gözlenen tablosu</h2>
+<p>Beklenen kaynak: Modül 01 seçimi; gözlenen şerit: Şerit 2; tolerans ±10 %</p>
+<table><tr><th>Durum</th><th>Beklenen bp</th><th>Beklenen parçalar</th><th>Gözlenen bp</th><th>Gözlenen bant no</th><th>% hata</th><th>Not</th></tr>
+<tr><td>eşleşti</td><td>3700</td><td>3700</td><td>3699</td><td>1</td><td>-0.03</td><td></td></tr>
+<tr><td>eşleşti</td><td>1500</td><td>1500</td><td>1501</td><td>2</td><td>0.04</td><td></td></tr>
+<tr><td>eşleşti</td><td>800</td><td>800</td><td>800</td><td>3</td><td>0.02</td><td></td></tr>
+</table>
+<h2>Eşleşme</h2>
+<p>Eşleşen: 3, eksik: 0, fazla: 0, karşılaştırma dışı: 0</p>
+<p>Eşleşme oranı: 1; ortalama mutlak % hata: 0.02893</p>
+<h2>Uyum puanı</h2>
+<p>Uyum puanı model çıktısıdır; deneyin doğruluk olasılığı değildir.</p>
+<p>Kapsama: 3/3 beklenen bant karşılaştırılabilir (100%; eşik 50%)</p>
+<p>Uyum puanı: 100.0 / 100 (çok iyi uyum)</p>
+<p>Ham ağırlık merkezi: 92.60; yeniden ölçekleme: puan = 100 · (ham − c_min) / (c_max − c_min), [0, 100] aralığına kırpılır</p>
+<p>Basit eşik puanı (ablasyon karşılaştırması): 100</p>
+<p>Tetiklenen bulanık kurallar: F1 (1.00 → cok_iyi)</p>
+<h2>Uzman sistem açıklamaları</h2>
+<p>Kural tabanı bekleniyor (Merve)</p>
+<h2>Parametreler</h2>
+<p class="missing">mevcut değil</p>
+<h2>Sınırlılıklar</h2>
+<p>Kesim simülasyonu: metilasyon, yıldız aktivitesi, kısmi kesim ve tampon uyumu modellenmez.</p>
+<p>Bu görüntü teorik bir jel simülasyonudur. Agaroz konsantrasyonu, voltaj, çalışma süresi, DNA miktarı, süper sarmal DNA davranışı ve bant yoğunluğu modellenmemektedir.</p>
+<p>Gerçek jel analizi: bp tahmini yalnızca merdiven kalibrasyon aralığında verilir; yoğunluk göreli bir ölçüdür.</p>
+<p>Fitness ağırlıkları, bulanık üyelik aralıkları ve kurallar ayarlanabilir model tercihleridir; doğrulanmış eşik değildir.</p>
+<p>Uyum puanı model çıktısıdır; deneyin doğruluk olasılığı değildir.</p>
+<p>Uzman sistem açıklamaları olası açıklamalardır, kesin neden değildir.</p>
+<h2>Kaynaklar</h2>
+<p>Enzim tanıma dizileri ve kesim konumları: Biopython Bio.Restriction (REBASE tabanlı).</p>
+<p>Ayarlar: config/fitness.yaml, config/gel.yaml, config/image.yaml, config/fuzzy.yaml, config/expert_rules.yaml (her dosyanın &#x27;source&#x27; alanı).</p>
+</body></html>

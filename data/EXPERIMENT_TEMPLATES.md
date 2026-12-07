@@ -1,0 +1,33 @@
+# Deney veri şablonları
+
+Değerler uydurulmaz; her satırı veriyi giren kişi doldurur. Boş satır betikte "veri bekleniyor" sayılır.
+
+## data/exp1_scenarios.csv — Deney 1: NEBcutter karşılaştırması
+
+| Sütun | Açıklama |
+|---|---|
+| senaryo | kısa ad (ör. S1) |
+| dna_dosyasi | `data/sequences/` içindeki FASTA dosyası (sequences.yaml'da kayıtlı olmalı) |
+| enzimler | `;` ile ayrılmış adlar (ör. `XbaI;SmaI`) |
+| topoloji | `dogrusal` veya `halkasal` |
+| nebcutter_parcalar | NEBcutter'ın verdiği parça boyları, `;` ile (bp) |
+| nebcutter_kesim_konumlari | isteğe bağlı; NEBcutter'ın kesim konumları, `;` ile |
+| nebcutter_konum_tanimi | konumlar girildiyse ZORUNLU: `sonraki_baz_1` (kesimden sonraki ilk baz, 1 tabanlı) veya `onceki_baz_1` (kesimden önceki son baz, 1 tabanlı). DigestTwin tanımı: kesimden önceki son baz (docs/ARCHITECTURE.md) |
+| nebcutter_erisim_tarihi | YYYY-AA-GG |
+| giren_kisi | ad soyad |
+
+## data/exp5_cases.csv — Deney 5: uçtan uca
+
+| Sütun | Açıklama |
+|---|---|
+| vaka | kısa ad |
+| goruntu | `data/gels/` içindeki görüntü |
+| etiket_dosyasi | `data/gels/` içindeki etiket YAML'ı (`etiket: gerçek`) |
+| dna_dosyasi | `data/sequences/` içindeki FASTA |
+| enzimler | `;` ile ayrılmış |
+| topoloji | `dogrusal` / `halkasal` |
+| serit_adi | etiket dosyasında karşılaştırılacak örnek şeridin adı |
+| uzman_degerlendirmesi | ELLE: uzmanın sonuç hakkındaki değerlendirmesi |
+| degerlendiren | ELLE: değerlendiren kişi |
+
+Merdiven, etiket dosyasındaki `merdiven` adıyla `config/ladders.yaml`'dan alınır.
