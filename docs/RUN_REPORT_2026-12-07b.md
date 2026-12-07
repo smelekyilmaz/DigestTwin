@@ -70,14 +70,23 @@ Sonuç: TÜM KONTROLLER GEÇTİ
 
 9 sentetik DNA (5/10/48 kb × 3); GA ve rastgele 9 × 10 = 90 koşu. Referans FASTA kayıtlı değil (dahil edilmedi).
 
-Wilcoxon işaretli sıra (GA – aynı bütçeli rastgele, iki yönlü, eşit çiftler çıkarıldı):
+Wilcoxon işaretli sıra testi (iki yönlü). **Eşleştirme:** her çift aynı DNA ve aynı seed'deki GA koşusu ile o
+koşunun benzersiz değerlendirme sayısı kadar bütçeli rastgele arama; fark = GA en iyi fitness − rastgele en iyi
+fitness. Senaryo başına 9 DNA × 10 seed = **90 çift**; farkı sıfır olan (eşit) çiftler testten çıkarılır
+(`zero_method="wilcox"`), testteki çift sayısı **n_test**. **Etki büyüklüğü:** eşleştirilmiş sıra-iki serili
+korelasyon r_rb = (R⁺ − R⁻)/(R⁺ + R⁻), eşit olmayan çiftler üzerinden; +1 = her eşit olmayan çiftte GA daha iyi.
 
-| senaryo | GA iyi / rastgele iyi / eşit | medyan fark | W | p | yön |
-|---|---|---|---|---|---|
-| 10/≤3 | 41 / 0 / 49 | 0,000 | 0 | 2,4e−8 | GA > rastgele |
-| 25/≤3 | 60 / 2 / 28 | 0,059 | 3,5 | 8,8e−12 | GA > rastgele |
-| 40/≤5 | 89 / 0 / 1 | 0,391 | 0 | 2,6e−16 | GA > rastgele |
-| 40/≤5 (pop 50/40) | 87 / 0 / 3 | 0,341 | 0 | 5,5e−16 | GA > rastgele |
+| senaryo | n çift | n_test | GA iyi / rastgele iyi / eşit | medyan fark | W | p | r_rb | yön |
+|---|---|---|---|---|---|---|---|---|
+| 10/≤3 | 90 | 41 | 41 / 0 / 49 | 0,000 | 0 | 2,4e−8 | 1,00 | GA > rastgele |
+| 25/≤3 | 90 | 62 | 60 / 2 / 28 | 0,059 | 3,5 | 8,8e−12 | 0,996 | GA > rastgele |
+| 40/≤5 | 90 | 89 | 89 / 0 / 1 | 0,391 | 0 | 2,6e−16 | 1,00 | GA > rastgele |
+| 40/≤5 (pop 50/40) | 90 | 87 | 87 / 0 / 3 | 0,341 | 0 | 5,5e−16 | 1,00 | GA > rastgele |
+
+Not: 10/≤3'te çiftlerin yarısından fazlası eşit (49/90); r_rb = 1 yalnızca eşit olmayan 41 çifti anlatır, pratik
+fark küçüktür (ortalama 0,086, medyan 0). Aynı DNA'nın 10 seed'i bağımsız değildir (DNA etkisi); p değerleri
+bu yüzden iyimser okunmalıdır. Etki büyüklüğü sonradan `--stats-only` ile aynı `runs.csv`'den hesaplandı
+(koşular tekrarlanmadı; p değerleri ilk koşuyla aynı).
 
 Yorum (iddia değil, gözlem): 10/≤3'te tam arama 7 ms'de kesin optimumu verdiği için GA gereksizdir. Büyük uzayda
 GA aynı bütçeli rastgele aramadan anlamlı biçimde iyidir, fakat optimumu koşuların yalnızca %59'unda (büyük
@@ -100,6 +109,11 @@ Toplam koşu süresi ≈ 16 dk (18:34–18:50).
 (Tam tablo: `results/exp23/summary.csv`.) Gerçek veri: "gerçek veri bekleniyor" (`results/exp23/real_DURUM.md`).
 Yüksek gürültüde düşen ölçüt precision'dır (gürültü tepeleri yanlış bant); recall ≥ 0,93 kalır.
 
+> **Yorum sınırı — makale bulgusu değil, yöntem doğrulaması.** Sentetik görüntüdeki bant konumları ve
+> kalibrasyon aynı log-doğrusal göç modelinden (d = a − b·log10 bp) gelir; bantlar da dedektörün varsaydığı Gauss
+> profilindedir. Bu yüzden düşük bp hatası (≤ %0,14) **beklenen** bir sonuçtur ve gerçek jel başarısını göstermez.
+> Bu tablo yalnızca uygulamanın doğru çalıştığını ve gürültü/bulanıklıkla nasıl bozulduğunu gösterir.
+
 ### Ablasyon A — bulanık mantık / basit eşik (20 seed)
 
 | bozulma | yöntem | Spearman ρ | ayırt edicilik | düzey ortalamaları |
@@ -111,6 +125,11 @@ Yüksek gürültüde düşen ölçüt precision'dır (gürültü tepeleri yanlı
 | kayma %0–20 | bulanık | −0,961 | 0,625 | 100; 99,8; 83,3; 74,1; 68,9; 22,9; 0; 0; 0,9 |
 | kayma %0–20 | eşik | −0,937 | 0,375 | 100; 100; 100; 50; 50; 15; 0; 0; 0 |
 
+Sınırlılık: basit eşik puanı basamaklıdır (birkaç sabit değer alır), bu yüzden düzeyler arasında çok sayıda eşit
+değer (bağ) oluşur; bu Spearman korelasyonunu düşürebilir ve ayırt edicilik ölçüsünü de eşik aleyhine etkiler.
+Karşılaştırma kısmen ölçüt seçimine bağlıdır; bulanık puanın da fazla bantta basamak gösterdiği (74; 74) görülür.
+Sentetik bozulmalardır; biyolojik doğrulama değildir.
+
 ### Ablasyon B — kalibrasyonlu / kalibrasyonsuz (10 seed)
 
 | koşu çarpanı f | kalibrasyonlu medyan % hata | kalibrasyonsuz medyan % hata |
@@ -118,6 +137,11 @@ Yüksek gürültüde düşen ölçüt precision'dır (gürültü tepeleri yanlı
 | 0,8 | 0,022 | 69,6 |
 | 0,9 | 0,018 | 27,5 |
 | 1,0 | 0,026 | 6,3 |
+
+> **Yorum sınırı — makale bulgusu değil, yöntem doğrulaması.** Kalibrasyonlu tahminin neredeyse sıfır hatası,
+> sentetik görüntünün de kalibrasyonla aynı log-doğrusal modelden üretilmesindendir (model kendi verisini
+> geri buluyor). Gerçek jelde merdiven–örnek şerit farkı, gülümseme etkisi ve doğrusal olmayan göç hatayı artırır.
+> Ablasyon yalnızca kalibrasyonsuz tahminin koşu uzunluğuna ne kadar duyarlı olduğunu gösterir.
 
 ### Deney 1 ve 5
 
@@ -176,7 +200,9 @@ Yüksek gürültüde düşen ölçüt precision'dır (gürültü tepeleri yanlı
    `results/{exp4,exp23,ablation,exp1,exp5,paper}/`, `README.md`, `docs/ARCHITECTURE.md`, `docs/PROGRESS.md`.
 3. **Test sonuçları:** `284 passed, 1 skipped in 51.26s`; `tests/test_experiments.py`: `8 passed`.
 4. **Eksik veriler:** yukarıdaki "Merve'den beklenenler" listesi.
-5. **Sınırlılıklar:** Deney 2–3 ve ablasyon yalnızca sentetik (Gauss bant profili → gerçek başarımın üst sınırı);
+5. **Sınırlılıklar:** Deney 2–3 ve kalibrasyon ablasyonu yöntem doğrulamasıdır, makale bulgusu değil (sentetik görüntü
+   ve kalibrasyon aynı log-doğrusal modelden; düşük hata beklenir); basit eşiğin basamaklı yapısı Spearman'ı düşürebilir;
+   Wilcoxon çiftleri aynı DNA'yı paylaşır (bağımsız değil);
    kalibrasyonsuz model Aşama 3 ölçeğidir; büyük kaymada puan tam monoton değil (tolerans dışı bant = eksik + fazla);
    Deney 4 rastgele DNA ve deney kataloğuyla, fitness ağırlıkları model tercihi; Deney 1 ve 5 gerçek veri bekliyor.
 6. **Sade açıklama:** Deney betikleri uygulamanın hesap paketini doğrudan çağırır ve sonuçları tekrarlanabilir

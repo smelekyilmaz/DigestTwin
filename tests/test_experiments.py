@@ -35,6 +35,17 @@ def test_exp4_quick(tmp_path: Path) -> None:
     assert (exhaustive["optimum_bulma_orani"] == 1).all() and (exhaustive["fark_ort"] == 0).all()
     assert (summary["fark_ort"] >= -1e-12).all()  # nobody beats the exhaustive optimum
     assert _params(tmp_path)["veri_etiketi"] == "sentetik"
+    w = pd.read_csv(tmp_path / "wilcoxon.csv", encoding="utf-8-sig")
+    assert {"n_cift", "n_test", "eslestirme", "etki_r_rb"} <= set(w.columns)
+    assert exp4_ga_scaling.main(["--stats-only", "--out", str(tmp_path)]) == 0  # recompute from runs.csv
+    pd.testing.assert_frame_equal(w, pd.read_csv(tmp_path / "wilcoxon.csv", encoding="utf-8-sig"))
+
+
+def test_rank_biserial_effect_size() -> None:
+    import numpy as np
+    assert exp4_ga_scaling.rank_biserial(np.array([0.1, 0.2, 0.0])) == 1.0  # ties dropped, GA always better
+    assert exp4_ga_scaling.rank_biserial(np.array([0.1, -0.1])) == 0.0
+    assert exp4_ga_scaling.rank_biserial(np.array([0.0, 0.0])) is None
 
 
 def test_exp23_quick(tmp_path: Path) -> None:

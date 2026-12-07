@@ -111,7 +111,8 @@
   },
   "notlar": [
     "Kataloglar deney kataloğudur, proje kataloğu değildir.",
-    "Wilcoxon işaretli sıra testi: GA ve rastgele aramanın aynı (DNA, seed) çiftlerindeki en iyi fitness farkları."
+    "Wilcoxon işaretli sıra testi: GA ve rastgele aramanın aynı (DNA, seed) çiftlerindeki en iyi fitness farkları.",
+    "2026-12-07: summary/wilcoxon runs.csv'den yeniden hesaplandı (--stats-only; koşular tekrarlanmadı)."
   ],
   "ortam": {
     "tarih": "2026-12-07T18:50:21",

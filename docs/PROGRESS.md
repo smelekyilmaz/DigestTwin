@@ -202,12 +202,15 @@ Gerçek jel fotoğrafı ve merdiven verisi henüz yok; modül **sentetik** gör�
   - 25/≤3 (2 625): GA fark 0,028, oran 0,78 (94 değerlendirme, %3,6); rastgele fark 0,164, oran 0,29.
   - 40/≤5 (760 098): GA fark 0,061, oran 0,59 (114 değerlendirme, %0,015); rastgele fark 0,468, oran 0,01; tam arama ortalama 51 s.
   - Duyarlılık 40/≤5, pop 50 / 40 nesil: GA fark 0,030, oran 0,70 (247 değerlendirme); rastgele fark 0,392, oran 0,03.
-  - Wilcoxon (GA – aynı bütçeli rastgele, eşit çiftler çıkarıldı): 10/≤3 p = 2,4e−8 (41 GA iyi / 0 / 49 eşit); 25/≤3 p = 8,8e−12 (60/2/28); 40/≤5 p = 2,6e−16 (89/0/1); duyarlılık p = 5,5e−16 (87/0/3). Yön: hepsinde GA > rastgele.
+  - Wilcoxon işaretli sıra (iki yönlü): çift = aynı DNA × aynı seed'deki GA ve aynı bütçeli rastgele arama; senaryo başına 9 DNA × 10 seed = 90 çift; eşit çiftler çıkarılır (n_test). Etki büyüklüğü: eşleştirilmiş sıra-iki serili r_rb = (R⁺ − R⁻)/(R⁺ + R⁻).
+    10/≤3: n_test 41 (41 GA iyi / 0 / 49 eşit), W 0, p = 2,4e−8, r_rb 1,00; 25/≤3: n_test 62 (60/2/28), W 3,5, p = 8,8e−12, r_rb 0,996; 40/≤5: n_test 89 (89/0/1), W 0, p = 2,6e−16, r_rb 1,00; duyarlılık: n_test 87 (87/0/3), p = 5,5e−16, r_rb 1,00. Yön: hepsinde GA > rastgele.
+    10/≤3'te çiftlerin 49/90'ı eşit; pratik fark küçük (ortalama 0,086, medyan 0). Aynı DNA'nın seed'leri bağımsız değil; p iyimser okunmalı. r_rb `--stats-only` ile aynı runs.csv'den hesaplandı.
   - GA hiçbir ölçekte optimumu her koşuda garanti etmedi (25/≤3 ve 40/≤5'te).
 
 ### Sınırlılıklar (Aşama 6)
 
-- Deney 2–3 ve ablasyon yalnızca sentetik jellerle; sentetik bantlar dedektörün varsaydığı Gauss profilinde olduğu için sonuçlar gerçek jel başarımının üst sınırına yakındır.
+- Deney 2–3 ve kalibrasyon ablasyonu **yöntem doğrulamasıdır, makale bulgusu değildir**: sentetik görüntüdeki bant konumları ve kalibrasyon aynı log-doğrusal modelden (d = a − b·log10 bp) gelir, bantlar dedektörün varsaydığı Gauss profilindedir; düşük bp hatası beklenir ve gerçek jel başarısını göstermez.
+- Bulanık/eşik ablasyonu: basit eşik puanı basamaklıdır (az sayıda sabit değer); düzeyler arasında bağ oluşur, bu Spearman korelasyonunu ve ayırt edicilik ölçüsünü eşik aleyhine düşürebilir. Karşılaştırma kısmen ölçüt seçimine bağlıdır.
 - Ablasyon B'deki "kalibrasyonsuz" model Aşama 3 sanal jel ölçeğidir; gerçek jelde koşu uzunluğu bilinmediği için hata çok daha büyük olabilir. f = 1,0'daki %6 hata da modelin kendi görüntü geometrisiyle uyuşmazlığından gelir.
 - Kayma bozulmasında tolerans dışına çıkan bant eksik + fazla sayıldığı için puan büyük kaymalarda tam monoton değildir (0,0 → 0,9).
 - Deney 4 sentetik rastgele DNA ve deney kataloglarıyla yapıldı; fitness ağırlıkları model tercihidir. 10/≤3 ölçeğinde tam arama ucuzdur; GA'nın üstünlüğü iddia edilmez.

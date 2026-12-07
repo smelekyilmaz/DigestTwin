@@ -13,10 +13,12 @@ Extra: 40/≤5 sensitivity with a larger GA budget (population 50, 40 generation
 
 from __future__ import annotations
 
+import json
 import random
 import sys
 import time
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 if __package__ in (None, ""):
@@ -25,7 +27,7 @@ if __package__ in (None, ""):
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-from scipy.stats import wilcoxon  # noqa: E402
+from scipy.stats import rankdata, wilcoxon  # noqa: E402
 
 from digesttwin.optimize.baselines import exhaustive_search, random_search, space_size  # noqa: E402
 from digesttwin.optimize.fitness import CutIndex, Evaluator, load_fitness_config  # noqa: E402
@@ -104,6 +106,18 @@ def summarise(runs: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def rank_biserial(diff: np.ndarray) -> float | None:
+    """Matched-pairs rank-biserial correlation over the non-zero differences: (R+ − R−) / (R+ + R−), in [−1, 1].
+
+    +1: GA better in every non-tied pair; 0: no tendency. Ties are dropped, as in the Wilcoxon test.
+    """
+    d = diff[np.abs(diff) > EPS]
+    if d.size == 0:
+        return None
+    ranks = rankdata(np.abs(d))
+    return float((ranks[d > 0].sum() - ranks[d < 0].sum()) / ranks.sum())
+
+
 def wilcoxon_table(runs: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for (setting, n, k), g in runs.groupby(["ga_ayari", "katalog", "k"], sort=False):
@@ -118,9 +132,11 @@ def wilcoxon_table(runs: pd.DataFrame) -> pd.DataFrame:
             stat, p, note = float(res.statistic), float(res.pvalue), "eşit çiftler testten çıkarıldı (wilcox)"
         direction = "GA > rastgele" if diff.median() > EPS or (wins > losses and diff.mean() > 0) else (
             "GA < rastgele" if diff.median() < -EPS or (losses > wins and diff.mean() < 0) else "fark yok")
-        rows.append({"ga_ayari": setting, "senaryo": f"{n}/≤{k}", "n_cift": len(diff), "GA_iyi": wins, "rastgele_iyi": losses,
+        rows.append({"ga_ayari": setting, "senaryo": f"{n}/≤{k}", "eslestirme": "aynı DNA × aynı seed (GA ve rastgele aynı bütçe)",
+                     "n_dna": int(diff.index.get_level_values(0).nunique()), "n_seed": int(diff.index.get_level_values(1).nunique()),
+                     "n_cift": len(diff), "n_test": wins + losses, "GA_iyi": wins, "rastgele_iyi": losses,
                      "esit": ties, "fark_medyan": float(diff.median()), "fark_ort": float(diff.mean()),
-                     "wilcoxon_W": stat, "p": p, "etki_yonu": direction, "not": note})
+                     "wilcoxon_W": stat, "p": p, "etki_r_rb": rank_biserial(diff.to_numpy()), "etki_yonu": direction, "not": note})
     return pd.DataFrame(rows)
 
 
@@ -164,8 +180,12 @@ def plot_gap(summary: pd.DataFrame, folder: Path, label: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = parser(__doc__.splitlines()[0])
     ap.add_argument("--no-sensitivity", action="store_true", help="büyük GA bütçesi duyarlılığını atla")
+    ap.add_argument("--stats-only", action="store_true",
+                    help="koşuları tekrarlamadan mevcut runs.csv'den summary.csv ve wilcoxon.csv'yi yeniden hesapla")
     args = ap.parse_args(argv)
     folder = out_dir(args, NAME)
+    if args.stats_only:
+        return recompute_stats(folder)
     style()
     if args.quick:
         scenarios, lengths, dna_seeds, ga_seeds = ((10, 2), (25, 2)), (3000,), 1, 2
@@ -212,6 +232,26 @@ def main(argv: list[str] | None = None) -> int:
         label, notes=["Kataloglar deney kataloğudur, proje kataloğu değildir.",
                       "Wilcoxon işaretli sıra testi: GA ve rastgele aramanın aynı (DNA, seed) çiftlerindeki en iyi fitness farkları."])
     print(f"[{NAME}] bitti: {folder}")
+    return 0
+
+
+def recompute_stats(folder: Path) -> int:
+    """Recompute the summary and Wilcoxon tables from an existing runs.csv (runs are not repeated)."""
+    path = folder / "runs.csv"
+    if not path.is_file():
+        print(f"[{NAME}] {path} yok; önce tam koşu gerekir.")
+        return 1
+    runs_df = pd.read_csv(path, encoding="utf-8-sig", float_precision="round_trip")  # exact floats -> same ranks as the run
+    label = "+".join(sorted(set(runs_df["veri_etiketi"])))
+    write_csv(summarise(runs_df), folder / "summary.csv", label)
+    write_csv(wilcoxon_table(runs_df), folder / "wilcoxon.csv", label)
+    params = folder / "params.json"
+    if params.is_file():
+        data = json.loads(params.read_text(encoding="utf-8"))
+        data.setdefault("notlar", []).append(
+            f"{date.today().isoformat()}: summary/wilcoxon runs.csv'den yeniden hesaplandı (--stats-only; koşular tekrarlanmadı).")
+        params.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[{NAME}] istatistikler yeniden hesaplandı: {folder}")
     return 0
 
 
