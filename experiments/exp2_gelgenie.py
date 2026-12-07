@@ -64,6 +64,7 @@ def totals(df: pd.DataFrame, prefix: str) -> dict:
 
 def run(set_name: str, tag: str, folder: Path) -> pd.DataFrame | None:
     dataset = SETS[set_name]
+    folder.mkdir(parents=True, exist_ok=True)
     pairs = [p for p in find_pairs(GELGENIE_DIR)[0] if p.dataset == dataset] if GELGENIE_DIR.is_dir() else []
     if not pairs:
         waiting(folder, "Deney 2 — GelGenie", f"{dataset} bulunamadı (data/gels/gelgenie/). README 'GelGenie' bölümü.")
