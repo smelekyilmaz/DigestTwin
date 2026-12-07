@@ -1,0 +1,10 @@
+[theme]
+base = "dark"
+
+[browser]
+# Çevrimdışı çalışma: kullanım istatistiği gönderilmez.
+gatherUsageStats = false
+
+[server]
+# Uygulama sadece bu bilgisayardan erişilebilir.
+address = "localhost"

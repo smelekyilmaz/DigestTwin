@@ -1,0 +1,16 @@
+# DigestTwin — Python 3.12 (3.11 de desteklenir). Sürümler sabittir.
+# Kurulum: .venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
+biopython==1.88
+deap==1.4.4
+numpy==2.5.5
+# pandas 3.x Windows Akıllı Uygulama Denetimi tarafından engellendi; 2.2.3 kullanılıyor.
+pandas==2.2.3
+# pytz: pandas 2.2.3'ün bağımlılığı.
+pytz==2026.6
+scipy==1.18.1
+matplotlib==3.11.2
+streamlit==1.68.0
+opencv-python-headless==5.1.0.95
+scikit-image==0.26.0
+pyyaml==6.0.4
+pytest==9.2.0

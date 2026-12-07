@@ -1,0 +1,18 @@
+# Sanal ortam ve Python önbellekleri
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Sonuçlar: deney CSV'leri depoda KALIR (makale için).
+# Sadece geçici çıktılar ve büyük ham görüntüler yok sayılır.
+results/tmp/
+results/**/*.tif
+results/**/*.tiff
+results/**/*.bmp
+results/**/*.raw
+
+# İşletim sistemi
+Thumbs.db
+Desktop.ini
+.DS_Store

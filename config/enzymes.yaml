@@ -1,0 +1,25 @@
+# Enzim kataloğu (10 kayıt). Tanıma dizisi ve kesim konumu kod içinde
+# Bio.Restriction'dan okunur; burada yalnızca katalog seçimi ve kaynağı tutulur.
+# "TODO" ile başlayan adlar eksik veridir; kod bunları enzim olarak KULLANMAZ.
+source: "Ekip kararı; Bio.Restriction (Biopython 1.88)"
+enzymes:
+  - name: XbaI
+    source: "Ekip kararı; Bio.Restriction"
+  - name: SmaI
+    source: "Ekip kararı; Bio.Restriction"
+  - name: "TODO: Merve kaynaktan dolduracak"
+    source: "TODO: Merve kaynaktan dolduracak"
+  - name: "TODO: Merve kaynaktan dolduracak"
+    source: "TODO: Merve kaynaktan dolduracak"
+  - name: "TODO: Merve kaynaktan dolduracak"
+    source: "TODO: Merve kaynaktan dolduracak"
+  - name: "TODO: Merve kaynaktan dolduracak"
+    source: "TODO: Merve kaynaktan dolduracak"
+  - name: "TODO: Merve kaynaktan dolduracak"
+    source: "TODO: Merve kaynaktan dolduracak"
+  - name: "TODO: Merve kaynaktan dolduracak"
+    source: "TODO: Merve kaynaktan dolduracak"
+  - name: "TODO: Merve kaynaktan dolduracak"
+    source: "TODO: Merve kaynaktan dolduracak"
+  - name: "TODO: Merve kaynaktan dolduracak"
+    source: "TODO: Merve kaynaktan dolduracak"

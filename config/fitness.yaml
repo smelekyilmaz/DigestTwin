@@ -1,0 +1,5 @@
+# GA fitness ağırlıkları. Bunlar ayarlanabilir MODEL TERCİHLERİDİR,
+# doğrulanmış bilimsel eşik değildir. Aşama 2'de doldurulacak.
+source: "TODO: Merve kaynaktan dolduracak"
+max_enzymes: 3
+weights: {}

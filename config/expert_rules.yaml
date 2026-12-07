@@ -1,0 +1,4 @@
+# Uzman sistem kural tabanı. Her kuralın kendi "source" alanı olmalıdır.
+# Kural çıktıları "olası açıklama" olarak sunulur. Aşama 5'te doldurulacak.
+source: "TODO: Merve kaynaktan dolduracak"
+rules: []

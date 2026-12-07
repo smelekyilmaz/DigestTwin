@@ -1,0 +1,8 @@
+# Referans kesim sonuçları. Değerler kaynaktan doldurulana kadar
+# bu kayıtları kullanan referans testleri pytest.skip ile atlanır.
+cases:
+  - sequence_file: "TODO: Merve kaynaktan dolduracak"
+    enzymes: "TODO: Merve kaynaktan dolduracak"
+    circular: "TODO: Merve kaynaktan dolduracak"
+    expected_fragments: "TODO: Merve kaynaktan dolduracak"
+    source: "TODO: Merve kaynaktan dolduracak"

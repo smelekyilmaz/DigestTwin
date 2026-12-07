@@ -1,0 +1,7 @@
+# DNA merdivenleri. Her merdivenin bp değerleri üretici belgesinden alınmalıdır.
+source: "TODO: Merve kaynaktan dolduracak"
+ladders: []
+# Beklenen kayıt biçimi (örnek DEĞER içermez):
+#   - name: "<merdiven adı>"
+#     source: "<üretici belgesi / katalog no>"
+#     bands_bp: [<bp>, <bp>, ...]
