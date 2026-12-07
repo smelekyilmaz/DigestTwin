@@ -25,6 +25,20 @@ total = (w_count*count + w_separation*separation + w_enzyme*enzyme + w_range*ran
 If the combination does not cut (linear: 0 cuts; circular: uncut) or uses no
 enzyme, total = 0 (the lowest score) and every component is reported as 0.
 
+Redundant enzymes
+-----------------
+An enzyme of a combination is *redundant* if it adds no cut: it does not cut
+the DNA at all, or every cut it makes is also made by another enzyme of the
+same combination (e.g. Acc65I + Asp718I, which cut at the same position).
+Removing a redundant enzyme leaves the cut set and therefore the fragments
+unchanged; only m decreases, so the enzyme component can only rise. Hence a
+combination with a redundant enzyme never scores higher than the same
+combination with that enzyme removed (tested). Redundant combinations are
+still evaluated (counted) but are never recommended and never listed among
+the best alternatives; reduce() gives the canonical non-redundant version
+(enzymes removed one at a time in catalogue order, so of two equivalent
+enzymes the first one is kept).
+
 The weights and ranges are adjustable model preferences
 (config/fitness.yaml), not validated scientific constants.
 """
@@ -112,10 +126,15 @@ class FitnessResult:
     d_min: float | None  # smallest neighbour |log10| difference; None if < 2 visible
     no_cut: bool
     notes: tuple[str, ...] = field(default_factory=tuple)
+    redundant_enzymes: tuple[str, ...] = ()  # enzymes that each add no cut (see module docstring)
 
     @property
     def n_enzymes(self) -> int:
         return len(self.combo)
+
+    @property
+    def is_redundant(self) -> bool:
+        return bool(self.redundant_enzymes)
 
 
 def sort_key(result: FitnessResult) -> tuple[float, int, tuple[str, ...]]:
@@ -124,13 +143,14 @@ def sort_key(result: FitnessResult) -> tuple[float, int, tuple[str, ...]]:
 
 
 def score_fragments(frags: Sequence[int], n_enzymes: int, cut: bool, cfg: FitnessConfig,
-                    combo: tuple[str, ...] = ()) -> FitnessResult:
+                    combo: tuple[str, ...] = (), redundant: tuple[str, ...] = ()) -> FitnessResult:
     """Compute the fitness of a fragment list (see module docstring)."""
     zero = {c: 0.0 for c in COMPONENTS}
     if n_enzymes == 0:
         return FitnessResult(combo, 0.0, zero, tuple(frags), (), None, True, ("Enzim seçilmedi.",))
     if not cut:
-        return FitnessResult(combo, 0.0, zero, tuple(frags), (), None, True, ("Kesim yok: en düşük puan.",))
+        return FitnessResult(combo, 0.0, zero, tuple(frags), (), None, True, ("Kesim yok: en düşük puan.",),
+                             redundant)
     visible = tuple(sorted(f for f in frags if cfg.min_bp <= f <= cfg.max_bp))
     n_all, n_vis = len(frags), len(visible)
     count = max(0.0, 1.0 - abs(n_vis - cfg.target_fragments) / cfg.target_fragments)
@@ -148,7 +168,9 @@ def score_fragments(frags: Sequence[int], n_enzymes: int, cut: bool, cfg: Fitnes
     components = {"count": count, "separation": separation, "enzyme": enzyme, "range": range_score}
     weights = cfg.weights
     total = sum(weights[c] * components[c] for c in COMPONENTS) / sum(weights.values())
-    return FitnessResult(combo, total, components, tuple(frags), visible, d_min, False, tuple(notes))
+    if redundant:
+        notes.append("Gereksiz enzim (yeni kesim katmıyor): " + ", ".join(redundant))
+    return FitnessResult(combo, total, components, tuple(frags), visible, d_min, False, tuple(notes), redundant)
 
 
 class CutIndex:
@@ -166,6 +188,40 @@ class CutIndex:
         self.positions: tuple[frozenset[int], ...] = tuple(
             frozenset(s.position for s in find_cut_sites(seq, [name], circular)) for name in self.catalog
         )
+
+    @property
+    def non_cutting(self) -> tuple[str, ...]:
+        """Catalogue enzymes that do not cut this DNA at all."""
+        return tuple(name for name, pos in zip(self.catalog, self.positions) if not pos)
+
+    def redundant(self, key: Sequence[int]) -> tuple[int, ...]:
+        """Indices in ``key`` whose cuts are all made by the other enzymes of ``key``."""
+        out = []
+        for j in key:
+            others: set[int] = set()
+            for i in key:
+                if i != j:
+                    others |= self.positions[i]
+            if self.positions[j] <= others:
+                out.append(j)
+        return tuple(out)
+
+    def reduce(self, key: Sequence[int]) -> tuple[int, ...]:
+        """Remove redundant enzymes one at a time (catalogue order) until none is left."""
+        current = list(sorted(set(key)))
+        changed = True
+        while changed and len(current) > 1:
+            changed = False
+            for j in reversed(current):  # drop the last redundant first -> the earliest equivalent enzyme is kept
+                rest = [i for i in current if i != j]
+                union: set[int] = set()
+                for i in rest:
+                    union |= self.positions[i]
+                if self.positions[j] <= union:
+                    current = rest
+                    changed = True
+                    break
+        return tuple(current)
 
 
 class Evaluator:
@@ -195,7 +251,8 @@ class Evaluator:
         frags = [f.length for f in fragments(self.index.length, sorted(cuts), self.index.circular)]
         cut = bool(cuts)
         combo = tuple(self.index.catalog[j] for j in key)
-        result = score_fragments(frags, len(key), cut, self.cfg, combo)
+        redundant = tuple(self.index.catalog[j] for j in self.index.redundant(key))  # incl. a lone non-cutter
+        result = score_fragments(frags, len(key), cut, self.cfg, combo, redundant)
         if store:
             self.cache[key] = result
         return result
@@ -206,7 +263,18 @@ class Evaluator:
         return self.evaluate_combo(j for j, b in enumerate(bits) if b)
 
     def best(self, top: int = 1) -> list[FitnessResult]:
-        return sorted(self.cache.values(), key=sort_key)[:top]
+        """Best evaluated non-redundant combinations.
+
+        If every evaluated combination is redundant, the reduced version of the
+        best one is evaluated (counted) so that a valid recommendation exists.
+        """
+        ranked = [r for r in sorted(self.cache.values(), key=sort_key) if not r.is_redundant]
+        if not ranked and self.cache:
+            best_redundant = sorted(self.cache.values(), key=sort_key)[0]
+            names = list(self.index.catalog)
+            reduced = self.index.reduce([names.index(n) for n in best_redundant.combo])
+            ranked = [self.evaluate_combo(reduced)]
+        return ranked[:top]
 
 
 def evaluate(bits: Sequence[int], seq: str, circular: bool, catalog: Sequence[str], cfg: FitnessConfig) -> FitnessResult:

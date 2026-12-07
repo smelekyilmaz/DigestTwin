@@ -79,8 +79,17 @@
 ### Sınırlılıklar (Aşama 2)
 
 - Fitness ağırlıkları, görünür aralık (100–10 000 bp, varsayım), hedef parça sayısı ve referans log farkı model tercihleridir; Deney 4/ablasyonda incelenecek.
-- Hiç kesmeyen bir enzim yalnızca enzim maliyetiyle cezalandırılır (ör. "EcoRI + HindIII", EcoRI kesmese de 0.95 alabilir). Ablasyonda değerlendirilecek.
+- ~~Hiç kesmeyen bir enzim yalnızca enzim maliyetiyle cezalandırılır~~ → düzeltildi (aşağıda "Aşama 2 düzeltmesi"). Kalan sınırlılık: gereksiz enzim içeren kombinasyon hâlâ değerlendirilir ve sayaçlara girer; yalnızca önerilmez ve listelenmez. Ağırlıklar `w_enzyme = 0` yapılırsa gereksiz kombinasyon indirgenmiş hâliyle aynı puanı alır (daha yüksek değil); sıralamada az enzimli olan öne geçer.
 - Bu ölçekte (10/≤3 = 175) tam arama GA'dan hızlıdır (≈2 ms ve ≈8 ms); GA'nın üstün olduğu iddia edilmez.
 - Proje kataloğunda şimdilik 2 enzim var (3 kombinasyon); anlamlı optimizasyon için Merve'nin katalog verisi gerekiyor.
+
+### Aşama 2 düzeltmesi: gereksiz enzimler (2026-12-07)
+
+- Tanım: kombinasyona yeni kesim katmayan enzim (diziyi hiç kesmeyen ya da bütün kesimleri kombinasyondaki başka bir enzimle aynı konumda olan) "gereksiz enzim"dir. `FitnessResult.redundant_enzymes` alanı.
+- Gereksiz enzim çıkarılınca parçalar değişmez, yalnızca enzim sayısı azalır; bu yüzden gereksiz enzim içeren kombinasyon indirgenmiş hâlinden yüksek puan alamaz (test: bütün kombinasyonlar, üç ağırlık ayarı).
+- Gereksiz kombinasyonlar önerilmez ve "alternatif en iyi 5" listesinde gösterilmez (GA, rastgele arama, tam arama için aynı kural). Tam arama yine bütün kombinasyonları değerlendirir (175); optimum değeri değişmez.
+- Aynı konumda kesen iki enzimde (Acc65I + Asp718I) indirgeme katalog sırasında ilk enzimi tutar.
+- Modül 02, seçilen DNA'yı hiç kesmeyen katalog enzimlerini "Bu DNA'yı kesmiyor" diye listeler.
+- Testler: 166 geçti, 1 atlandı.
 
 ## Aşama 3: Sanal jel (başlamadı, Melek'in onayı bekleniyor)

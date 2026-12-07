@@ -53,8 +53,13 @@ def exhaustive_search(evaluator: Evaluator, k: int, limit: int | None = UI_EXHAU
     calls0, unique0 = evaluator.total_calls, evaluator.unique_evaluations
     start = time.perf_counter()
     # nsmallest streams the generator and keeps only `top` results in memory.
+    # Every combination is evaluated (counted); redundant ones are not ranked
+    # (they never beat their reduced version, which is also in the space).
     results = heapq.nsmallest(
-        top, (evaluator.evaluate_combo(c, store=False) for c in iter_combinations(evaluator.n, k)), key=sort_key
+        top,
+        (r for r in (evaluator.evaluate_combo(c, store=False) for c in iter_combinations(evaluator.n, k))
+         if not r.is_redundant),
+        key=sort_key,
     )
     seconds = time.perf_counter() - start
     return SearchResult("Tam arama", results[0], evaluator.unique_evaluations - unique0,

@@ -98,6 +98,15 @@ def test_invalid_range_shows_error() -> None:
     assert any("Ayarlar geçersiz" in e.value for e in at.error)
 
 
+def test_lists_catalog_enzymes_that_do_not_cut() -> None:
+    at = AppTest.from_file(APP).run(timeout=60)
+    at.text_area(key="dna_text").input("AAAATCTAGAAAAAAAAAAA").run(timeout=60)  # XbaI site only
+    at = _goto(at, 1)
+    warnings = [w.value for w in at.warning]
+    assert any(w.startswith("Bu DNA'yı kesmiyor: SmaI") for w in warnings)
+    assert not any("XbaI" in w and "kesmiyor" in w for w in warnings)
+
+
 def test_block_reason() -> None:
     assert block_reason(0) and block_reason(1) and "en az 2" in block_reason(1)
     assert block_reason(2) is None

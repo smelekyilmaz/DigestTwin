@@ -11,7 +11,7 @@ from digesttwin.enzymes import load_catalog
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.optimize.baselines import UI_EXHAUSTIVE_LIMIT, space_size
 from digesttwin.optimize.compare import ComparisonResult, compare_methods
-from digesttwin.optimize.fitness import COMPONENTS, FORMULA_TEXT, FitnessConfig, load_fitness_config
+from digesttwin.optimize.fitness import COMPONENTS, FORMULA_TEXT, CutIndex, FitnessConfig, load_fitness_config
 from digesttwin.optimize.ga import load_ga_config
 from ui.session import (
     DIGEST,
@@ -46,6 +46,10 @@ Her bileşen 0–1 aralığındadır:
 **{FORMULA_TEXT}**
 
 Hiç kesim yoksa (halkasal DNA kesilmediyse) toplam = 0 (en düşük puan).
+
+**Gereksiz enzim:** Diziyi hiç kesmeyen ya da bütün kesimleri kombinasyondaki başka bir enzimle aynı konumda olan enzim
+yeni kesim katmaz. Böyle bir kombinasyon, o enzim çıkarılmış hâlinden daha yüksek puan alamaz; önerilmez ve
+"alternatif en iyi 5" listesinde gösterilmez (GA, rastgele arama ve tam arama için aynı kural).
 Ağırlıklar ve aralıklar **ayarlanabilir model tercihleridir**, doğrulanmış bilimsel eşik değildir.
 Görünür aralık varsayımdır (ayrılabilir aralık agaroz yüzdesine bağlıdır; kaynak bekliyor).
 """
@@ -195,6 +199,10 @@ def render() -> None:
         return
     n = len(catalog)
     st.caption(f"Katalog: {n} enzim ({', '.join(catalog) or '—'}).")
+    non_cutting = CutIndex(record.sequence, circular, catalog).non_cutting
+    if non_cutting:
+        st.warning(f"Bu DNA'yı kesmiyor: {', '.join(non_cutting)}. Bu enzimler kombinasyona yeni kesim katmaz; "
+                   "içeren kombinasyonlar 'gereksiz enzim' sayılır ve önerilmez.")
 
     try:
         cfg, seed, n_seeds = _settings(n, base)
