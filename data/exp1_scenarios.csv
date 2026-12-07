@@ -1,1 +1,2 @@
-senaryo,dna_dosyasi,enzimler,topoloji,nebcutter_parcalar,nebcutter_kesim_konumlari,nebcutter_konum_tanimi,nebcutter_erisim_tarihi,giren_kisi
+senaryo,dna_dosyasi,enzimler,topoloji,nebcutter_parcalar,nebcutter_kesim_konumlari,nebcutter_konum_tanimi,nebcutter_erisim_tarihi,giren_kisi,digesttwin_parcalar,digesttwin_kesim_konumlari
+S1_lambda_HindIII,lambda_NC_001416.1.fasta,HindIII,dogrusal,,,,,,23130;9416;6682;4361;2322;2027;564,23130;25157;27479;36895;37459;44141

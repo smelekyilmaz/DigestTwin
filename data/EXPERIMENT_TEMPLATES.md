@@ -15,6 +15,8 @@ Değerler uydurulmaz; her satırı veriyi giren kişi doldurur. Boş satır beti
 | nebcutter_konum_tanimi | konumlar girildiyse ZORUNLU: `sonraki_baz_1` (kesimden sonraki ilk baz, 1 tabanlı) veya `onceki_baz_1` (kesimden önceki son baz, 1 tabanlı). DigestTwin tanımı: kesimden önceki son baz (docs/ARCHITECTURE.md) |
 | nebcutter_erisim_tarihi | YYYY-AA-GG |
 | giren_kisi | ad soyad |
+| digesttwin_parcalar | BİLGİ: DigestTwin'in parçaları (büyükten küçüğe, `;`); betik karşılaştırmada yeniden hesaplar |
+| digesttwin_kesim_konumlari | BİLGİ: DigestTwin kesim konumları (kesimden önceki son baz, 1 tabanlı); betik yeniden hesaplar |
 
 ## data/exp5_cases.csv — Deney 5: uçtan uca
 

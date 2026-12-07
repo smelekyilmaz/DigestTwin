@@ -9,4 +9,10 @@
 #     download_date: "YYYY-MM-DD"
 #     source: "NCBI Nucleotide, <tam URL>"
 source: "TODO: Merve kaynaktan dolduracak"
-sequences: []
+sequences:
+  - file: "lambda_NC_001416.1.fasta"
+    name: "Enterobacteria phage lambda, complete genome"
+    accession: "NC_001416.1"
+    download_date: "2026-12-07"
+    source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/NC_001416.1"
+    topology_note: "doğrusal kabul edildi (kayıtlı dizi uç uca 48 502 bp; topoloji FASTA'dan okunmaz, uygulamada seçilir)"

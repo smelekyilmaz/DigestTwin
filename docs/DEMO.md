@@ -19,8 +19,8 @@ Başlatma: `calistir.bat` → tarayıcıda `http://localhost:8501`. Temiz başla
 
 3. Kenar çubuğundan **02**'yi seçin → **Optimizasyonu çalıştır**. GA önerisi, fitness, tam arama optimumu ve
    rastgele aramayla karşılaştırma görünür (seed 0'da öneri: XbaI, fitness 0,90).
-   - Anlatım: "10 enzim / ≤3 seçimde 175 kombinasyon var; bu ölçekte tam arama da kesin cevabı verir, GA'nın
-     değeri büyük kataloglarda (Deney 4)."
+   - Anlatım: "Şu an katalogda 2 enzim var (3 kombinasyon); 10 enzimde 175 olur. GA'nın değeri büyük kataloglarda
+     (Deney 4: 40 enzim, 760 098 kombinasyon)."
    - **"Önerilen kombinasyonu uygula" düğmesine BASMAYIN**: 01'in enzim seçimini değiştirir ve 01 sonucu geçersiz olur
      (geçersiz kılma özelliğini göstermek isterseniz basın, sonra 01'e dönüp kesimi yeniden yapın).
 
