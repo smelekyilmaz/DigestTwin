@@ -102,6 +102,29 @@ def test_invalid_dna_shows_turkish_error_and_disables_button() -> None:
     assert at.button(key="run_digest").disabled
 
 
+def test_inputs_and_result_survive_navigation() -> None:
+    # Streamlit drops state of widgets that are not drawn; Module 01 must restore them.
+    at = AppTest.from_file(APP).run(timeout=30)
+    at.text_area(key="dna_text").input(SEQ).run(timeout=30)
+    at.radio(key="topology").set_value("Halkasal").run(timeout=30)
+    at.multiselect(key="enzymes").select("XbaI").run(timeout=30)
+    at.button(key="run_digest").click().run(timeout=30)
+    nav = at.sidebar.radio(key="nav_module")
+    other, dna = nav.options[1], nav.options[0]
+
+    nav.set_value(other).run(timeout=30)
+    assert at.session_state["dna_record"].sequence == SEQ  # shared with other modules
+    assert at.session_state["dna_circular"] is True
+
+    at.sidebar.radio(key="nav_module").set_value(dna).run(timeout=30)
+    assert not at.exception
+    assert at.text_area(key="dna_text").value == SEQ
+    assert at.radio(key="topology").value == "Halkasal"
+    assert at.multiselect(key="enzymes").value == ["XbaI"]
+    assert len(at.dataframe) == 2  # result still valid, not invalidated
+    assert not any("geçersiz" in i.value for i in at.info)
+
+
 def test_reset_session_clears_result() -> None:
     at = _run_digest()
     at.sidebar.button(key="reset_session").click().run(timeout=30)

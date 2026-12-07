@@ -17,6 +17,12 @@ from typing import Any
 
 from digesttwin.models import DigestResult
 
+# Module 01 inputs shared with other modules (not widget keys, so they survive
+# navigation). Written by ui/tab1.py on every run.
+DNA_RECORD = "dna_record"  # SequenceRecord | None (None = no valid DNA)
+DNA_CIRCULAR = "dna_circular"  # bool
+TAB1_ENZYMES = "tab1_enzymes"  # list[str]; Module 02 "apply" writes here
+
 DIGEST_RESULT = "digest_result"
 DIGEST_FINGERPRINT = "digest_fingerprint"
 

@@ -14,7 +14,15 @@ from digesttwin.exceptions import DigestTwinError
 from digesttwin.models import DigestResult, EnzymeInfo, SequenceRecord
 from digesttwin.sequence_io import load_registered, load_sequence_registry, parse_input, sequence_stats
 from ui.restriction_map import draw_linear_map
-from ui.session import current_digest, digest_fingerprint, invalidate_if_changed, store_digest
+from ui.session import (
+    DNA_CIRCULAR,
+    DNA_RECORD,
+    TAB1_ENZYMES,
+    current_digest,
+    digest_fingerprint,
+    invalidate_if_changed,
+    store_digest,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "data" / "sequences" / "sequences.yaml"
@@ -23,6 +31,17 @@ PREVIEW_BASES = 30
 INPUT_TEXT = "Metin yapıştır"
 INPUT_FILE = "FASTA dosyası yükle"
 INPUT_REFERENCE = "Kayıtlı referans dizi"
+TOPOLOGIES = ["Doğrusal", "Halkasal"]
+
+# Persistent (non-widget) copies of Module 01 inputs; see _restore().
+PERSIST = {
+    "input_mode": "p_input_mode",
+    "dna_text": "p_dna_text",
+    "dna_reference": "p_dna_reference",
+    "topology": "p_topology",
+    "enzymes": TAB1_ENZYMES,
+}
+UPLOAD_RECORD = "p_upload_record"
 
 COL_CUT_POSITION = "Kesimden önceki son baz (1 tabanlı)"
 COL_CUT_BETWEEN = "Kesim (bazlar arası)"
@@ -58,30 +77,70 @@ def _enzyme_label(info: EnzymeInfo) -> str:
     return f"{info.name} — {info.site} ({info.cut_notation}, {info.end_type})"
 
 
+def _restore(widget_key: str, valid: list | None = None) -> None:
+    """Re-seed a widget from its persistent copy.
+
+    Streamlit deletes the state of widgets that are not drawn in a run, so
+    Module 01 inputs would be lost after visiting another module. Each widget
+    value is mirrored to ``PERSIST[widget_key]`` and restored before drawing.
+    """
+    persist_key = PERSIST[widget_key]
+    if widget_key in st.session_state or persist_key not in st.session_state:
+        return
+    value = st.session_state[persist_key]
+    if valid is not None:  # never restore a value the widget no longer offers
+        value = [v for v in value if v in valid] if isinstance(value, list) else value
+        if not isinstance(value, list) and value not in valid:
+            return
+    st.session_state[widget_key] = value
+
+
+def _remember(widget_key: str, value: object) -> None:
+    st.session_state[PERSIST[widget_key]] = value
+
+
+def _on_upload_change() -> None:
+    """User removed the file from the uploader: forget the stored upload."""
+    if st.session_state.get("dna_file") is None:
+        st.session_state.pop(UPLOAD_RECORD, None)
+
+
 def _read_input() -> SequenceRecord | None:
     """Draw the input widgets and return a validated record (or None)."""
     registry = load_sequence_registry(REGISTRY)
     options = [INPUT_TEXT, INPUT_FILE] + ([INPUT_REFERENCE] if registry else [])
+    _restore("input_mode", options)
     mode = st.radio("Girdi yöntemi", options, horizontal=True, key="input_mode")
+    _remember("input_mode", mode)
     try:
         if mode == INPUT_TEXT:
+            _restore("dna_text")
             text = st.text_area(
                 "DNA dizisi (FASTA veya düz metin)", key="dna_text", height=140,
                 placeholder=">ornek\nAAAATCTAGAAAAA",
             )
+            _remember("dna_text", text)
             return parse_input(text) if text.strip() else None
         if mode == INPUT_FILE:
-            upload = st.file_uploader("FASTA dosyası", type=["fasta", "fa", "fna", "txt"], key="dna_file")
+            upload = st.file_uploader("FASTA dosyası", type=["fasta", "fa", "fna", "txt"], key="dna_file",
+                                      on_change=_on_upload_change)
             if upload is None:
-                return None
+                stored = st.session_state.get(UPLOAD_RECORD)
+                if stored is not None:
+                    st.caption(f"Yüklü dizi: {stored.name} ({len(stored)} bp). Değiştirmek için yeni dosya yükleyin.")
+                return stored
             try:
                 text = upload.getvalue().decode("utf-8")
             except UnicodeDecodeError:
                 st.error("Dosya UTF-8 metin olarak okunamadı. Lütfen düz metin FASTA dosyası yükleyin.")
                 return None
-            return parse_input(text, name=Path(upload.name).stem)
+            record = parse_input(text, name=Path(upload.name).stem)
+            st.session_state[UPLOAD_RECORD] = record
+            return record
         names = [f"{e.name} ({e.accession})" for e in registry]
+        _restore("dna_reference", names)
         chosen = st.selectbox("Referans dizi", names, key="dna_reference")
+        _remember("dna_reference", chosen)
         return load_registered(registry[names.index(chosen)])
     except DigestTwinError as exc:
         st.error(str(exc))
@@ -168,7 +227,13 @@ def render() -> None:
 
     st.subheader("1. DNA girdisi")
     record = _read_input()
-    circular = st.radio("Topoloji", ["Doğrusal", "Halkasal"], horizontal=True, key="topology") == "Halkasal"
+    _restore("topology", TOPOLOGIES)
+    topology = st.radio("Topoloji", TOPOLOGIES, horizontal=True, key="topology")
+    _remember("topology", topology)
+    circular = topology == "Halkasal"
+    # Published for other modules (02 reads DNA and topology from here).
+    st.session_state[DNA_RECORD] = record
+    st.session_state[DNA_CIRCULAR] = circular
     if record is not None:
         _show_dna(record)
 
@@ -179,10 +244,12 @@ def render() -> None:
         st.error(f"Enzim kataloğu yüklenemedi: {exc}")
         return
     by_name = {e.name: e for e in catalog.enzymes}
+    _restore("enzymes", list(by_name))
     selected = st.multiselect(
         "Enzimler (katalogdaki bütün enzimler seçilebilir)", list(by_name),
         format_func=lambda n: _enzyme_label(by_name[n]), key="enzymes",
     )
+    _remember("enzymes", selected)
     if catalog.missing_entries:
         st.caption(f"Katalogda {len(catalog.missing_entries)} kayıt eksik veri: TODO: Merve kaynaktan dolduracak.")
 
