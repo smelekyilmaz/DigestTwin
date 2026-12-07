@@ -8,7 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 from digesttwin.models import CutSite
 from ui.restriction_map import assign_label_levels, draw_linear_map
-from ui.tab1 import preview
+from ui.tab1 import COL_CUT_BETWEEN, COL_CUT_POSITION, CUT_DEFINITION, preview
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 # Synthetic: XbaI T^CTAGA at bases 5-10 -> cut after base 5 -> 5 + 9 = 14 bp.
@@ -32,11 +32,48 @@ def test_text_input_digest_shows_tables() -> None:
     assert not at.exception, [e.value for e in at.exception]
     assert "kullanıcı girdisi" in _markdown(at)  # source label visible
     cuts, frags = at.dataframe[0].value, at.dataframe[1].value
-    assert list(cuts["Konum"]) == [5]
+    assert list(cuts[COL_CUT_POSITION]) == [5]
+    assert list(cuts[COL_CUT_BETWEEN]) == ["5 | 6"]
     assert list(cuts["Enzim(ler)"]) == ["XbaI"]
     assert list(frags["Uzunluk (bp)"]) == [5, 9]
     assert any("GEÇTİ" in s.value for s in at.success)
     assert "Henüz hesaplanmadı" not in _markdown(at)
+
+
+def test_cut_column_is_last_base_before_cut_not_search_value() -> None:
+    # aaTCTAGAaaaa (12 bp): TCTAGA at bases 3-8, XbaI T^CTAGA cuts between base 3 and 4.
+    # Table shows i = 3 (last base before the cut); Bio.Restriction search() returns 4.
+    at = AppTest.from_file(APP).run(timeout=30)
+    at.text_area(key="dna_text").input("aaTCTAGAaaaa").run(timeout=30)
+    at.multiselect(key="enzymes").select("XbaI").run(timeout=30)
+    at.button(key="run_digest").click().run(timeout=30)
+    assert not at.exception
+    cuts = at.dataframe[0].value
+    assert list(cuts.columns) == ["No", "Kesimden önceki son baz (1 tabanlı)", "Kesim (bazlar arası)", "Enzim(ler)"]
+    assert list(cuts[COL_CUT_POSITION]) == [3]
+    assert list(cuts[COL_CUT_BETWEEN]) == ["3 | 4"]
+    assert list(at.dataframe[1].value["Uzunluk (bp)"]) == [3, 9]
+    assert any(c.value == CUT_DEFINITION for c in at.caption)  # definition under the table
+    assert "Kesim, üst iplikte i. ve i+1. baz arasındadır" in CUT_DEFINITION
+
+
+def test_cut_csv_uses_same_column_names() -> None:
+    from digesttwin.digest import digest
+    from ui.tab1 import _cut_table
+
+    csv_text = _cut_table(digest("AATCTAGAAAAA", ["XbaI"], circular=False)).to_csv(index=False)
+    header, row = csv_text.splitlines()[:2]
+    assert header == "No,Kesimden önceki son baz (1 tabanlı),Kesim (bazlar arası),Enzim(ler)"
+    assert row == "1,3,3 | 4,XbaI"
+
+
+def test_circular_origin_junction_shown_as_n_to_1() -> None:
+    from digesttwin.digest import digest
+    from ui.tab1 import _cut_table
+
+    table = _cut_table(digest("AATTCAAAAG", ["EcoRI"], circular=True))  # cut between base 10 and base 1
+    assert list(table[COL_CUT_POSITION]) == [10]
+    assert list(table[COL_CUT_BETWEEN]) == ["10 | 1"]
 
 
 def test_changing_dna_removes_old_result() -> None:

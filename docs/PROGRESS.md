@@ -47,7 +47,8 @@
 - Konum kuralı `tests/test_restriction_convention.py` ile doğrulandı: `search()` kesimden sonraki ilk bazın 1 tabanlı indeksini döndürür.
 - Test durumları tek kaynakta: `tests/fixtures/digest_cases.yaml` (8 temel durum D1–D8 + ek durumlar). `scripts/export_cases.py` → `results/tab1_cases.csv` (18 durum, hepsi geçti).
 - `ui/session.py` (girdi parmak izi ile geçersiz kılma), `ui/sidebar.py` (01–05, 02–05 "yakında", oturumu sıfırla), `ui/tab1.py`, `ui/restriction_map.py` (çakışmayan etiketler; 60'tan fazla kesimde etiketler tabloda).
-- Testler: 81 geçti, 1 atlandı (referans kesim: `expected_digests.yaml` değerleri TODO).
+- Testler: 85 geçti, 1 atlandı (referans kesim: `expected_digests.yaml` değerleri TODO).
+- Düzeltme: kesim tablosu ve CSV'de belirsiz "Konum" sütunu → "Kesimden önceki son baz (1 tabanlı)". Tanım ("Kesim, üst iplikte i. ve i+1. baz arasındadır"; Biopython `search()` = i+1) tablonun altında, yöntem notunda ve `docs/ARCHITECTURE.md`'de. Değer değişmedi, yalnızca adlandırma ve açıklama.
 
 ### Sınırlılıklar (Aşama 1)
 

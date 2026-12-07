@@ -29,6 +29,18 @@ def test_linear_search_returns_first_base_after_cut() -> None:
     assert [s.position for s in find_cut_sites("AAGAATTCAA", ["EcoRI"], circular=False)] == [3]
 
 
+def test_xbai_example_position_is_search_minus_one() -> None:
+    # aaTCTAGAaaaa -> AATCTAGAAAAA (12 bp). XbaI T^CTAGA, site at bases 3-8.
+    # Cut between base 3 and base 4: DigestTwin i = 3, Bio.Restriction search() = i + 1 = 4.
+    from Bio.Restriction import XbaI
+
+    assert XbaI.search(Seq("AATCTAGAAAAA"), linear=True) == [4]
+    result = digest("AATCTAGAAAAA", ["XbaI"], circular=False)
+    assert [s.position for s in result.cut_sites] == [3]
+    assert result.fragment_lengths == [3, 9]
+    assert_digest_invariants(result)
+
+
 def test_circular_search_finds_site_across_origin() -> None:
     # ATTCAAAAGA: GA (bases 9-10) + ATTC (bases 1-4) = GAATTC only when circular.
     # Cut after G at base 9 -> search() returns 10; linear search finds nothing.

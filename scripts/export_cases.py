@@ -34,7 +34,7 @@ COLUMNS = [
 def _describe(sites: list[dict], fragments: list[int]) -> str:
     cut_text = "; ".join(f"{s['position']} ({'+'.join(s['enzymes'])})" for s in sites) or "yok"
     frag_text = ", ".join(str(f) for f in fragments) or "parça yok"
-    return f"kesimler: {cut_text} | parçalar (bp): {frag_text}"
+    return f"kesimler (i = kesimden önceki son baz, 1 tabanlı): {cut_text} | parçalar (bp): {frag_text}"
 
 
 def evaluate_case(case: dict) -> dict[str, str]:

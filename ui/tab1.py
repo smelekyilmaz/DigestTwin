@@ -24,10 +24,18 @@ INPUT_TEXT = "Metin yapıştır"
 INPUT_FILE = "FASTA dosyası yükle"
 INPUT_REFERENCE = "Kayıtlı referans dizi"
 
-METHOD_NOTE = """
+COL_CUT_POSITION = "Kesimden önceki son baz (1 tabanlı)"
+COL_CUT_BETWEEN = "Kesim (bazlar arası)"
+CUT_DEFINITION = (
+    "Kesim, üst iplikte i. ve i+1. baz arasındadır (i = kesimden önceki son baz, 1 tabanlı). "
+    "Biopython `search()` aynı kesim için i+1 değerini verir. "
+    "Halkasal DNA'da i = dizi uzunluğu ise kesim son baz ile 1. baz arasındadır (başlangıç/bitiş birleşimi)."
+)
+
+METHOD_NOTE = f"""
 - Tanıma dizileri, kesim konumları ve uç tipleri Biopython `Bio.Restriction` (REBASE tabanlı) modülünden okunur; elle yazılmaz.
-- **Kesim konumu** = kesimden önceki baz sayısı (üst iplik). "5" kesimin 5. ile 6. baz arasında olduğu anlamına gelir.
-  Halkasal DNA'da konum = dizi uzunluğu ise kesim başlangıç/bitiş birleşimindedir.
+- **Kesim konumu (i):** {CUT_DEFINITION}
+  Örnek: AATCTAGAAAAA + XbaI (T^CTAGA) → i = 3 (kesim 3. ve 4. baz arasında); `search()` = 4.
 - Parça uzunlukları üst iplik kesim konumlarına göre hesaplanır. Doğrusal: n kesim → n+1 parça; halkasal: n kesim → n parça;
   halkasal ve kesim yok → parça yok ("kesilmedi").
 - Aynı noktayı kesen enzimler tek kesim sayılır; kesen enzim adları korunur. Aynı enzimin tekrar seçilmesi bir kez sayılır.
@@ -94,12 +102,15 @@ def _show_dna(record: SequenceRecord) -> None:
 
 
 def _cut_table(result: DigestResult) -> pd.DataFrame:
+    """Cut-site table. ``CutSite.position`` is i = last base before the cut (1-based)."""
     n = result.sequence_length
+    columns = ["No", COL_CUT_POSITION, COL_CUT_BETWEEN, "Enzim(ler)"]
     rows = []
-    for i, s in enumerate(result.cut_sites, start=1):
-        after = 1 if s.position == n else s.position + 1
-        rows.append({"No": i, "Konum": s.position, "Kesim (bazlar arası)": f"{s.position} | {after}", "Enzim(ler)": ", ".join(s.enzymes)})
-    return pd.DataFrame(rows, columns=["No", "Konum", "Kesim (bazlar arası)", "Enzim(ler)"])
+    for no, s in enumerate(result.cut_sites, start=1):
+        after = 1 if s.position == n else s.position + 1  # circular origin junction: n | 1
+        rows.append({"No": no, COL_CUT_POSITION: s.position, COL_CUT_BETWEEN: f"{s.position} | {after}",
+                     "Enzim(ler)": ", ".join(s.enzymes)})
+    return pd.DataFrame(rows, columns=columns)
 
 
 def _fragment_table(result: DigestResult) -> pd.DataFrame:
@@ -133,6 +144,7 @@ def _show_result(result: DigestResult) -> None:
     with left:
         st.markdown("**Kesim noktaları**")
         st.dataframe(cuts, hide_index=True, width="stretch")
+        st.caption(CUT_DEFINITION)
         st.download_button("Kesimleri CSV indir", cuts.to_csv(index=False).encode("utf-8-sig"),
                            "kesim_noktalari.csv", "text/csv", key="dl_cuts")
     with right:

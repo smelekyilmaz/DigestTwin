@@ -2,9 +2,9 @@
 
 Position convention used everywhere in DigestTwin
 -------------------------------------------------
-A cut is described by ``position`` = the number of bases (1-based) on the top
-strand that lie *before* the cut, i.e. the cut is between base ``position``
-and base ``position + 1``.
+A cut is described by ``position`` = i = the last base before the cut on the
+top strand (1-based), i.e. the cut is between base i and base i + 1.
+UI column name: "Kesimden önceki son baz (1 tabanlı)". See docs/ARCHITECTURE.md.
 
 * Linear DNA:   1 <= position <= length - 1 (a cut at either end is no cut).
 * Circular DNA: 1 <= position <= length; ``position == length`` means the cut
