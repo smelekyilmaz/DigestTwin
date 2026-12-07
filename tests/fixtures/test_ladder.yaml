@@ -19,3 +19,8 @@ ladders:
   - name: "TODO"
     source: "sadece test, gerçek merdiven değil"
     bands_bp: [100, 1000]
+  # Modül 04 sentetik görüntüleri için 8 bantlı test merdiveni. Değerler bilerek yuvarlak ve SAHTE;
+  # hiçbir ticari merdiveni temsil etmez. Uygulamada yalnızca sentetik görüntüde seçilebilir.
+  - name: "TEST MERDİVENİ — gerçek değil (8 bant)"
+    source: "TEST MERDİVENİ — gerçek değil; sadece test, gerçek merdiven değil"
+    bands_bp: [100, 200, 300, 500, 1000, 2000, 5000, 10000]

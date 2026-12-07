@@ -1,0 +1,102 @@
+"""Settings of the real gel analysis (config/image.yaml).
+
+All numbers are adjustable image-processing defaults, not validated values.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field, fields
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from digesttwin.exceptions import ConfigError
+
+DEFAULT_IMAGE_CONFIG = Path(__file__).resolve().parents[2] / "config" / "image.yaml"
+INVERT_OPTIONS = ("auto", "on", "off")
+
+
+@dataclass(frozen=True)
+class ImageLimits:
+    max_file_mb: float = 5.0
+    max_pixels: int = 40_000_000
+
+
+@dataclass(frozen=True)
+class PreprocessSettings:
+    crop: tuple[int, int, int, int] | None = None  # (x0, y0, x1, y1) in original pixels; None = whole image
+    rotate_deg: float = 0.0  # counter-clockwise, around the (cropped) image centre
+    invert: str = "auto"  # auto | on | off
+    median_ksize: int = 3  # 0 = off, 3 or 5
+    clahe: bool = False
+    clahe_clip: float = 2.0
+    clahe_tile: int = 8
+
+    def __post_init__(self) -> None:
+        if self.invert not in INVERT_OPTIONS:
+            raise ConfigError(f"Ters çevirme ayarı geçersiz: {self.invert!r}")
+        if self.median_ksize not in (0, 3, 5):
+            raise ConfigError("Medyan filtre boyutu 0, 3 veya 5 olmalı.")
+
+
+@dataclass(frozen=True)
+class LaneSettings:
+    expected: int | None = None  # expected lane count; None = automatic
+    baseline_window_frac: float = 0.17
+    threshold_frac: float = 0.10
+    noise_k: float = 5.0
+    abs_floor: float = 0.005
+    min_width_frac: float = 0.02
+    merge_gap_px: int = 3
+
+
+@dataclass(frozen=True)
+class BandSettings:
+    center_frac: float = 0.6
+    ignore_top_frac: float = 0.06
+    bg_window_px: int = 41
+    savgol_window: int = 7
+    savgol_poly: int = 2
+    prominence_frac: float = 0.08
+    abs_floor: float = 0.02
+    min_distance_px: int = 5
+
+
+@dataclass(frozen=True)
+class ImageConfig:
+    limits: ImageLimits = field(default_factory=ImageLimits)
+    preprocess: PreprocessSettings = field(default_factory=PreprocessSettings)
+    lanes: LaneSettings = field(default_factory=LaneSettings)
+    bands: BandSettings = field(default_factory=BandSettings)
+    min_points_linear: int = 3
+    min_points_quadratic: int = 5
+    tolerance_px: float = 4.0
+    presets: dict[str, dict[str, float]] = field(default_factory=dict)
+
+
+def _pick(cls: type, data: dict[str, Any] | None) -> Any:
+    names = {f.name for f in fields(cls)}
+    return cls(**{k: v for k, v in (data or {}).items() if k in names})
+
+
+def load_image_config(path: str | Path = DEFAULT_IMAGE_CONFIG) -> ImageConfig:
+    try:
+        data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+        cal = data.get("calibration") or {}
+        return ImageConfig(
+            limits=_pick(ImageLimits, data.get("limits")),
+            preprocess=_pick(PreprocessSettings, data.get("preprocess")),
+            lanes=_pick(LaneSettings, data.get("lanes")),
+            bands=_pick(BandSettings, data.get("bands")),
+            min_points_linear=int(cal.get("min_points_linear", 3)),
+            min_points_quadratic=int(cal.get("min_points_quadratic", 5)),
+            tolerance_px=float((data.get("evaluate") or {}).get("tolerance_px", 4)),
+            presets={k: dict(v) for k, v in ((data.get("synthetic") or {}).get("presets") or {}).items()},
+        )
+    except (OSError, yaml.YAMLError, TypeError, ValueError) as exc:
+        raise ConfigError(f"image.yaml okunamadı: {exc}") from exc
+
+
+def as_dict(obj: Any) -> dict[str, Any]:
+    return asdict(obj)

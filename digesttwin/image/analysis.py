@@ -1,0 +1,134 @@
+"""One real-gel analysis: lanes, bands, ladder calibration and (optional) label evaluation.
+
+Lane and band lists come in already decided (automatic or manually corrected
+in the UI), so this module only combines them. Used by Module 04 and read by
+Module 05.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+
+from digesttwin.exceptions import CalibrationError
+from digesttwin.gel.ladders import Ladder
+from digesttwin.image.bands import DetectedBand
+from digesttwin.image.calibration import (
+    STATUS_LADDER,
+    STATUS_NONE,
+    Calibration,
+    auto_pairs,
+    fit_calibration,
+    validate_pairs,
+)
+from digesttwin.image.evaluate import EvalResult, evaluate, transform_label
+from digesttwin.image.labels import GelLabel
+from digesttwin.image.lanes import LaneBox
+from digesttwin.image.preprocess import Processed
+
+DATA_UNLABELLED = "etiketsiz (kullanıcı görüntüsü)"
+TABLE_COLUMNS = ["Şerit", "Merdiven şeridi", "Bant no", "y (px)", "Göreli yoğunluk", "Tahmini bp",
+                 "Kalibrasyon durumu", "Manuel", "Merdiven"]
+
+
+@dataclass(frozen=True)
+class RealGelAnalysis:
+    image_name: str
+    image_sha: str
+    data_label: str  # gerçek | sentetik | etiketsiz
+    processed: Processed
+    lanes: tuple[LaneBox, ...]
+    bands: tuple[DetectedBand, ...]
+    ladder: Ladder | None
+    ladder_lane: int | None
+    calibration: Calibration | None
+    calibration_note: str
+    needs_mapping: bool = False
+    evaluation: EvalResult | None = None
+    label: GelLabel | None = None
+    warnings: tuple[str, ...] = field(default_factory=tuple)
+
+    def lane_bands(self, lane_index: int) -> list[DetectedBand]:
+        return [b for b in self.bands if b.lane == lane_index]
+
+    def estimate(self, band: DetectedBand) -> tuple[float | None, str]:
+        if band.lane == self.ladder_lane:
+            return None, STATUS_LADDER
+        if self.calibration is None:
+            return None, STATUS_NONE
+        return self.calibration.predict(band.y)
+
+    def table(self) -> pd.DataFrame:
+        rows = []
+        for li, lane in enumerate(self.lanes):
+            for no, band in enumerate(self.lane_bands(li), start=1):
+                bp, status = self.estimate(band)
+                rows.append({"Şerit": lane.name, "Merdiven şeridi": li == self.ladder_lane, "Bant no": no,
+                             "y (px)": round(band.y, 2), "Göreli yoğunluk": round(band.intensity, 3),
+                             "Tahmini bp": None if bp is None else int(round(bp)), "Kalibrasyon durumu": status,
+                             "Manuel": band.manual, "Merdiven": self.ladder.name if self.ladder else "—"})
+        return pd.DataFrame(rows, columns=TABLE_COLUMNS)
+
+
+def calibrate(bands: Sequence[DetectedBand], ladder: Ladder | None, ladder_lane: int | None,
+              mapping: Sequence[tuple[float, int | None]] | None, degree: int, min_linear: int,
+              min_quadratic: int) -> tuple[Calibration | None, str, bool]:
+    """(calibration, note, needs manual mapping)."""
+    if ladder is None:
+        return None, "Merdiven seçilmedi: kalibrasyon pasif, bp tahmini yapılmaz.", False
+    if ladder_lane is None:
+        return None, "Merdiven şeridi işaretlenmedi: şerit tablosunda bir şeridi 'Merdiven' olarak seçin.", False
+    ys = [b.y for b in bands if b.lane == ladder_lane]
+    try:
+        pairs = validate_pairs(mapping, ladder.bands_bp) if mapping is not None else auto_pairs(ys, ladder.bands_bp)
+    except CalibrationError as exc:
+        return None, str(exc), mapping is None
+    try:
+        cal = fit_calibration(pairs, degree, min_linear, min_quadratic, ladder.name)
+    except CalibrationError as exc:
+        return None, str(exc), False
+    return cal, f"Kalibrasyon: {len(pairs)} nokta, {'doğrusal' if degree == 1 else '2. derece'}.", False
+
+
+def analyse(*, image_name: str, image_sha: str, processed: Processed, lanes: Sequence[LaneBox],
+            bands: Sequence[DetectedBand], ladder: Ladder | None, mapping: Sequence[tuple[float, int | None]] | None,
+            degree: int, label: GelLabel | None, tolerance_px: float, min_linear: int = 3, min_quadratic: int = 5,
+            warnings: Sequence[str] = ()) -> RealGelAnalysis:
+    ladder_lanes = [i for i, lane in enumerate(lanes) if lane.is_ladder]
+    extra = list(warnings)
+    if len(ladder_lanes) > 1:
+        extra.append("Birden çok şerit 'Merdiven' işaretli; ilki kullanıldı.")
+    ladder_lane = ladder_lanes[0] if ladder_lanes else None
+    cal, note, needs = calibrate(bands, ladder, ladder_lane, mapping, degree, min_linear, min_quadratic)
+    evaluation = None
+    if label is not None:
+        evaluation = evaluate(transform_label(label, processed.to_processed), lanes, bands, tolerance_px)
+    return RealGelAnalysis(
+        image_name=image_name, image_sha=image_sha, data_label=label.label if label else DATA_UNLABELLED,
+        processed=processed, lanes=tuple(lanes), bands=tuple(bands), ladder=ladder, ladder_lane=ladder_lane,
+        calibration=cal, calibration_note=note, needs_mapping=needs, evaluation=evaluation, label=label,
+        warnings=tuple(extra))
+
+
+def overlay(processed: np.ndarray, lanes: Sequence[LaneBox], bands: Sequence[DetectedBand],
+            ladder_lane: int | None) -> np.ndarray:
+    """RGB image with lane boxes and band marks (auto: cyan, manual: magenta, ladder lane: yellow box)."""
+    import cv2
+
+    gray = np.clip(processed * 255.0, 0, 255).astype(np.uint8)
+    rgb = cv2.cvtColor(gray, cv2.COLOR_GRAY2RGB)
+    h = rgb.shape[0]
+    for i, lane in enumerate(lanes):
+        color = (255, 210, 0) if i == ladder_lane else (90, 160, 255)
+        cv2.rectangle(rgb, (int(lane.x0), 0), (int(lane.x1) - 1, h - 1), color, 1)
+        cv2.putText(rgb, str(i + 1), (int(lane.x0) + 2, 12), cv2.FONT_HERSHEY_SIMPLEX, 0.4, color, 1, cv2.LINE_AA)
+    for band in bands:
+        lane = lanes[band.lane]
+        color = (255, 0, 255) if band.manual else (0, 255, 255)
+        y = int(round(band.y))
+        cv2.line(rgb, (int(lane.x0) - 3, y), (int(lane.x0) - 1, y), color, 1)
+        cv2.line(rgb, (int(lane.x1), y), (int(lane.x1) + 2, y), color, 1)
+    return rgb

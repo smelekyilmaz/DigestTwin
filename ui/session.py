@@ -9,6 +9,8 @@ Results and their inputs:
 * digest (Module 01): DNA, topology, enzyme selection
 * ga     (Module 02): DNA, topology, catalogue, fitness settings (incl. k), seed, experiment mode
 * gel    (Module 03): ordered lane contents, ladder, gel model settings (not visual settings)
+* realgel (Module 04): image content (SHA-256), preprocessing, lane and band lists (incl. manual
+  edits), ladder, ladder mapping, calibration degree, label file
 
 The GA result also stores the DNA fingerprint it was computed on
 (ga_dna_fp); invalidate_dna_dependents() removes it as soon as the Module 01
@@ -43,6 +45,9 @@ GA_DNA_FP = "ga_dna_fp"
 GEL = "gel"
 GEL_RESULT = "gel_result"
 GEL_FINGERPRINT = "gel_fingerprint"
+REALGEL = "realgel"
+REALGEL_RESULT = "realgel_result"
+REALGEL_FINGERPRINT = "realgel_fingerprint"
 
 # Keys deleted together when a result's inputs change. Later stages (virtual
 # gel, comparison) add their dependent result keys here.
@@ -50,6 +55,7 @@ DEPENDENT_KEYS: dict[str, tuple[str, ...]] = {
     DIGEST: (DIGEST_RESULT, DIGEST_FINGERPRINT),
     GA: (GA_RESULT, GA_FINGERPRINT, GA_DNA_FP),
     GEL: (GEL_RESULT, GEL_FINGERPRINT),
+    REALGEL: (REALGEL_RESULT, REALGEL_FINGERPRINT),
 }
 DIGEST_DEPENDENT_KEYS = DEPENDENT_KEYS[DIGEST]
 
@@ -155,6 +161,11 @@ def gel_fingerprint(lanes: Sequence[Mapping[str, Any]], ladder: Mapping[str, Any
     if not lanes and ladder is None:
         return None
     return _hash({"lanes": list(lanes), "ladder": ladder, "model": dict(model)})
+
+
+def payload_fingerprint(payload: object) -> str:
+    """SHA-256 of any JSON-serialisable payload (used by Modules 04 and 05)."""
+    return _hash(payload)
 
 
 # --- widget persistence ------------------------------------------------------

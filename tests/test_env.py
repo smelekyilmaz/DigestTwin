@@ -11,7 +11,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_DIR = ROOT / "config"
 FIXTURES = ROOT / "tests" / "fixtures"
-CONFIG_FILES = ["enzymes.yaml", "ladders.yaml", "fitness.yaml", "fuzzy.yaml", "expert_rules.yaml"]
+CONFIG_FILES = ["enzymes.yaml", "ladders.yaml", "fitness.yaml", "gel.yaml", "image.yaml", "fuzzy.yaml", "expert_rules.yaml"]
 
 
 def _load(path: Path) -> dict:

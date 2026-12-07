@@ -18,7 +18,7 @@ def test_fixture_is_marked_as_test_only() -> None:
 
 def test_only_valid_sourced_ladder_is_selectable() -> None:
     catalog = load_ladders(FIXTURE)
-    assert [lad.name for lad in catalog.ladders] == ["Test merdiveni (gerçek değil)"]
+    assert [lad.name for lad in catalog.ladders] == ["Test merdiveni (gerçek değil)", "TEST MERDİVENİ — gerçek değil (8 bant)"]
     assert catalog.ladders[0].bands_bp == (10000, 1000, 100)  # sorted largest first
     reasons = dict(catalog.skipped)
     assert "kaynak" in reasons["Kaynağı TODO merdiven"]

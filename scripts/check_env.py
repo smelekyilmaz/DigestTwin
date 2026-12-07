@@ -34,7 +34,7 @@ REQUIRED_PACKAGES: list[tuple[str, str]] = [
     ("pytest", "pytest"),
 ]
 
-CONFIG_FILES = ["enzymes.yaml", "ladders.yaml", "fitness.yaml", "fuzzy.yaml", "expert_rules.yaml"]
+CONFIG_FILES = ["enzymes.yaml", "ladders.yaml", "fitness.yaml", "gel.yaml", "image.yaml", "fuzzy.yaml", "expert_rules.yaml"]
 
 
 def is_todo(value: object) -> bool:

@@ -23,3 +23,11 @@ class ConfigError(DigestTwinError):
 
 class SearchLimitError(DigestTwinError):
     """Search space larger than the allowed limit for exhaustive search."""
+
+
+class ImageError(DigestTwinError):
+    """Unreadable, unsupported or too large gel image, or invalid label file."""
+
+
+class CalibrationError(DigestTwinError):
+    """Ladder calibration cannot be computed (too few points, count mismatch, non-monotonic)."""

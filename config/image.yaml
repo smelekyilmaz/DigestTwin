@@ -1,0 +1,45 @@
+# Gerçek jel analizi (Modül 04) ayarları.
+source: "Görüntü işleme varsayılanları — ayarlanabilir, doğrulanmış değer değil"
+
+limits:
+  max_file_mb: 5          # .streamlit/config.toml maxUploadSize ile aynı
+  max_pixels: 40000000    # 40 megapiksel; daha büyük görüntü reddedilir (bellek koruması)
+
+preprocess:
+  invert: "auto"          # auto | on | off; iç gösterim: açık bant / koyu zemin
+  median_ksize: 3         # 0 = kapalı; 3 veya 5 (gürültü azaltma)
+  clahe: false            # CLAHE yoğunluğu bozar; görünürlük için isteğe bağlı açılır
+  clahe_clip: 2.0
+  clahe_tile: 8
+
+lanes:
+  baseline_window_frac: 0.17  # sütun izdüşümünde arka plan için kayan minimum penceresi (genişliğe oran)
+  threshold_frac: 0.10        # şerit eşiği: en güçlü şerit sinyalinin bu oranı ...
+  noise_k: 5.0                # ... veya arka plan gürültüsünün k katı (büyük olan)
+  abs_floor: 0.005            # 0–1 ölçeğinde en küçük eşik (düz görüntüde şerit bulunmaz)
+  min_width_frac: 0.02        # bu genişlikten dar bölge şerit sayılmaz
+  merge_gap_px: 3             # bu kadar yakın iki bölge tek şerit sayılır
+
+bands:
+  center_frac: 0.6            # şeridin orta %60'ı kullanılır (kenar etkisi)
+  ignore_top_frac: 0.06       # üstteki kuyucuk bölgesi (görüntü yüksekliğine oran) atlanır
+  bg_window_px: 41            # arka plan: kayan minimum penceresi
+  savgol_window: 7            # Savitzky-Golay penceresi (tek sayı)
+  savgol_poly: 2
+  prominence_frac: 0.08       # tepe belirginliği: görüntü dinamik aralığının oranı ...
+  abs_floor: 0.02             # ... ve en küçük mutlak değer (0–1 ölçeği)
+  min_distance_px: 5          # iki bant arasındaki en küçük mesafe
+
+calibration:
+  min_points_linear: 3        # LOO hatası için en az 3 nokta
+  min_points_quadratic: 5     # 2. derece için en az 5 nokta
+
+evaluate:
+  tolerance_px: 4             # tespit edilen bant etiketten en çok bu kadar uzaksa doğru sayılır
+
+synthetic:
+  # Sentetik görüntü zorluk ön ayarları (gürültü SS, Gauss bulanıklığı sigma, arka plan eğimi).
+  presets:
+    kolay: {noise_sd: 0.01, blur_sigma: 0.8, gradient: 0.0}
+    orta: {noise_sd: 0.03, blur_sigma: 1.2, gradient: 0.10}
+    zor: {noise_sd: 0.08, blur_sigma: 2.0, gradient: 0.25}

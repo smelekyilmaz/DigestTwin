@@ -106,3 +106,14 @@ def send_to_gel(state: MutableMapping[str, Any], lane_id: str | None) -> None:
     state[GEL_LANES_PERSIST] = ids[-MAX_LANES:]
     state.pop(GEL_LANES_WIDGET, None)  # Module 03 widget re-seeds from the persistent list
     state[NAV_KEY] = MODULE_GEL_LABEL
+
+
+def current_gel_lanes(state: MutableMapping[str, Any]) -> list[Lane]:
+    """Lanes currently selected in Module 03 (valid results only, in Module 03 order and names)."""
+    candidates = build_candidates(state)
+    ids = [i for i in (state.get(GEL_LANES_PERSIST) or []) if i in candidates]
+    meta = state.get("p_gel_meta") or {}
+    pos = {i: n for n, i in enumerate(ids)}
+    ids = sorted(ids, key=lambda i: (int(meta.get(i, {}).get("Sıra", pos[i] + 1)), pos[i]))
+    return [Lane(meta.get(i, {}).get("Şerit adı", candidates[i].lane.name), candidates[i].lane.fragments,
+                 candidates[i].lane.source, candidates[i].lane.enzymes, candidates[i].lane.note) for i in ids]

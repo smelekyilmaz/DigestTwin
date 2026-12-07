@@ -2,7 +2,7 @@
 
 Restriksiyon enzimleriyle DNA kesimini simüle eden, genetik algoritmayla enzim kombinasyonu arayan, sanal jel çizen, gerçek jel fotoğrafını analiz eden ve beklenen ile gözlenen bantları bulanık mantık ve uzman sistemle karşılaştıran, çevrimdışı çalışan bir Streamlit uygulaması.
 
-Durum: **Aşama 1** — Modül 01 (DNA ve Enzim Analizi) çalışıyor; Modül 02–05 "yakında". Ayrıntı için [docs/PROGRESS.md](docs/PROGRESS.md) ve [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Durum: **Aşama 4** — Modül 01–04 çalışıyor; Modül 05 "yakında". Ayrıntı için [docs/PROGRESS.md](docs/PROGRESS.md) ve [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Kurulum (Windows, Python 3.12)
 
@@ -57,6 +57,13 @@ Topoloji (doğrusal/halkasal) FASTA dosyasından okunmaz; uygulamada seçilir. P
 | kullanıcı girdisi | Yapıştırılan veya yüklenen dizi |
 | referans | `sequences.yaml`'da erişim numarası kayıtlı dosya |
 | sentetik | Uygulama içi test dizileri (`tests/fixtures/digest_cases.yaml`) |
+
+## Jel görüntüsü etiket dosyaları
+
+Modül 04'te görüntüyle birlikte isteğe bağlı bir etiket dosyası (YAML) yüklenebilir. Biçim ve kurallar:
+[data/gels/README.md](data/gels/README.md). Kısaca: `goruntu`, `kaynak`, `etiket` (gerçek/sentetik), `dna`,
+`enzimler`, `merdiven`, `merdiven_seridi`, `etiketleyen`, `uzman_kontrolu` (evet/hayır) ve her şerit için
+`ad`, `x_baslangic`, `x_bitis`, `bantlar` (`y`, isteğe bağlı `bp`). Koordinatlar orijinal görüntünün pikselleridir.
 
 ## Ekip
 

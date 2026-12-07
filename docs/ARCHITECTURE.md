@@ -48,6 +48,7 @@ Her sonuç, kendisini üreten girdilere (DNA, topoloji, enzim seçimi, görünt�
 |---|---|
 | `digest_result` (01) | DNA, topoloji, enzim seçimi |
 | `ga_result` (02) | DNA, topoloji, katalog, fitness ayarları (k dahil), seed, deney modu |
+| `realgel_result` (04) | görüntü içeriği (SHA-256), ön işleme, şerit ve bant listeleri (elle düzeltmeler dahil), merdiven, elle eşleme, kalibrasyon derecesi, etiket dosyası |
 | `gel_result` (03) | sıralı şerit içerikleri (ad, parçalar, not), merdiven, jel model ayarları ve ölçek aralığı; görünüm ayarları (parlaklık, kontrast, etiket) **hariç** |
 
 `ga_result`, hesaplandığı DNA'nın parmak izini de saklar (`ga_dna_fp`). `invalidate_dna_dependents()` her çalıştırmada (app.py ve 01 ekranı) bu izi 01'deki güncel DNA/topoloji ile karşılaştırır; farklıysa GA sonucu, 02 açılmadan da silinir.

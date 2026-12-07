@@ -1,0 +1,95 @@
+"""End-to-end UI tests of Module 04 with Streamlit AppTest (synthetic gels only)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+from digesttwin.image.labels import GelLabel, LabelLane
+from digesttwin.image.synthetic import TEST_LADDER_NAME, SyntheticSettings, generate
+from ui.tab4 import IMAGE_KEY, NO_LADDER
+
+APP = str(Path(__file__).resolve().parents[1] / "app.py")
+T = 60
+
+
+def _goto(at: AppTest, index: int) -> AppTest:
+    nav = at.sidebar.radio(key="nav_module")
+    return nav.set_value(nav.options[index]).run(timeout=T)
+
+
+def _text(at: AppTest) -> str:
+    return " ".join(m.value for m in (*at.markdown, *at.info, *at.caption, *at.warning, *at.success, *at.error))
+
+
+def _result_table(at: AppTest):
+    return next((df.value for df in at.dataframe if "Kalibrasyon durumu" in df.value.columns), None)
+
+
+def _synthetic(seed: int = 1) -> AppTest:
+    at = _goto(AppTest.from_file(APP).run(timeout=T), 3)
+    at.number_input(key="gel4_syn_seed").set_value(seed).run(timeout=T)
+    at.button(key="gel4_syn_make").click().run(timeout=T)
+    return at
+
+
+def test_empty_screen() -> None:
+    at = _goto(AppTest.from_file(APP).run(timeout=T), 3)
+    assert not at.exception, [e.value for e in at.exception]
+    assert "Henüz görüntü yok" in _text(at)
+
+
+def test_synthetic_example_end_to_end() -> None:
+    at = _synthetic()
+    assert not at.exception, [e.value for e in at.exception]
+    text = _text(at)
+    assert "SENTETİK görüntü" in text and "TEST MERDİVENİ — gerçek değil" in text
+    assert at.selectbox(key="gel4_ladder").value == TEST_LADDER_NAME
+    table = _result_table(at)
+    assert table is not None and len(table) >= 8
+    assert set(table["Merdiven"]) == {TEST_LADDER_NAME}
+    samples = table[~table["Merdiven şeridi"]]
+    assert samples["Tahmini bp"].notna().all() and set(samples["Kalibrasyon durumu"]) == {"kalibrasyon içinde"}
+    metrics = {m.label: m.value for m in at.metric}
+    assert float(metrics["Precision"]) >= 0.95 and float(metrics["Recall"]) >= 0.95
+    assert len(at.get("download_button")) == 5
+    assert at.button(key="send_compare").disabled  # Stage 5
+
+
+def test_new_image_removes_old_result() -> None:
+    at = _synthetic(1)
+    first = at.session_state["realgel_result"]
+    at.number_input(key="gel4_syn_seed").set_value(2).run(timeout=T)
+    assert at.session_state["realgel_result"].image_sha == first.image_sha  # seed alone does not change the image
+    at.button(key="gel4_syn_make").click().run(timeout=T)
+    assert not at.exception
+    second = at.session_state["realgel_result"]
+    assert second.image_sha != first.image_sha
+    assert at.session_state["p_gel4_lane_rows"]["base"] != ""  # edits were rebuilt for the new image
+
+
+def _with_image(label: GelLabel | None) -> AppTest:
+    gel = generate(SyntheticSettings(seed=4))
+    at = AppTest.from_file(APP)
+    at.session_state[IMAGE_KEY] = {"data": gel.png, "name": "foto.png", "label": label, "origin": "yüklenen dosya"}
+    at.run(timeout=T)
+    return _goto(at, 3)
+
+
+def test_test_ladder_not_offered_for_real_labelled_image() -> None:
+    real = GelLabel("foto.png", "laboratuvar fotoğrafı (test)", "gerçek", (LabelLane("Şerit 1", 30, 74),))
+    at = _with_image(real)
+    assert not at.exception, [e.value for e in at.exception]
+    options = at.selectbox(key="gel4_ladder").options
+    assert TEST_LADDER_NAME not in options and options == [NO_LADDER]
+    assert "Merdiven verisi bekleniyor (Merve)" in _text(at)
+    table = _result_table(at)
+    assert table is not None and table["Tahmini bp"].isna().all()  # no calibration -> no bp
+    assert "SENTETİK görüntü" not in _text(at)
+
+
+def test_test_ladder_not_offered_for_unlabelled_image() -> None:
+    at = _with_image(None)
+    assert TEST_LADDER_NAME not in at.selectbox(key="gel4_ladder").options
+    assert "etiketsiz" in _text(at)

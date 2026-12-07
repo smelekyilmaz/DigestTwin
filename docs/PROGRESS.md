@@ -116,4 +116,33 @@
 - Sanal jelde merdiven de aynı modelle çizilir: boy referansıdır, ölçüm değildir (kalibrasyon Modül 04'te).
 - Gerçek merdiven verisi yok (Merve); merdivenli akış yalnızca test merdiveniyle birim testte denendi.
 
-## Aşama 4: Gerçek jel analizi (başlamadı, Melek'in onayı bekleniyor)
+## Aşama 4: Gerçek Jel Analizi (tamamlandı, 2026-12-07)
+
+Gerçek jel fotoğrafı ve merdiven verisi henüz yok; modül **sentetik** görüntülerle geliştirildi ve test edildi.
+
+- `config/image.yaml` (kaynak: "Görüntü işleme varsayılanları — ayarlanabilir, doğrulanmış değer değil").
+- `digesttwin/image/loader.py`: PNG/JPG/JPEG/TIFF bayttan okunur; uzantı, imza, boyut (5 MB), piksel sayısı (40 MP; PNG'de çözmeden önce), bozuk dosya için Türkçe hata. Orijinal dizi salt okunur.
+- `preprocess.py`: kırp → döndür → otomatik/elle ters çevir → medyan → isteğe bağlı CLAHE. Orijinal → işlenmiş koordinat matrisi tutulur (etiket karşılaştırması için).
+- `lanes.py`: sütun izdüşümü, kayan minimum arka plan, eşik (en güçlü şeridin %10'u veya 5×gürültü), beklenen şerit sayısı, elle düzeltme.
+- `bands.py`: şeridin orta %60'ı, arka plan çıkarma, Savitzky–Golay, `find_peaks` (belirginlik, mesafe), alt piksel konum, göreli yoğunluk (en güçlü bant = 1), manuel bant ölçümü.
+- `calibration.py`: bant sayıları eşitse yukarıdan aşağı eşleme; değilse `CalibrationError` ve elle eşleme tablosu (sessiz eşleme yok). log10(bp) ~ y doğrusal (≥ 3 nokta) veya 2. derece (≥ 5 nokta), monotonluk kontrolü, R², LOO % bp hatası, kalibrasyon aralığı; aralık dışı bantta bp yok ("kalibrasyon dışı").
+- `evaluate.py`: şerit ve bant düzeyinde Macar eşleştirme, tolerans 4 px, TP/FP/FN, precision/recall/F1; veri etiketi (gerçek/sentetik) sonuçla birlikte tutulur.
+- `labels.py`: etiket YAML biçimi (`data/gels/README.md`, README).
+- `synthetic.py`: Aşama 3 göç modelinden seed'li sentetik jel + otomatik etiket (gürültü, bulanıklık, arka plan eğimi, döndürme, ters renk; kolay/orta/zor). Modül 03 şeritleri veya seed'li rastgele parçalar.
+- Test merdiveni (karar 1a): `tests/fixtures/test_ladder.yaml` → "TEST MERDİVENİ — gerçek değil (8 bant)" (100, 200, 300, 500, 1 000, 2 000, 5 000, 10 000 bp; sahte). Yalnızca sentetik görüntüde seçilebilir; ad, kaynak, seçim listesi, uyarı, kalibrasyon grafiği, işaretli PNG, CSV ("Merdiven" sütunu) ve JSON'da yazar. Gerçek veya etiketsiz görüntüde listede yok (testle sabit).
+- `analysis.py` + `plots.py`: analiz sonucu, sonuç tablosu, işaretli görüntü, kalibrasyon grafiği.
+- `ui/tab4.py`: yükleme + etiket yükleme, "Sentetik örnek üret", orijinal/işlenmiş yan yana, ön işleme ayarları, şerit ve bant tabloları (`st.data_editor`, satır ekle/sil), merdiven/kalibrasyon, sonuç tablosu, precision/recall/F1, 5 indirme. "Karşılaştırmaya gönder" yakında (Aşama 5).
+- Testler: 244 geçti, 1 atlandı (referans kesim: değerler TODO). `check_env`: TÜM KONTROLLER GEÇTİ. Headless sağlık kontrolü: `ok`, ana sayfa 200.
+- Oturum: `realgel_result` görüntü SHA-256'sı, ön işleme, şerit/bant listeleri (elle düzeltmeler dahil), merdiven, eşleme, derece ve etikete bağlı. Yeni görüntü → elle düzeltmeler ve eski sonuç silinir.
+- Sentetik performans (tolerans 4 px, Aşama 4 geliştirme ölçümü; 10 seed × koşul): kolay/orta 199/199 bant, P = R = 1,000 (düz, ters renk, 2° döndürme + düzeltme); zor P = 0,90–0,95, R = 0,94–0,95. Kalibrasyon (orta, 20 seed): R² ≈ 1,0000, LOO < 0,1 %, örnek bant bp hatası ort. 0,03 %. Bu değerler modelden üretilen verinin yeniden ölçümüdür; gerçek jel başarısı DEĞİLDİR.
+
+### Sınırlılıklar (Aşama 4)
+
+- Gerçek fotoğrafla doğrulanmadı. Sentetik bantlar dedektörün varsaydığı Gauss profilindedir; gerçek jelde gülümseme etkisi, eğik şerit, smear, doygun bant, toz/leke beklenir.
+- Şerit tespiti dikey, birbirine paralel şerit varsayar; büyük eğimde önce elle döndürme gerekir (otomatik eğim düzeltme yok).
+- Yoğunluk göreli ölçüdür; doygunluk ve doğrusal olmayan kamera yanıtı düzeltilmez; DNA miktarı tahmin edilmez.
+- Kalibrasyon log-doğrusal (isteğe bağlı 2. derece) modeldir; aralık dışına tahmin verilmez.
+- JPEG/TIFF için piksel sınırı görüntü çözüldükten sonra kontrol edilir (PNG'de önce).
+- U-Net / derin öğrenme yok (Future Work).
+
+## Aşama 5: Karşılaştırma ve uzman sistem (başlamadı)
