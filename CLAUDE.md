@@ -101,7 +101,7 @@ Commit kuralları:
    `Co-authored-by: Merve Sude Kaya <mervesudekayaa@gmail.com>`
 2. Sadece Merve'nin yaptığı işler şu şekilde commit'lenir:
    `git commit --author="Merve Sude Kaya <mervesudekayaa@gmail.com>"`
-3. Hangi kuralın uygulanacağı commit'ten önce Melek'e sorulur.
+3. Varsayılan: her commit Kural 1. Farklı bir kural sadece Melek açıkça isterse uygulanır.
 4. Commit mesajlarına Claude için `Co-Authored-By` (veya benzeri) satırı eklenmez.
 
 Her aşamanın sonunda şu başlıklarla Türkçe rapor ver:
