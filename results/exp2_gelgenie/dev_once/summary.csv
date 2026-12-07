@@ -1,0 +1,2 @@
+﻿veri_etiketi,kume,veri_seti,etiket,kod,n_goruntu,hata_sayisi,serit_TP,serit_FP,serit_FN,serit_P,serit_R,serit_F1,bant_TP,bant_FP,bant_FN,bant_P,bant_R,bant_F1
+gerçek (GelGenie),dev,nathan_gels,once,c92824b,37,0,185,322,442,0.36489151873767256,0.29505582137161085,0.3262786596119929,281,226,346,0.5542406311637081,0.4481658692185008,0.49559082892416234
