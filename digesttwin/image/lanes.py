@@ -3,7 +3,11 @@
 Column means of the processed image (bright bands) give one value per x.
 A rolling-minimum baseline removes background tilt; regions above a threshold
 (the larger of a fraction of the strongest lane signal and k × background
-noise) are lanes. With an expected lane count, the strongest regions are kept.
+noise) are lanes. Optionally the column statistic is a high percentile instead
+of the mean (a lane with one faint band is otherwise averaged away), and a
+region holding several peaks at least ``split_spacing_frac`` × width apart is
+split at the valleys between them (tightly packed lanes). With an expected
+lane count, the strongest regions are kept.
 A manually corrected lane list can replace the automatic one.
 """
 
@@ -13,6 +17,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.ndimage import minimum_filter1d, uniform_filter1d
+from scipy.signal import find_peaks
 
 from digesttwin.image.settings import LaneSettings
 
@@ -44,16 +49,46 @@ class LaneResult:
 
 def lane_profile(img: np.ndarray, settings: LaneSettings) -> np.ndarray:
     w = img.shape[1]
-    projection = img.mean(axis=0).astype(np.float64)
     window = max(15, int(w * settings.baseline_window_frac) | 1)
-    baseline = uniform_filter1d(minimum_filter1d(projection, window, mode="nearest"), window, mode="nearest")
-    corrected = projection - np.minimum(baseline, projection)
-    return uniform_filter1d(corrected, 5, mode="nearest")
+
+    def corrected(projection: np.ndarray) -> np.ndarray:
+        baseline = uniform_filter1d(minimum_filter1d(projection, window, mode="nearest"), window, mode="nearest")
+        return uniform_filter1d(projection - np.minimum(baseline, projection), 5, mode="nearest")
+
+    mean = corrected(img.mean(axis=0).astype(np.float64))
+    if settings.projection == "mean":
+        return mean
+    pct = corrected(np.percentile(img, settings.projection_pct, axis=0).astype(np.float64))
+    if settings.projection == "percentile":
+        return pct
+    # "combined": each profile scaled to its own maximum, then the larger value per column
+    # (many-band lanes are strong in the mean, few-band lanes in the percentile)
+    return np.maximum(mean / (mean.max() or 1.0), pct / (pct.max() or 1.0)) * float(mean.max())
 
 
 def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
     edges = np.diff(np.concatenate([[0], mask.astype(np.int8), [0]]))
     return list(zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)))
+
+
+def _split(profile: np.ndarray, regions: list[list[int]], spacing: int, depth_frac: float) -> list[list[int]]:
+    """Split a region between two peaks (at least ``spacing`` apart) when the valley between them is at least
+    ``depth_frac`` below the lower of the two peaks (a shallow dip inside one lane is not split)."""
+    out: list[list[int]] = []
+    for a, b in regions:
+        seg = profile[a:b]
+        if b - a <= 2 or float(seg.max()) <= 0:
+            out.append([a, b])
+            continue
+        peaks, _ = find_peaks(seg, distance=spacing, prominence=0.05 * float(seg.max()))
+        cuts: list[int] = []
+        for p0, p1 in zip(peaks, peaks[1:]):
+            valley = p0 + int(np.argmin(seg[p0:p1]))
+            if seg[valley] <= (1.0 - depth_frac) * min(float(seg[p0]), float(seg[p1])):
+                cuts.append(a + valley)
+        bounds = [a, *cuts, b]
+        out += [[lo, hi] for lo, hi in zip(bounds, bounds[1:])]
+    return out
 
 
 def detect_lanes(img: np.ndarray, settings: LaneSettings) -> LaneResult:
@@ -69,6 +104,9 @@ def detect_lanes(img: np.ndarray, settings: LaneSettings) -> LaneResult:
             merged[-1][1] = b
         else:
             merged.append([a, b])
+    if settings.split_spacing_frac > 0:
+        spacing = max(2, int(w * settings.split_spacing_frac), int(settings.split_min_spacing_px))
+        merged = _split(profile, merged, spacing, settings.split_prominence_frac)
     min_width = max(3, int(w * settings.min_width_frac))
     regions = [(a, b) for a, b in merged if b - a >= min_width]
     warnings: list[str] = []

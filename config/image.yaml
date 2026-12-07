@@ -11,6 +11,13 @@ preprocess:
   clahe: false            # CLAHE yoğunluğu bozar; görünürlük için isteğe bağlı açılır
   clahe_clip: 2.0
   clahe_tile: 8
+  # Jel bölgesi (Aşama: GelGenie iyileştirmesi; değerler YALNIZ geliştirme kümesi nathan_gels'te seçildi):
+  gel_region: "auto"        # auto | off: jel bloğunu keskin kenarından bul, dışını zemin değeriyle doldur
+  gel_min_contrast: 0.04    # blok ile dış arasındaki en küçük düzey farkı (0–1)
+  gel_steep_frac: 0.03      # kenar bu oran içinde yükselmeli (yumuşak rampa kenar sayılmaz)
+  gel_margin_frac: 0.015    # kenardan içeri atılan pay (parlak kenar çizgisi)
+  saturation_level: 0.98    # bu ham yoğunluk ve üstü doygun sayılır (uyarı)
+  saturation_band_frac: 0.2 # bant merkez penceresinin bu oranı doygunsa bant "doygun" işaretlenir (tek piksel yetmez)
 
 lanes:
   baseline_window_frac: 0.17  # sütun izdüşümünde arka plan için kayan minimum penceresi (genişliğe oran)
@@ -19,6 +26,13 @@ lanes:
   abs_floor: 0.005            # 0–1 ölçeğinde en küçük eşik (düz görüntüde şerit bulunmaz)
   min_width_frac: 0.02        # bu genişlikten dar bölge şerit sayılmaz
   merge_gap_px: 3             # bu kadar yakın iki bölge tek şerit sayılır
+  # Değerler YALNIZ geliştirme kümesinde (nathan_gels) seçildi; test kümesi ayar için kullanılmadı.
+  # Kısıt: sentetik testler geçmeli (ör. 90. yüzdelik az bantlı sentetik şeridi kaybediyordu).
+  projection: "percentile"    # mean | percentile | combined: sütun istatistiği (yüzdelik az bantlı şeridi kaybetmez)
+  projection_pct: 97
+  split_spacing_frac: 0.03    # tepeler en az bu aralıkta (× genişlik) ise bölgeyi vadiden böl (sık şeritler)
+  split_min_spacing_px: 0     # bölme aralığının piksel alt sınırı (0 = yok)
+  split_prominence_frac: 0.5  # bölmek için gereken vadi derinliği (bölgenin tepesine oran; sığ vadi bölünmez)
 
 bands:
   center_frac: 0.6            # şeridin orta %60'ı kullanılır (kenar etkisi)

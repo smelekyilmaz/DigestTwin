@@ -81,10 +81,10 @@
     "B bölümünde sentetik geometri sabit olduğu için f = 1,0 kalibrasyonsuz model için en uygun durumdur; gerçek jelde koşu süresi ve agaroz değişir."
   ],
   "ortam": {
-    "tarih": "2026-12-07T18:41:02",
+    "tarih": "2026-12-07T21:27:18",
     "python": "3.12.10",
     "platform": "Windows-11-10.0.26300-SP0",
-    "git_commit": "f3360a7",
+    "git_commit": "9223241",
     "paketler": {
       "biopython": "1.88",
       "deap": "1.4.4",

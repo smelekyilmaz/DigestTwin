@@ -32,10 +32,18 @@ class PreprocessSettings:
     clahe: bool = False
     clahe_clip: float = 2.0
     clahe_tile: int = 8
+    gel_region: str = "off"  # auto | off: find the gel slab and blank everything outside it
+    gel_min_contrast: float = 0.04  # slab vs outside level difference (0–1) needed to accept a slab edge
+    gel_steep_frac: float = 0.03  # the edge must rise within this fraction of the image size (ramps are not edges)
+    gel_margin_frac: float = 0.015  # margin removed inside the slab edge (bright rim)
+    saturation_level: float = 0.98  # raw intensity counted as saturated (0–1)
+    saturation_band_frac: float = 0.2  # a band is "saturated" if this share of its centre window is clipped
 
     def __post_init__(self) -> None:
         if self.invert not in INVERT_OPTIONS:
             raise ConfigError(f"Ters çevirme ayarı geçersiz: {self.invert!r}")
+        if self.gel_region not in ("auto", "off"):
+            raise ConfigError(f"Jel bölgesi ayarı geçersiz: {self.gel_region!r} (auto | off)")
         if self.median_ksize not in (0, 3, 5):
             raise ConfigError("Medyan filtre boyutu 0, 3 veya 5 olmalı.")
 
@@ -49,6 +57,11 @@ class LaneSettings:
     abs_floor: float = 0.005
     min_width_frac: float = 0.02
     merge_gap_px: int = 3
+    projection: str = "mean"  # mean | percentile: column statistic (percentile keeps single-band lanes visible)
+    projection_pct: float = 95.0
+    split_spacing_frac: float = 0.0  # > 0: split a region at valleys between peaks at least this far apart (× width)
+    split_prominence_frac: float = 0.25  # valley depth needed to split, as a fraction of the region's peak
+    split_min_spacing_px: int = 0  # lower bound of the split spacing in pixels
 
 
 @dataclass(frozen=True)

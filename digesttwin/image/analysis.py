@@ -31,7 +31,22 @@ from digesttwin.image.preprocess import Processed
 
 DATA_UNLABELLED = "etiketsiz (kullanıcı görüntüsü)"
 TABLE_COLUMNS = ["Şerit", "Merdiven şeridi", "Bant no", "y (px)", "Göreli yoğunluk", "Tahmini bp",
-                 "Kalibrasyon durumu", "Manuel", "Merdiven"]
+                 "Kalibrasyon durumu", "Manuel", "Merdiven", "Doygun"]
+SATURATION_ROWS = 2  # rows above/below the band centre checked for clipped pixels
+
+
+def band_saturated(processed: Processed, lane: LaneBox, band: DetectedBand, center_frac: float = 0.6) -> bool:
+    """True if enough of the band's centre window (rows y±2 × the lane's central part) is clipped."""
+    mask = processed.saturation_mask
+    if mask is None:
+        return False
+    margin = lane.width * (1.0 - center_frac) / 2.0
+    a, b = max(0, int(round(lane.x0 + margin))), min(mask.shape[1], int(round(lane.x1 - margin)) + 1)
+    y = int(round(band.y))
+    lo, hi = max(0, y - SATURATION_ROWS), min(mask.shape[0], y + SATURATION_ROWS + 1)
+    if b <= a or hi <= lo:
+        return False
+    return float(mask[lo:hi, a:b].mean()) >= processed.settings.saturation_band_frac
 
 
 @dataclass(frozen=True)
@@ -69,7 +84,8 @@ class RealGelAnalysis:
                 rows.append({"Şerit": lane.name, "Merdiven şeridi": li == self.ladder_lane, "Bant no": no,
                              "y (px)": round(band.y, 2), "Göreli yoğunluk": round(band.intensity, 3),
                              "Tahmini bp": None if bp is None else int(round(bp)), "Kalibrasyon durumu": status,
-                             "Manuel": band.manual, "Merdiven": self.ladder.name if self.ladder else "—"})
+                             "Manuel": band.manual, "Merdiven": self.ladder.name if self.ladder else "—",
+                             "Doygun": band_saturated(self.processed, lane, band)})
         return pd.DataFrame(rows, columns=TABLE_COLUMNS)
 
 
@@ -102,6 +118,12 @@ def analyse(*, image_name: str, image_sha: str, processed: Processed, lanes: Seq
     if len(ladder_lanes) > 1:
         extra.append("Birden çok şerit 'Merdiven' işaretli; ilki kullanıldı.")
     ladder_lane = ladder_lanes[0] if ladder_lanes else None
+    n_sat = sum(band_saturated(processed, lanes[b.lane], b) for b in bands if 0 <= b.lane < len(lanes))
+    if n_sat:
+        extra.append(f"{n_sat} bant doygun (kırpılmış) piksel içeriyor: bu bantların konumu ve yoğunluğu güvenilmez; "
+                     "mümkünse daha kısa pozlamayla yeniden çekin. Tabloda 'Doygun' sütununda işaretli.")
+    elif processed.saturated_frac > 0.001:
+        extra.append(f"Görüntüde doygun piksel var (jel bölgesinin %{100 * processed.saturated_frac:.2f}'si).")
     cal, note, needs = calibrate(bands, ladder, ladder_lane, mapping, degree, min_linear, min_quadratic)
     evaluation = None
     if label is not None:
