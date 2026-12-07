@@ -1,0 +1,2 @@
+# Windows toplu dosyalari her zaman CRLF satir sonuyla
+*.bat text eol=crlf

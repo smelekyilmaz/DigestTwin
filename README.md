@@ -2,20 +2,38 @@
 
 Restriksiyon enzimleriyle DNA kesimini simüle eden, genetik algoritmayla enzim kombinasyonu arayan, sanal jel çizen, gerçek jel fotoğrafını analiz eden ve beklenen ile gözlenen bantları bulanık mantık ve uzman sistemle karşılaştıran, çevrimdışı çalışan bir Streamlit uygulaması.
 
-Durum: **Aşama 5** — beş bilimsel modülün çekirdeği çalışıyor (01–05). Gerçek jel ve merdiven verisi, kural tabanı bekleniyor. Ayrıntı için [docs/PROGRESS.md](docs/PROGRESS.md) ve [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Durum: **Aşama 8 (sergi hazırlığı)** — beş bilimsel modül (01–05), deneyler ve demo verisi hazır. Gerçek jel ve
+merdiven verisi, kural tabanı bekleniyor. Ayrıntı: [docs/PROGRESS.md](docs/PROGRESS.md),
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), demo akışı: [docs/DEMO.md](docs/DEMO.md).
 
-## Kurulum (Windows, Python 3.12)
+## Başka bir bilgisayarda kurulum ve çalıştırma (Windows, 5 adım)
 
-Anaconda kullanılmaz. Resmi Python 3.12 gerekir (`py -0` listesinde `-V:3.12` görünmeli).
+İnternet yalnızca kurulumda (adım 1, 4 ve git ile indirirken adım 2) gerekir; uygulama çevrimdışı çalışır. Anaconda kullanılmaz.
 
-```powershell
-cd C:\dev\DigestTwin
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
-```
+1. **Python 3.12'yi kurun:** python.org'daki resmi Windows yükleyicisi (64 bit). Kurulumda "py launcher" seçili
+   kalsın. Kontrol: `py -0` çıktısında `-V:3.12` görünmeli.
+2. **Proje klasörünü kopyalayın:** ör. `C:\dev\DigestTwin` (`git clone https://github.com/smelekyilmaz/DigestTwin.git`
+   veya USB ile). Yolda Türkçe karakter ve boşluk olmaması önerilir.
+3. **Sanal ortamı oluşturun** (Komut İstemi veya PowerShell, proje klasöründe):
+   ```
+   py -3.12 -m venv .venv
+   ```
+4. **Paketleri kurun** (sürümler `requirements.txt` içinde sabit; yalnızca hazır wheel, derleme yok):
+   ```
+   .venv\Scripts\python.exe -m pip install --upgrade pip
+   .venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
+   ```
+5. **Kontrol edip çalıştırın:** `.venv\Scripts\python.exe scripts\check_env.py` "TÜM KONTROLLER GEÇTİ" demeli.
+   Sonra proje klasöründeki **`calistir.bat`** dosyasına çift tıklayın; tarayıcıda `http://localhost:8501` açılır.
+   Kapatmak için siyah pencerede Ctrl+C veya pencereyi kapatın.
 
-`--only-binary=:all:` ayarı paketlerin yalnızca hazır wheel'den kurulmasını sağlar; kaynaktan derleme yapılmaz.
+`calistir.bat` PowerShell betiği değildir; PowerShell yürütme ilkesi (ExecutionPolicy) değiştirmek gerekmez.
+
+**Windows Akıllı Uygulama Denetimi (Smart App Control) notu:** Windows 11'de bu özellik açıksa, imzasız bazı
+paket dosyalarını (DLL/.pyd) engelleyebilir. Bu projede pandas 3.x engellendiği için `pandas==2.2.3` sabitlendi.
+`check_env.py` engellenen dosyaları tarar ve listeler. Engel görülürse güvenlik ayarını kapatmayın; sürümü
+değiştirmeden önce engellenen dosyanın adını not edip ekibe bildirin. Sergi bilgisayarında kurulumu sergiden
+önce deneyin.
 
 ## Kontrol ve test
 
@@ -30,7 +48,8 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Uygulama `http://localhost:8501` adresinde açılır. İnternet bağlantısı gerekmez.
+Uygulama `http://localhost:8501` adresinde açılır. İnternet bağlantısı gerekmez. Kolay yol: `calistir.bat` dosyasına çift tıklamak (aynı komutu çalıştırır).
+Sergi demosu (sentetik veriyle 01→05 tıklama sırası): [docs/DEMO.md](docs/DEMO.md).
 
 Kesim test durumları tablosu (Merve'nin test belgesi için):
 

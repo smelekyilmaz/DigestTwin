@@ -61,3 +61,20 @@ def test_load_demo_button_fills_module_01() -> None:
     text = " ".join(m.value for m in at.markdown)
     assert "sentetik" in text
     assert list(at.dataframe[1].value["Uzunluk (bp)"]) == [250, 452, 698, 600]
+
+
+def test_full_demo_flow_01_to_05() -> None:
+    """The click sequence of docs/DEMO.md works end to end (synthetic data, test ladder)."""
+    at = AppTest.from_file(APP).run(timeout=60)
+    at.button(key="load_demo").click().run(timeout=60)
+    at.button(key="run_digest").click().run(timeout=60)
+    at.button(key="send_gel_tab1").click().run(timeout=60)
+    assert at.sidebar.radio(key="nav_module").value == MODULES[2] and not at.exception
+    at.sidebar.radio(key="nav_module").set_value(MODULES[3]).run(timeout=60)
+    assert at.checkbox(key="gel4_syn_use03").value  # 03 lanes are used for the synthetic image
+    at.button(key="gel4_syn_make").click().run(timeout=60)
+    assert not at.exception and any("Kalibrasyon" in s.value for s in at.success)
+    at.button(key="send_compare").click().run(timeout=60)
+    assert at.sidebar.radio(key="nav_module").value == MODULES[4] and not at.exception
+    metrics = {m.label: m.value for m in at.metric}
+    assert metrics["Eşleşen (yeşil)"] == "4" and metrics["Eksik (kırmızı)"] == "0"

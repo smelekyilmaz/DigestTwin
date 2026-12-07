@@ -225,3 +225,11 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
 - Demo verisi: `scripts/make_demo.py` (seed 0) → `data/demo/ornek_dna_2000bp.fasta` + `demo.yaml` (etiket "sentetik"). Rastgele ACGT; kazara XbaI/SmaI siteleri giderilir; XbaI (TCTAGA) 250 ve 1400'de, SmaI (CCCGGG) 700'de başlar. Elle hesaplanan parçalar (doğrusal): XbaI 250/1150/600, SmaI 702/1298, XbaI+SmaI 250/452/698/600.
 - `digesttwin/demo.py` (Streamlit'siz yükleyici); Modül 01 "Demo verisini yükle" düğmesi: girdi yöntemini "Demo verisi (sentetik)" yapar, XbaI + SmaI ve doğrusal topolojiyi seçer.
 - Testler (`tests/test_demo.py`): dosya = seed'li üretici, siteler bilinen konumlarda, parçalar elle hesapla aynı, kenar çubuğunda tam 5 modül, her modülde açıklama, düğme 01'i doldurur ve kesim 250/452/698/600 verir. Toplam: 291 geçti, 1 atlandı.
+
+## Aşama 8: Sergi hazırlığı (tamamlandı, 2026-12-07)
+
+- `calistir.bat` (proje kökü): çift tıklayınca `.venv\Scripts\python.exe -m streamlit run app.py`; PowerShell betik izni gerekmez; `.venv` yoksa README'ye yönlendirir. `.gitattributes`: `*.bat` her zaman CRLF. Deneme: headless, port 8597 → sağlık `ok` (2 sn), ana sayfa 200; sunucu sonra kapatıldı.
+- README: başka bilgisayarda 5 adımda kurulum ve çalıştırma (Python 3.12, venv, `requirements.txt`, check_env, `calistir.bat`) ve Windows Akıllı Uygulama Denetimi notu.
+- `docs/DEMO.md`: demo verisiyle 01→05 tıklama sırası (beklenen sayılar: parçalar 250/452/698/600; 05'te 4/4 eşleşme, puan 100; GA önerisi XbaI ile karşılaştırınca 2 eşleşen / 1 eksik / 2 fazla, puan 42,9). Akış `tests/test_demo.py::test_full_demo_flow_01_to_05` ile otomatik denenir.
+- Testler: 292 geçti, 1 atlandı (referans kesim değerleri TODO). `check_env`: TÜM KONTROLLER GEÇTİ.
+- Sergi öncesi Melek/Merve: sergi bilgisayarında README 5 adımını deneyin; gerçek veri (jel, merdiven, kurallar) gelirse demo akışı değişmez, ek seçenekler görünür.
