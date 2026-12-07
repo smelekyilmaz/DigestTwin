@@ -51,7 +51,13 @@ rules:
   - {id: F7, if: {match_ratio: dusuk}, then: zayif}
   - {id: F8, if: {error_pct: yuksek}, then: zayif}
 
-# Puan kategorileri (alt sınırlar). Model tercihi.
+# Kapsama: karşılaştırılabilir (kalibrasyon aralığındaki) beklenen bant / toplam beklenen bant.
+# Bu oranın altında puan "düşük kapsama" uyarısıyla verilir; karşılaştırılabilir bant yoksa puan üretilmez.
+# Gerekçe: beklenen bantların yarısından azı ölçülebiliyorsa puan kısmi bir kanıta dayanır. Model tercihi.
+coverage:
+  min_ratio: 0.5
+
+# Puan kategorileri (alt sınırlar), YENİDEN ÖLÇEKLENMİŞ puana uygulanır (0 = en kötü, 100 = mükemmel). Model tercihi.
 categories:
   - {min: 85.0, name: "çok iyi uyum"}
   - {min: 65.0, name: "iyi uyum"}

@@ -5,6 +5,17 @@ Membership functions (triangle/trapezoid), rules and categories come from
 config/fuzzy.yaml (model choices, not validated thresholds). Inference:
 AND = min, aggregation = max, defuzzification = centroid on a 0–100 grid.
 
+Rescaling: a centroid can never reach the ends of the output universe (the
+centroid of the highest set alone is below 100). The reported score is the
+raw centroid rescaled linearly between the lowest and highest possible
+centroid, which are the centroids of the lowest and the highest output set at
+full membership (clipping a set lowers its extreme, combining sets moves the
+centroid inwards):
+
+    score = 100 · (raw − c_min) / (c_max − c_min), clipped to [0, 100]
+
+so a perfect match gives 100 and the worst case 0. The raw centroid is kept.
+
 The score is a model output, not a probability that the experiment is
 correct. Without enough data (no calibration, no comparable expected bands,
 no calibrated observed bands) no score is produced.
@@ -80,6 +91,13 @@ class Rule:
     output: str
 
 
+def _grid(var: "Variable") -> np.ndarray:
+    return np.linspace(var.universe[0], var.universe[1], 1001)
+
+
+SCALE_FORMULA = "puan = 100 · (ham − c_min) / (c_max − c_min), [0, 100] aralığına kırpılır"
+
+
 @dataclass(frozen=True)
 class FuzzyConfig:
     inputs: dict[str, Variable]
@@ -89,6 +107,18 @@ class FuzzyConfig:
     tolerance_pct: float
     simple: dict[str, Any]
     source: str
+    min_coverage: float = 0.5
+
+    @property
+    def centroid_bounds(self) -> tuple[float, float]:
+        """(lowest, highest) possible centroid: centroids of the extreme output sets at full membership."""
+        grid = _grid(self.output)
+        centroids = [float((grid * s.mu(grid)).sum() / s.mu(grid).sum()) for s in self.output.sets]
+        return min(centroids), max(centroids)
+
+    def rescale(self, raw: float) -> float:
+        lo, hi = self.centroid_bounds
+        return float(min(100.0, max(0.0, 100.0 * (raw - lo) / (hi - lo))))
 
 
 def _sets(raw: Mapping[str, Any]) -> tuple[FuzzySet, ...]:
@@ -119,7 +149,8 @@ def load_fuzzy_config(path: str | Path = DEFAULT_FUZZY) -> FuzzyConfig:
             rules.append(Rule(str(r["id"]), conds, str(r["then"])))
         cats = tuple(sorted(((float(c["min"]), str(c["name"])) for c in data["categories"]), reverse=True))
         return FuzzyConfig(inputs, output, tuple(rules), cats, float(data["matching"]["tolerance_pct"]),
-                           dict(data.get("simple_threshold") or {}), str(data.get("source", "")))
+                           dict(data.get("simple_threshold") or {}), str(data.get("source", "")),
+                           float((data.get("coverage") or {}).get("min_ratio", 0.5)))
     except (OSError, yaml.YAMLError, KeyError, TypeError, ValueError) as exc:
         raise ConfigError(f"fuzzy.yaml okunamadı: {exc}") from exc
 
@@ -137,10 +168,11 @@ class FuzzyInputs:
 
 @dataclass(frozen=True)
 class FuzzyResult:
-    score: float | None
+    score: float | None  # rescaled 0–100 (see module docstring)
     category: str | None
     reason: str | None  # why no score
     inputs: FuzzyInputs | None = None
+    raw_score: float | None = None  # centroid before rescaling
     memberships: dict[str, dict[str, float]] = field(default_factory=dict)
     fired: tuple[tuple[str, float, str], ...] = ()  # (rule id, degree, output set)
 
@@ -164,7 +196,7 @@ def category_for(score: float, cfg: FuzzyConfig) -> str:
 def fuzzy_score(inputs: FuzzyInputs, cfg: FuzzyConfig) -> FuzzyResult:
     values = {n: cfg.inputs[n].clamp(v) for n, v in inputs.as_dict().items()}
     memberships = {n: {s.name: float(s.mu(values[n])) for s in cfg.inputs[n].sets} for n in INPUT_NAMES}
-    grid = np.linspace(cfg.output.universe[0], cfg.output.universe[1], 1001)
+    grid = _grid(cfg.output)
     aggregate = np.zeros_like(grid)
     fired = []
     for rule in cfg.rules:
@@ -173,9 +205,12 @@ def fuzzy_score(inputs: FuzzyInputs, cfg: FuzzyConfig) -> FuzzyResult:
             fired.append((rule.id, degree, rule.output))
             aggregate = np.maximum(aggregate, np.minimum(degree, cfg.output.get(rule.output).mu(grid)))
     if aggregate.sum() <= 0:
-        return FuzzyResult(None, None, "Hiçbir bulanık kural tetiklenmedi (kural kapsamını kontrol edin).", inputs, memberships)
-    score = float((grid * aggregate).sum() / aggregate.sum())
-    return FuzzyResult(score, category_for(score, cfg), None, inputs, memberships, tuple(fired))
+        return FuzzyResult(score=None, category=None, reason="Hiçbir bulanık kural tetiklenmedi (kural kapsamını kontrol edin).",
+                           inputs=inputs, memberships=memberships)
+    raw = float((grid * aggregate).sum() / aggregate.sum())
+    score = cfg.rescale(raw)
+    return FuzzyResult(score=score, category=category_for(score, cfg), reason=None, inputs=inputs,
+                       memberships=memberships, fired=tuple(fired), raw_score=raw)
 
 
 def no_score(reason: str) -> FuzzyResult:

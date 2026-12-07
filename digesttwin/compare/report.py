@@ -15,7 +15,7 @@ from datetime import datetime
 
 from digesttwin import __version__
 from digesttwin.compare.comparison import Outcome
-from digesttwin.compare.fuzzy import SCORE_NOTE
+from digesttwin.compare.fuzzy import SCALE_FORMULA, SCORE_NOTE
 from digesttwin.gel.virtual_gel import GelResult
 from digesttwin.gel.virtual_gel import LIMITATION_NOTE as GEL_LIMITATION
 from digesttwin.image.analysis import RealGelAnalysis
@@ -114,10 +114,17 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
     if outcome is not None:
         f = outcome.fuzzy
         lines = [SCORE_NOTE]
+        cov = outcome.coverage
+        if cov is not None:
+            lines.append(f"Kapsama: {outcome.match.comparable_expected}/{outcome.total_expected} beklenen bant karşılaştırılabilir "
+                         f"({cov:.0%}; eşik {outcome.min_coverage:.0%})")
+        if outcome.coverage_warning:
+            lines.append(outcome.coverage_warning)
         if f.score is None:
             lines.append(f.reason or "Puan hesaplanamadı.")
         else:
             lines += [f"Uyum puanı: {f.score:.1f} / 100 ({f.category})",
+                      f"Ham ağırlık merkezi: {f.raw_score:.2f}; yeniden ölçekleme: {SCALE_FORMULA}",
                       f"Basit eşik puanı (ablasyon karşılaştırması): {_fmt(outcome.simple_score)}",
                       "Tetiklenen bulanık kurallar: " + ", ".join(f"{rid} ({deg:.2f} → {out})" for rid, deg, out in f.fired)]
             lines += [n for n in (f.inputs.notes if f.inputs else ())]

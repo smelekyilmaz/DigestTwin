@@ -34,12 +34,24 @@ def test_triangle_and_trapezoid_values() -> None:
     assert trapmf([0.75, 0.9, 1.0], 0.75, 0.9, 1, 1).tolist() == pytest.approx([0, 1, 1])  # vertical right edge
 
 
-def test_perfect_and_worst_inputs() -> None:
+def test_perfect_and_worst_inputs_are_rescaled_to_100_and_0() -> None:
     best = fuzzy_score(FuzzyInputs(1.0, 0.0, 0), CFG)
-    assert best.category == "çok iyi uyum" and best.score == pytest.approx(92.6, abs=0.2)
+    assert best.category == "çok iyi uyum" and best.score == pytest.approx(100.0)
+    assert best.raw_score == pytest.approx(92.6, abs=0.2)  # raw centroid is kept
     assert [r[0] for r in best.fired] == ["F1"]
     worst = fuzzy_score(FuzzyInputs(0.0, 20.0, 10), CFG)
-    assert worst.category == "zayıf uyum" and worst.score < 25
+    assert worst.category == "zayıf uyum" and worst.score == pytest.approx(0.0)
+    assert worst.raw_score > 0
+
+
+def test_rescale_formula() -> None:
+    lo, hi = CFG.centroid_bounds
+    assert lo == pytest.approx(17.7, abs=0.3) and hi == pytest.approx(92.6, abs=0.3)
+    assert CFG.rescale(lo) == 0 and CFG.rescale(hi) == 100
+    assert CFG.rescale((lo + hi) / 2) == pytest.approx(50)
+    assert CFG.rescale(0) == 0 and CFG.rescale(100) == 100  # clipped
+    raws = [fuzzy_score(FuzzyInputs(1.0, e, 0), CFG) for e in (0, 5, 10, 15, 20)]
+    assert all(r.score == pytest.approx(CFG.rescale(r.raw_score)) for r in raws)
 
 
 def test_score_decreases_with_error_and_missing() -> None:

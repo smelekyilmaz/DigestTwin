@@ -37,6 +37,49 @@ class Outcome:
     expert: ExpertResult | None
     tolerance_pct: float
     data_label: str
+    min_coverage: float = 0.5
+
+    @property
+    def total_expected(self) -> int:
+        return len(self.expected)
+
+    @property
+    def coverage(self) -> float | None:
+        """Comparable expected bands / all expected bands (None without matching)."""
+        if self.match is None or not self.expected:
+            return None
+        return self.match.comparable_expected / len(self.expected)
+
+    @property
+    def coverage_warning(self) -> str | None:
+        cov = self.coverage
+        if cov is not None and self.fuzzy.score is not None and cov < self.min_coverage:
+            return (f"Düşük kapsama: beklenen bantların yalnızca {self.match.comparable_expected}/{len(self.expected)} "
+                    f"tanesi ({cov:.0%}) kalibrasyon aralığında ve karşılaştırılabildi (eşik {self.min_coverage:.0%}). "
+                    "Puan kısmi kanıta dayanır.")
+        return None
+
+    def summary(self) -> dict:
+        """JSON-ready summary (raw and rescaled score, coverage, inputs, rules)."""
+        f = self.fuzzy
+        m = self.match
+        return {
+            "beklenen_kaynak": self.expected_source, "enzimler": list(self.enzymes), "gozlenen_serit": self.lane_name,
+            "veri_etiketi": self.data_label, "tolerans_yuzde": self.tolerance_pct,
+            "kapsama": {"karsilastirilabilir": None if m is None else m.comparable_expected,
+                        "toplam_beklenen": len(self.expected), "oran": self.coverage, "esik": self.min_coverage,
+                        "uyari": self.coverage_warning},
+            "eslesme": None if m is None else {"eslesen": len(m.pairs), "eksik": len(m.missing), "fazla": len(m.extra),
+                                               "oran": m.match_ratio, "ortalama_mutlak_hata_yuzde": m.mean_abs_error_pct},
+            "uyum_puani": f.score, "ham_agirlik_merkezi": f.raw_score, "kategori": f.category, "neden": f.reason,
+            "girdiler": None if f.inputs is None else f.inputs.as_dict(),
+            "tetiklenen_kurallar": [{"id": r, "derece": d, "cikti": o} for r, d, o in f.fired],
+            "basit_esik_puani": self.simple_score,
+            "uzman": None if self.expert is None else {
+                "mesaj": self.expert.message,
+                "bulgular": [{"id": fd.rule.id, "ad": fd.rule.name, "olasi_aciklama": fd.rule.explanation,
+                              "gozlem": fd.evidence, "kaynak": fd.rule.source} for fd in self.expert.findings]},
+        }
 
     def table(self) -> pd.DataFrame:
         """Expected–observed table (one row per band, all statuses)."""
@@ -82,7 +125,7 @@ def compare(*, fragments: Sequence[int], enzymes: Sequence[str], source: str, an
     observed = observed_from(analysis, lane_index)
     base = dict(expected_source=source, enzymes=tuple(enzymes), fragments=tuple(int(f) for f in fragments),
                 expected=tuple(expected), lane_name=analysis.lanes[lane_index].name, observed=tuple(observed),
-                tolerance_pct=tol, data_label=analysis.data_label)
+                tolerance_pct=tol, data_label=analysis.data_label, min_coverage=fuzzy_cfg.min_coverage)
     cal = analysis.calibration
     if cal is None:
         return Outcome(match=None, fuzzy=no_score(f"Puan hesaplanamadı: kalibrasyon yok ({analysis.calibration_note})"),
@@ -93,7 +136,8 @@ def compare(*, fragments: Sequence[int], enzymes: Sequence[str], source: str, an
     match = match_bands(expected, observed, tol, (cal.bp_range[0], cal.bp_range[1]))
     reason = None
     if match.comparable_expected == 0:
-        reason = "Puan hesaplanamadı: beklenen bantların hepsi kalibrasyon aralığı dışında."
+        reason = ("Puan hesaplanamadı: karşılaştırılabilir beklenen bant yok (kapsama 0: beklenen bantların hepsi "
+                  "kalibrasyon aralığı dışında).")
     elif not any(o.bp is not None for o in observed):
         reason = "Puan hesaplanamadı: seçilen şeritte kalibre edilmiş (bp'si olan) gözlenen bant yok."
     if reason:

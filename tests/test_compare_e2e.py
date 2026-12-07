@@ -125,6 +125,10 @@ def test_end_to_end_synthetic_match_is_high() -> None:
     assert len(out.match.pairs) == 3 and not out.match.missing and not out.match.extra
     assert out.fuzzy.score >= 85 and out.fuzzy.category == "çok iyi uyum"
     assert out.expert.message == NONE_FIRED and out.data_label == "sentetik"
+    assert out.coverage == 1.0 and out.coverage_warning is None
+    summary = out.summary()
+    assert summary["uyum_puani"] == out.fuzzy.score and summary["ham_agirlik_merkezi"] == out.fuzzy.raw_score
+    assert summary["kapsama"]["oran"] == 1.0
     page = to_html(collect(analysis_id="e2e", digest=d, real=analysis, outcome=out))
     assert "çok iyi uyum" in page and "TEST MERDİVENİ — gerçek değil" in page
 
@@ -136,6 +140,16 @@ def test_end_to_end_missing_and_extra_band() -> None:
     assert len(out.match.pairs) == 2 and len(out.match.missing) == 1 and len(out.match.extra) == 1
     assert out.fuzzy.score < 85
     assert {f.rule.id for f in out.expert.findings} >= {"T1", "T2"}
+
+
+def test_low_coverage_gives_score_with_warning() -> None:
+    analysis = _analysis((3700, 1500, 800))
+    out = _compare([20000, 15000, 3700, 50], analysis)  # only 3700 is inside the test ladder range (1/4)
+    assert out.coverage == pytest.approx(0.25)
+    assert out.fuzzy.score is not None and "Düşük kapsama" in out.coverage_warning
+    assert out.summary()["kapsama"]["uyari"] == out.coverage_warning
+    page = to_html(collect(analysis_id="cov", real=analysis, outcome=out))
+    assert "Düşük kapsama" in page and "Kapsama: 1/4" in page and "Ham ağırlık merkezi" in page
 
 
 @pytest.mark.parametrize("case", ["no_calibration", "uncut", "out_of_range"])
@@ -150,4 +164,6 @@ def test_insufficient_data_gives_no_score(case: str) -> None:
         fragments = [20000, 50]
     out = _compare(fragments, analysis)
     assert out.fuzzy.score is None and out.fuzzy.reason.startswith("Puan hesaplanamadı")
+    if case == "out_of_range":
+        assert out.coverage == 0.0 and "kapsama 0" in out.fuzzy.reason and out.coverage_warning is None
     assert out.simple_score is None and out.expert is None

@@ -160,10 +160,17 @@ Gerçek jel fotoğrafı ve merdiven verisi henüz yok; modül **sentetik** gör�
 - Uçtan uca (sentetik, test merdiveni): 6 000 bp sentetik dizi + XbaI → 800/1 500/3 700 bp → 03 şeridi → 04 sentetik jel → kalibrasyon R² ≈ 1 → 05: 3/3 eşleşme, puan 92,6 ("çok iyi uyum"). Eksik + fazla bant senaryosunda puan düşer ve test kuralları tetiklenir.
 - Testler: 274 geçti, 1 atlandı (referans kesim: değerler TODO). `check_env`: TÜM KONTROLLER GEÇTİ. Headless sağlık kontrolü: `ok`, ana sayfa 200.
 
+### Aşama 5 düzeltmeleri (2026-12-07)
+
+- Bulanık puan yeniden ölçeklendi: puan = 100 · (ham − c_min) / (c_max − c_min), [0, 100]'e kırpılır; c_min/c_max en düşük ve en yüksek çıktı kümesinin tam üyelikteki ağırlık merkezi (≈ 17,7 ve ≈ 92,6). Mükemmel eşleşme 100, en kötü 0. Ham ağırlık merkezi arayüzde, raporda ve JSON'da da var; formül arayüzde ve docstring'de.
+- Kapsama = karşılaştırılabilir beklenen bant / toplam beklenen bant; ekranda, raporda ve JSON'da (yeni "Sonuç özeti (JSON)" indirmesi). `fuzzy.yaml` coverage.min_ratio = 0,5 (model tercihi) altında puan "Düşük kapsama" uyarısıyla verilir; kapsama 0 ise puan üretilmez.
+- Kategori eşikleri (85/65/40) yeniden ölçeklenmiş puana uygulanır.
+- Testler: 276 geçti, 1 atlandı.
+
 ### Sınırlılıklar (Aşama 5)
 
 - Üyelik aralıkları, kurallar, kategoriler ve %10 tolerans model tercihidir; literatür/uzman doğrulaması yok.
-- Ağırlık merkezi netleştirmesi nedeniyle en yüksek puan ≈ 92,6'dır (100'e ulaşmaz); puanlar göreli okunmalıdır.
+- ~~En yüksek puan ≈ 92,6~~ → düzeltildi (yeniden ölçekleme). Kalan sınırlılık: ölçekleme doğrusal; kategori eşikleri model tercihidir.
 - Uzman sistem kural tabanı boş (Merve); yalnızca test kurallarıyla denendi.
 - Eşleşme oranı yalnızca kalibrasyon aralığındaki beklenen bantlar üzerinden hesaplanır; aralık dışı parçalar puanı etkilemez (ayrıca listelenir).
 - Bant yoğunluğu (ör. birlikte göç eden bandın daha parlak olması) karşılaştırmada kullanılmaz.

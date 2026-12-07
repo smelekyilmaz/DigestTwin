@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
@@ -10,7 +12,7 @@ import streamlit as st
 
 from digesttwin.compare.comparison import STATUS_EXCLUDED, STATUS_EXTRA, STATUS_MATCHED, STATUS_MISSING, Outcome, compare
 from digesttwin.compare.expert import load_rules
-from digesttwin.compare.fuzzy import INPUT_LABELS, INPUT_NAMES, SCORE_NOTE, FuzzyConfig, describe_rules, load_fuzzy_config, membership_curves
+from digesttwin.compare.fuzzy import INPUT_LABELS, INPUT_NAMES, SCALE_FORMULA, SCORE_NOTE, FuzzyConfig, describe_rules, load_fuzzy_config, membership_curves
 from digesttwin.compare.report import collect, to_html, to_markdown
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.gel.virtual_gel import SOURCE_DIGEST, SOURCE_GA, SOURCE_LADDER, GelResult, load_gel_settings
@@ -168,11 +170,19 @@ def _score_section(cfg: FuzzyConfig, outcome: Outcome) -> None:
     st.subheader("3. Uyum puanı")
     st.warning(SCORE_NOTE)
     f = outcome.fuzzy
+    cov = outcome.coverage
+    if cov is not None:
+        st.markdown(f"**Kapsama:** {outcome.match.comparable_expected}/{outcome.total_expected} beklenen bant karşılaştırılabilir "
+                    f"({cov:.0%}; eşik {outcome.min_coverage:.0%}, model tercihi).")
+    if outcome.coverage_warning:
+        st.warning(outcome.coverage_warning)
     if f.score is None:
         st.error(f.reason or "Puan hesaplanamadı.")
         return
     c1, c2 = st.columns([1, 2])
     c1.metric("Uyum puanı (0–100)", f"{f.score:.1f}", f.category, delta_color="off")
+    c1.caption(f"Ham ağırlık merkezi {f.raw_score:.2f}; {SCALE_FORMULA} (c_min = {cfg.centroid_bounds[0]:.2f}, "
+               f"c_max = {cfg.centroid_bounds[1]:.2f}: en düşük ve en yüksek çıktı kümesinin ağırlık merkezi).")
     c1.metric("Basit eşik puanı (ablasyon)", f"{outcome.simple_score:.0f}")
     rows = []
     for name in INPUT_NAMES:
@@ -301,9 +311,11 @@ def render() -> None:
                      parameters={"Tolerans (% bp)": tol, "Birlikte göç eşiği (log10)": gel_cfg.comigration_log10_threshold,
                                  "fuzzy.yaml kaynağı": fuzzy_cfg.source, "expert_rules.yaml kaynağı": rules.source or "—",
                                  "Etkin uzman kuralı": len(rules.active)})
-    r1, r2 = st.columns(2)
+    r1, r2, r3 = st.columns(3)
     r1.download_button("Rapor (HTML)", to_html(report).encode("utf-8"), f"digesttwin_rapor_{fp[:8]}.html", "text/html",
                        key="dl_report_html")
     r2.download_button("Rapor (Markdown)", to_markdown(report).encode("utf-8"), f"digesttwin_rapor_{fp[:8]}.md",
                        "text/markdown", key="dl_report_md")
+    r3.download_button("Sonuç özeti (JSON)", json.dumps(outcome.summary(), ensure_ascii=False, indent=2).encode("utf-8"),
+                       f"digesttwin_karsilastirma_{fp[:8]}.json", "application/json", key="dl_compare_json")
     st.caption("Rapor internetsiz açılır; kullanıcı girdileri kaçışlanır (escape). Olmayan bölümler 'mevcut değil' yazar.")
