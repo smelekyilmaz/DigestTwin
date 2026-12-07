@@ -7,9 +7,10 @@ import streamlit as st
 from ui.session import reset_session
 
 MODULE_DNA = "01 DNA ve Enzim Analizi"
+MODULE_GA = "02 AI Enzim Optimizasyonu"
 MODULES: list[tuple[str, bool]] = [  # (label, implemented)
     (MODULE_DNA, True),
-    ("02 AI Enzim Optimizasyonu", False),
+    (MODULE_GA, True),
     ("03 Sanal Jel", False),
     ("04 Gerçek Jel Analizi", False),
     ("05 Karşılaştırma ve Uzman Sistem", False),

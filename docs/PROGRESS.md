@@ -59,4 +59,28 @@
 - Halkasal DNA haritası bu aşamada başlangıç noktasından açılmış doğrusal gösterimdir; halkasal plazmid haritası "İyi olur" kapsamında.
 - Arayüzde şimdilik yalnızca XbaI ve SmaI seçilebilir (8 katalog kaydı TODO).
 
-## Aşama 2: GA modülü (başlamadı, Melek'in onayı bekleniyor)
+### Aşama 1 sonrası düzeltme (2026-12-07)
+
+- Modüller arası geçişte Modül 01 girdileri kayboluyordu (Streamlit çizilmeyen bileşenlerin durumunu siler). Bileşen değerleri kalıcı anahtarlara yansıtılıp geri yükleniyor; DNA kaydı ve topoloji `dna_record` / `dna_circular` olarak diğer modüllere açık.
+
+## Aşama 2: AI Enzim Optimizasyonu (tamamlandı, 2026-12-07)
+
+- `digesttwin/optimize/fitness.py`: 4 bileşen (count, separation, enzyme, range; her biri 0–1), ağırlıklı ortalama; kesim yoksa 0. Görünür parça 0/1 ise separation = 0 (tanımsız). Katalog parametre; kesim konumları enzim başına bir kez (`CutIndex`) ve `digest.fragments()` ile — Modül 01 ile aynı kurallar (testle doğrulandı). Önbellek: benzersiz değerlendirme ve toplam çağrı ayrı sayılır.
+- `digesttwin/optimize/ga.py` (DEAP): popülasyon 30, 20 nesil, turnuva (3), tek noktalı çaprazlama (0.7), bit-flip (birey 0.2, bit 1/n), elitizm (2), repair (1 ≤ enzim ≤ k). Tekrarlanabilirlik: kilit altında global `random` durumu kaydedilir → seed → geri yüklenir. DEAP sınıfları bir kez oluşturulur.
+- `digesttwin/optimize/baselines.py`: tam arama (sınır parametre; `limit=None` ile sınırsız), bütçeli rastgele arama (kendi `random.Random(seed)`).
+- `digesttwin/optimize/compare.py`: yöntem tablosu, optimuma fark, deney modu (n seed, ortalama ± SS, optimumu bulma oranı), alternatif en iyi 5.
+- `config/fitness.yaml`: ağırlıklar, aralık (varsayım), hedef, ref log farkı, GA parametreleri, arayüz tam arama sınırı 200 000.
+- `ui/tab2.py`: 01'deki DNA/topoloji; k, seed, gelişmiş ayarlar; uzay büyüklüğü ve "tam arama ucuzdur" notu; sonuç, bileşenler, nesil grafiği, karşılaştırma, alternatifler, CSV; "uygula" 01'in enzim seçimini günceller ve 01 sonucunu geçersiz kılar; "Sanal jele gönder" yakında.
+- `ui/session.py`: genel sonuç saklama/geçersiz kılma; `ga_result` DNA, topoloji, katalog, fitness ayarları (k dahil), seed ve deney moduna bağlı.
+- `tests/fixtures/test_catalog.yaml`: sadece test amaçlı 10 enzimlik katalog (10/≤3 = 175).
+- `scripts/estimate_exhaustive_time.py`: 40/≤5 = 760 098 tam arama süresi: tahmin 11.0 s, gerçek çalıştırma 10.4–11.0 s (10 kb sentetik DNA, bu makine).
+- Testler: 157 geçti, 1 atlandı (referans kesim: değerler TODO).
+
+### Sınırlılıklar (Aşama 2)
+
+- Fitness ağırlıkları, görünür aralık (100–10 000 bp, varsayım), hedef parça sayısı ve referans log farkı model tercihleridir; Deney 4/ablasyonda incelenecek.
+- Hiç kesmeyen bir enzim yalnızca enzim maliyetiyle cezalandırılır (ör. "EcoRI + HindIII", EcoRI kesmese de 0.95 alabilir). Ablasyonda değerlendirilecek.
+- Bu ölçekte (10/≤3 = 175) tam arama GA'dan hızlıdır (≈2 ms ve ≈8 ms); GA'nın üstün olduğu iddia edilmez.
+- Proje kataloğunda şimdilik 2 enzim var (3 kombinasyon); anlamlı optimizasyon için Merve'nin katalog verisi gerekiyor.
+
+## Aşama 3: Sanal jel (başlamadı, Melek'in onayı bekleniyor)

@@ -1,0 +1,103 @@
+"""End-to-end UI tests of Module 02 with Streamlit AppTest (synthetic DNA).
+
+The app uses the project catalogue (currently XbaI and SmaI only), so the
+space is 3 combinations; that is enough to exercise the whole screen.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+from ui.tab2 import block_reason
+
+APP = str(Path(__file__).resolve().parents[1] / "app.py")
+# Synthetic 40 bp: XbaI site (TCTAGA) at 5-10 and SmaI site (CCCGGG) at 25-30.
+SEQ = "AAAATCTAGAAAAAAAAAAAAAAACCCGGGAAAAAAAAAA"
+
+
+def _goto(at: AppTest, index: int) -> AppTest:
+    nav = at.sidebar.radio(key="nav_module")
+    return nav.set_value(nav.options[index]).run(timeout=60)
+
+
+def _with_dna() -> AppTest:
+    at = AppTest.from_file(APP).run(timeout=60)
+    at.text_area(key="dna_text").input(SEQ).run(timeout=60)
+    return _goto(at, 1)
+
+
+def _text(at: AppTest) -> str:
+    return " ".join(m.value for m in (*at.markdown, *at.info, *at.caption, *at.warning, *at.success))
+
+
+def test_without_dna_asks_for_module_01() -> None:
+    at = _goto(AppTest.from_file(APP).run(timeout=60), 1)
+    assert not at.exception
+    assert "Önce 01'de DNA yükleyin" in _text(at)
+
+
+def test_optimisation_end_to_end_and_setting_change_removes_result() -> None:
+    at = _with_dna()
+    assert not at.exception, [e.value for e in at.exception]
+    assert "Kombinasyon uzayı: **3**" in _text(at) and "tam arama ucuzdur" in _text(at)
+    assert "Henüz hesaplanmadı" in _text(at)
+
+    at.button(key="run_ga").click().run(timeout=60)
+    assert not at.exception, [e.value for e in at.exception]
+    comparison = next(df.value for df in at.dataframe if "Yöntem" in df.value.columns)
+    assert list(comparison["Yöntem"]) == ["Genetik algoritma", "Rastgele arama", "Tam arama"]
+    assert any("Bileşen" in df.value.columns for df in at.dataframe)
+    assert "Henüz hesaplanmadı" not in _text(at)
+
+    at.number_input(key="ga_seed").set_value(7).run(timeout=60)
+    assert not any("Yöntem" in df.value.columns for df in at.dataframe)
+    assert "geçersiz sayıldı" in _text(at)
+
+
+def test_k_change_also_invalidates() -> None:
+    at = _with_dna()
+    at.button(key="run_ga").click().run(timeout=60)
+    at.number_input(key="ga_k").set_value(1).run(timeout=60)
+    assert len(at.dataframe) == 0
+
+
+def test_apply_updates_module_01_selection_and_invalidates_its_result() -> None:
+    at = AppTest.from_file(APP).run(timeout=60)
+    at.text_area(key="dna_text").input(SEQ).run(timeout=60)
+    at.multiselect(key="enzymes").select("SmaI").run(timeout=60)
+    at.button(key="run_digest").click().run(timeout=60)
+    assert len(at.dataframe) == 2
+
+    at = _goto(at, 1)
+    at.button(key="run_ga").click().run(timeout=60)
+    best = at.metric[0].value
+    at.button(key="apply_ga").click().run(timeout=60)
+    assert "güncellendi" in _text(at)
+    assert at.button(key="send_gel").disabled  # Stage 3: "yakında"
+
+    at = _goto(at, 0)
+    assert not at.exception
+    assert at.multiselect(key="enzymes").value == best.split(" + ")
+    assert "Henüz hesaplanmadı" in _text(at)  # old digest result no longer shown
+
+
+def test_result_survives_navigation() -> None:
+    at = _with_dna()
+    at.number_input(key="ga_seed").set_value(3).run(timeout=60)
+    at.button(key="run_ga").click().run(timeout=60)
+    at = _goto(_goto(at, 0), 1)
+    assert at.number_input(key="ga_seed").value == 3
+    assert any("Yöntem" in df.value.columns for df in at.dataframe)
+
+
+def test_invalid_range_shows_error() -> None:
+    at = _with_dna()
+    at.number_input(key="ga_min_bp").set_value(20000.0).run(timeout=60)
+    assert any("Ayarlar geçersiz" in e.value for e in at.error)
+
+
+def test_block_reason() -> None:
+    assert block_reason(0) and block_reason(1) and "en az 2" in block_reason(1)
+    assert block_reason(2) is None

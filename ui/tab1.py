@@ -21,6 +21,8 @@ from ui.session import (
     current_digest,
     digest_fingerprint,
     invalidate_if_changed,
+    remember_widget,
+    restore_widget,
     store_digest,
 )
 
@@ -78,25 +80,11 @@ def _enzyme_label(info: EnzymeInfo) -> str:
 
 
 def _restore(widget_key: str, valid: list | None = None) -> None:
-    """Re-seed a widget from its persistent copy.
-
-    Streamlit deletes the state of widgets that are not drawn in a run, so
-    Module 01 inputs would be lost after visiting another module. Each widget
-    value is mirrored to ``PERSIST[widget_key]`` and restored before drawing.
-    """
-    persist_key = PERSIST[widget_key]
-    if widget_key in st.session_state or persist_key not in st.session_state:
-        return
-    value = st.session_state[persist_key]
-    if valid is not None:  # never restore a value the widget no longer offers
-        value = [v for v in value if v in valid] if isinstance(value, list) else value
-        if not isinstance(value, list) and value not in valid:
-            return
-    st.session_state[widget_key] = value
+    restore_widget(st.session_state, widget_key, valid, overrides=PERSIST)
 
 
 def _remember(widget_key: str, value: object) -> None:
-    st.session_state[PERSIST[widget_key]] = value
+    remember_widget(st.session_state, widget_key, value, overrides=PERSIST)
 
 
 def _on_upload_change() -> None:

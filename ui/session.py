@@ -1,9 +1,13 @@
 """Central session state and invalidation of stale results.
 
 Every stored result keeps a fingerprint of the inputs it was computed from.
-When the current inputs (DNA, topology, enzyme selection) produce a different
-fingerprint, the result and everything that depends on it are deleted, so an
-outdated result is never shown as if it were valid.
+When the current inputs produce a different fingerprint, the result and
+everything that depends on it are deleted, so an outdated result is never
+shown as if it were valid.
+
+Results and their inputs:
+* digest (Module 01): DNA, topology, enzyme selection
+* ga     (Module 02): DNA, topology, catalogue, fitness settings (incl. k), seed, experiment mode
 
 Functions take any MutableMapping (st.session_state in the app, a dict in
 tests), so this module does not need Streamlit to be tested.
@@ -12,7 +16,8 @@ tests), so this module does not need Streamlit to be tested.
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Iterable, MutableMapping
+import json
+from collections.abc import Iterable, Mapping, MutableMapping, Sequence
 from typing import Any
 
 from digesttwin.models import DigestResult
@@ -23,13 +28,52 @@ DNA_RECORD = "dna_record"  # SequenceRecord | None (None = no valid DNA)
 DNA_CIRCULAR = "dna_circular"  # bool
 TAB1_ENZYMES = "tab1_enzymes"  # list[str]; Module 02 "apply" writes here
 
+DIGEST = "digest"
+GA = "ga"
 DIGEST_RESULT = "digest_result"
 DIGEST_FINGERPRINT = "digest_fingerprint"
+GA_RESULT = "ga_result"
+GA_FINGERPRINT = "ga_fingerprint"
 
-# Keys that become invalid when the digest inputs change. Later stages
-# (virtual gel, comparison) add their result keys here.
-DIGEST_DEPENDENT_KEYS: tuple[str, ...] = (DIGEST_RESULT, DIGEST_FINGERPRINT)
+# Keys deleted together when a result's inputs change. Later stages (virtual
+# gel, comparison) add their dependent result keys here.
+DEPENDENT_KEYS: dict[str, tuple[str, ...]] = {
+    DIGEST: (DIGEST_RESULT, DIGEST_FINGERPRINT),
+    GA: (GA_RESULT, GA_FINGERPRINT),
+}
+DIGEST_DEPENDENT_KEYS = DEPENDENT_KEYS[DIGEST]
 
+
+def _hash(payload: object) -> str:
+    text = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+# --- generic result storage --------------------------------------------------
+
+def invalidate_result(state: MutableMapping[str, Any], name: str, current: str | None) -> bool:
+    """Delete result ``name`` (and its dependents) if its inputs differ from ``current``."""
+    result_key, fp_key = f"{name}_result", f"{name}_fingerprint"
+    if result_key in state and (current is None or state.get(fp_key) != current):
+        for key in DEPENDENT_KEYS.get(name, (result_key, fp_key)):
+            state.pop(key, None)
+        return True
+    return False
+
+
+def store_result(state: MutableMapping[str, Any], name: str, result: Any, fingerprint: str) -> None:
+    state[f"{name}_result"] = result
+    state[f"{name}_fingerprint"] = fingerprint
+
+
+def current_result(state: MutableMapping[str, Any], name: str, current: str | None) -> Any:
+    """Return the stored result only if it belongs to the current inputs."""
+    if current is not None and state.get(f"{name}_fingerprint") == current:
+        return state.get(f"{name}_result")
+    return None
+
+
+# --- Module 01: digest -------------------------------------------------------
 
 def digest_fingerprint(sequence: str | None, circular: bool, enzymes: Iterable[str]) -> str | None:
     """Fingerprint of the digest inputs; None when there is no valid input."""
@@ -41,28 +85,71 @@ def digest_fingerprint(sequence: str | None, circular: bool, enzymes: Iterable[s
 
 
 def invalidate_if_changed(state: MutableMapping[str, Any], current: str | None) -> bool:
-    """Delete digest results whose inputs differ from ``current``.
-
-    Returns True if something was invalidated.
-    """
-    stored = state.get(DIGEST_FINGERPRINT)
-    if DIGEST_RESULT in state and (current is None or stored != current):
-        for key in DIGEST_DEPENDENT_KEYS:
-            state.pop(key, None)
-        return True
-    return False
+    """Delete digest results whose inputs differ from ``current``."""
+    return invalidate_result(state, DIGEST, current)
 
 
 def store_digest(state: MutableMapping[str, Any], result: DigestResult, fingerprint: str) -> None:
-    state[DIGEST_RESULT] = result
-    state[DIGEST_FINGERPRINT] = fingerprint
+    store_result(state, DIGEST, result, fingerprint)
 
 
 def current_digest(state: MutableMapping[str, Any], current: str | None) -> DigestResult | None:
-    """Return the stored result only if it belongs to the current inputs."""
-    if current is not None and state.get(DIGEST_FINGERPRINT) == current:
-        return state.get(DIGEST_RESULT)
-    return None
+    return current_result(state, DIGEST, current)
+
+
+# --- Module 02: optimisation -------------------------------------------------
+
+def ga_fingerprint(
+    sequence: str | None,
+    circular: bool,
+    catalog: Sequence[str],
+    fitness_settings: Mapping[str, Any],
+    seed: int,
+    n_seeds: int | None,
+) -> str | None:
+    """Fingerprint of the optimisation inputs (k is part of fitness_settings)."""
+    if not sequence or not catalog:
+        return None
+    return _hash({
+        "seq": hashlib.sha256(sequence.encode()).hexdigest(),
+        "circular": circular,
+        "catalog": list(catalog),
+        "fitness": dict(fitness_settings),
+        "seed": seed,
+        "n_seeds": n_seeds,
+    })
+
+
+# --- widget persistence ------------------------------------------------------
+
+def persist_key(widget_key: str, overrides: Mapping[str, str] | None = None) -> str:
+    return (overrides or {}).get(widget_key, f"p_{widget_key}")
+
+
+def restore_widget(state: MutableMapping[str, Any], widget_key: str, valid: Sequence[Any] | None = None,
+                   overrides: Mapping[str, str] | None = None) -> None:
+    """Re-seed a widget from its persistent copy before it is drawn.
+
+    Streamlit deletes the state of widgets that are not drawn in a run, so
+    inputs would be lost after visiting another module. Each widget value is
+    mirrored to a persistent key (see remember_widget) and restored here.
+    Values the widget no longer offers are dropped.
+    """
+    pkey = persist_key(widget_key, overrides)
+    if widget_key in state or pkey not in state:
+        return
+    value = state[pkey]
+    if valid is not None:
+        if isinstance(value, list):
+            value = [v for v in value if v in valid]
+        elif value not in valid:
+            return
+    state[widget_key] = value
+
+
+def remember_widget(state: MutableMapping[str, Any], widget_key: str, value: Any,
+                    overrides: Mapping[str, str] | None = None) -> None:
+    state[persist_key(widget_key, overrides)] = value
 
 
 def reset_session(state: MutableMapping[str, Any]) -> None:

@@ -42,7 +42,14 @@ Bütün modüllerde, tablolarda, CSV'lerde ve ileride dış araçlarla (ör. NEB
 
 ## Sonuçların geçersiz kılınması
 
-Her sonuç, kendisini üreten girdilere (DNA, topoloji, enzim seçimi, görüntü, parametreler) bağlıdır. Bu girdilerden biri değişince ona bağlı sonuçlar geçersiz sayılır ve ekranda "Henüz hesaplanmadı" görünür. Örneğin DNA değişirse [1], [3] ve [5] geçersiz olur. Mekanizma `ui/session.py` içinde: her sonuç girdilerinin parmak iziyle (SHA-256) saklanır; parmak izi değişince sonuç ve `DIGEST_DEPENDENT_KEYS` listesindeki bağlı anahtarlar silinir. Sonraki aşamalar kendi sonuç anahtarlarını bu listeye ekler.
+Her sonuç, kendisini üreten girdilere (DNA, topoloji, enzim seçimi, görüntü, parametreler) bağlıdır. Bu girdilerden biri değişince ona bağlı sonuçlar geçersiz sayılır ve ekranda "Henüz hesaplanmadı" görünür. Örneğin DNA değişirse [1], [3] ve [5] geçersiz olur. Mekanizma `ui/session.py` içinde: her sonuç girdilerinin parmak iziyle (SHA-256) saklanır; parmak izi değişince sonuç ve `DEPENDENT_KEYS` sözlüğündeki bağlı anahtarlar silinir. Sonraki aşamalar kendi sonuç anahtarlarını bu sözlüğe ekler.
+
+| Sonuç | Bağlı olduğu girdiler |
+|---|---|
+| `digest_result` (01) | DNA, topoloji, enzim seçimi |
+| `ga_result` (02) | DNA, topoloji, katalog, fitness ayarları (k dahil), seed, deney modu |
+
+Modüller arası paylaşılan girdiler bileşen anahtarı değil, kalıcı anahtarlardır (`dna_record`, `dna_circular`, `tab1_enzymes`): Streamlit çizilmeyen bileşenlerin durumunu sildiği için bileşen değerleri `restore_widget` / `remember_widget` ile kalıcı kopyadan geri yüklenir.
 
 ## Destekleyici ekranlar
 

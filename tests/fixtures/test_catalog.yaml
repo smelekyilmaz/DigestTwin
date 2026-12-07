@@ -1,0 +1,16 @@
+# SADECE TEST AMAÇLI — PROJE KATALOĞU DEĞİL.
+# Optimizasyon testleri 10 enzimlik bir katalog ister (10 / ≤3 = 175 kombinasyon).
+# Adlar Bio.Restriction'da bulunan yaygın enzimlerden seçildi; özellikler yine
+# Bio.Restriction'dan okunur. Proje kataloğu config/enzymes.yaml'dır.
+source: "Sadece test amaçlı, proje kataloğu değil (adlar Bio.Restriction'dan)"
+enzymes:
+  - {name: EcoRI, source: "test"}
+  - {name: BamHI, source: "test"}
+  - {name: HindIII, source: "test"}
+  - {name: XbaI, source: "test"}
+  - {name: SmaI, source: "test"}
+  - {name: PstI, source: "test"}
+  - {name: SalI, source: "test"}
+  - {name: KpnI, source: "test"}
+  - {name: NotI, source: "test"}
+  - {name: XhoI, source: "test"}

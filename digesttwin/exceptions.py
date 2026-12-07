@@ -19,3 +19,7 @@ class EnzymeError(DigestTwinError):
 
 class ConfigError(DigestTwinError):
     """Missing, unparsable or incomplete configuration file."""
+
+
+class SearchLimitError(DigestTwinError):
+    """Search space larger than the allowed limit for exhaustive search."""

@@ -1,5 +1,42 @@
-# GA fitness ağırlıkları. Bunlar ayarlanabilir MODEL TERCİHLERİDİR,
-# doğrulanmış bilimsel eşik değildir. Aşama 2'de doldurulacak.
-source: "TODO: Merve kaynaktan dolduracak"
+# Enzim kombinasyonu optimizasyonu (Modül 02) ayarları.
+# Bu dosyadaki bütün sayılar AYARLANABİLİR MODEL TERCİHLERİDİR.
+source: "Model tercihi — doğrulanmış bilimsel sabit değil; Deney 4/ablasyonda incelenecek"
+
+# Görünür (jelde ayrılabilir varsayılan) parça aralığı, bp.
+visible_range:
+  min_bp: 100
+  max_bp: 10000
+  note: >-
+    TODO: Merve jel aralığı için kaynak. Çalışan varsayılan değerdir, VARSAYIMDIR.
+    Ayrılabilir aralık agaroz yüzdesine bağlıdır; varsayım, kaynak bekliyor.
+
+# Hedef görünür parça sayısı.
+target_fragments: 4
+
+# Komşu bantların |log10(bp)| farkı bu değere ulaşınca ayrım bileşeni 1 olur
+# (0.1 ≈ %26 boy farkı). Model tercihi.
+ref_log_diff: 0.1
+
+# Bir kombinasyondaki en fazla enzim sayısı (k). Arayüzde 1..katalog boyutu.
 max_enzymes: 3
-weights: {}
+
+# Bileşen ağırlıkları. Toplam = ağırlıklı ortalama (ağırlık toplamına bölünür).
+weights:
+  count: 0.4       # görünür parça sayısının hedefe yakınlığı
+  separation: 0.3  # komşu bantların ayrımı
+  enzyme: 0.1      # az enzim tercihi
+  range: 0.2       # aralık dışı parça cezası
+
+# Genetik algoritma (DEAP) parametreleri.
+ga:
+  population: 30
+  generations: 20
+  cxpb: 0.7            # tek noktalı çaprazlama olasılığı
+  mutpb: 0.2           # bireyin mutasyona girme olasılığı
+  indpb: null          # bit başına çevirme olasılığı; null = 1 / katalog boyutu
+  tournament_size: 3
+  elite: 2             # her nesilde değişmeden aktarılan en iyi birey sayısı
+
+search:
+  exhaustive_limit_ui: 200000  # arayüzde tam arama sınırı (kombinasyon); betiklerde parametre
+  n_seeds: 10                  # deney modu tekrar sayısı
