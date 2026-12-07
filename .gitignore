@@ -16,3 +16,11 @@ results/**/*.raw
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# GelGenie veri seti (Zenodo 10.5281/zenodo.14641949, CC BY 4.0): görüntüler, maskeler, Mac artıkları
+# ve üretilen etiketler depoya EKLENMEZ (145 MB). Commit'lenen: scripts/import_gelgenie.py ve
+# data/gels/gelgenie_ornek_etiket.yaml. Kurulum: README "GelGenie" bölümü.
+data/gels/gelgenie/
+__MACOSX/
+._*
+.DS_Store

@@ -104,6 +104,21 @@ Modül 04'te görüntüyle birlikte isteğe bağlı bir etiket dosyası (YAML) y
 `enzimler`, `merdiven`, `merdiven_seridi`, `etiketleyen`, `uzman_kontrolu` (evet/hayır) ve her şerit için
 `ad`, `x_baslangic`, `x_bitis`, `bantlar` (`y`, isteğe bağlı `bp`). Koordinatlar orijinal görüntünün pikselleridir.
 
+## Dış veri: GelGenie jel görüntüleri (atıf ve lisans)
+
+Gerçek jel tespit testleri için GelGenie veri setinin bir bölümü kullanılır:
+**Aquilina vd. (2025), GelGenie veri seti, Zenodo, DOI [10.5281/zenodo.14641949](https://doi.org/10.5281/zenodo.14641949),
+lisans [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).** Görüntüler ve el ile çizilmiş bant maskeleri
+GelGenie ekibine aittir; DigestTwin bunları değiştirmeden okur. Maskelerden üretilen etiket dosyaları türetilmiş
+veridir ve aynı atfı taşır (`kaynak` alanı).
+
+- Görüntüler depoya **eklenmez** (`.gitignore`). Kurulum: Zenodo'dan indirip `quantitation_ladder_gels/`,
+  `nathan_gels/` ve `readme.txt`'yi `data/gels/gelgenie/` altına açın (`__MACOSX`, `._*` yok sayılır).
+- Etiketleri üretmek: `.\.venv\Scripts\python.exe scripts\import_gelgenie.py` → `data/gels/gelgenie/labels/`.
+  Modül 04 tespitini merdivensiz denemek: `... scripts\import_gelgenie.py --evaluate 5` → `results/tmp/gelgenie/`.
+- Depodaki tek örnek: [data/gels/gelgenie_ornek_etiket.yaml](data/gels/gelgenie_ornek_etiket.yaml).
+- bp değerleri boştur (merdiven ürünü veri setinde belirtilmemiş); bu görüntülerle kalibrasyon yapılmaz.
+
 ## Ekip
 
 - Kod: Melek

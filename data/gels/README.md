@@ -31,3 +31,16 @@ seritler:
 
 Modül 04'teki "Sentetik örnek üret" düğmesi bu biçimde otomatik etiket üretir (`etiketleyen: otomatik (synthetic.py)`,
 `uzman_kontrolu: hayır`).
+
+## GelGenie etiketleri (dış veri, CC BY 4.0)
+
+Kaynak: **Aquilina vd. (2025), GelGenie veri seti, Zenodo DOI 10.5281/zenodo.14641949, lisans CC BY 4.0.**
+Görüntüler ve elle çizilmiş bant maskeleri GelGenie ekibine aittir; `data/gels/gelgenie/` altında durur ve
+depoya eklenmez (`.gitignore`). `scripts/import_gelgenie.py` maskelerden bu biçimde etiket üretir:
+
+- `etiket: gerçek`, `kaynak: "GelGenie (Aquilina vd., 2025), CC BY 4.0, Zenodo DOI 10.5281/zenodo.14641949"`,
+  `etiketleyen: "GelGenie ekibi (elle segmentasyon)"`, `uzman_kontrolu: hayır`, `merdiven` boş, **`bp` boş**
+  (merdiven ürünü veri setinde belirtilmemiş).
+- Bant = maskedeki bağlı bileşen, `y` = bileşenin ağırlık merkezi. GelGenie'de şerit etiketi yoktur; şeritler
+  bantların x aralıklarından **otomatik türetilir** (her dosyanın `notlar` alanında yazılı).
+- Örnek: [gelgenie_ornek_etiket.yaml](gelgenie_ornek_etiket.yaml) (nathan_gels/test, UVP01949May172019).

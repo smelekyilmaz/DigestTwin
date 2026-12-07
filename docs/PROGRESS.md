@@ -233,3 +233,20 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
 - `docs/DEMO.md`: demo verisiyle 01→05 tıklama sırası (beklenen sayılar: parçalar 250/452/698/600; 05'te 4/4 eşleşme, puan 100; GA önerisi XbaI ile karşılaştırınca 2 eşleşen / 1 eksik / 2 fazla, puan 42,9). Akış `tests/test_demo.py::test_full_demo_flow_01_to_05` ile otomatik denenir.
 - Testler: 292 geçti, 1 atlandı (referans kesim değerleri TODO). `check_env`: TÜM KONTROLLER GEÇTİ.
 - Sergi öncesi Melek/Merve: sergi bilgisayarında README 5 adımını deneyin; gerçek veri (jel, merdiven, kurallar) gelirse demo akışı değişmez, ek seçenekler görünür.
+
+## Dış veri: GelGenie içe aktarma (2026-12-07)
+
+- Veri: GelGenie (Aquilina vd., 2025), Zenodo 10.5281/zenodo.14641949, CC BY 4.0; `quantitation_ladder_gels` (35) ve `nathan_gels` (37) `data/gels/gelgenie/` altında, depoya eklenmez (`.gitignore`).
+- `scripts/import_gelgenie.py`: görüntü–maske eşleştirme (aynı ad, uzantı farklı olabilir), maske → etiket YAML (bant = bağlı bileşen, y = ağırlık merkezi; şerit = x aralığı ≥ %50 örtüşen bantlar; bp boş). 72 etiket dosyası. `--evaluate N`: Modül 04 tespiti (merdivensiz) → `results/tmp/gelgenie/` (commit'lenmez).
+- Gerçek veri, merdivensiz tespit (test bölümü, 5 görüntü; sentetikten AYRI, tolerans 4 px):
+
+  | görüntü | şerit etiket/bulunan/eşlenen | TP | FP | FN | P | R | F1 |
+  |---|---|---|---|---|---|---|---|
+  | UVP01944May172019.jpg | 4 / 2 / 0 | 0 | 5 | 9 | 0,00 | 0,00 | 0,00 |
+  | 1_Thermo.tif | 12 / 5 / 5 | 90 | 0 | 126 | 1,00 | 0,42 | 0,59 |
+  | UVP01947May172019.jpg | 4 / 4 / 0 | 0 | 1 | 10 | 0,00 | 0,00 | 0,00 |
+  | 25_NEB.tif | 12 / 2 / 2 | 12 | 2 | 108 | 0,86 | 0,10 | 0,18 |
+  | UVP01949May172019.jpg | 3 / 2 / 1 | 5 | 4 | 5 | 0,56 | 0,50 | 0,53 |
+
+  Toplam: TP 107, FP 12, FN 258 → P 0,90, R 0,29, F1 0,44. Ana hata şerit tespitinde (bkz. öneriler, kod henüz değiştirilmedi).
+- Test: `tests/test_import_gelgenie.py` (elle yapılmış küçük maske; GelGenie dosyası gerekmez). Toplam 295 geçti, 1 atlandı.

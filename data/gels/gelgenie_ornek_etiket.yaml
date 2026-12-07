@@ -1,0 +1,50 @@
+goruntu: UVP01949May172019.jpg
+kaynak: GelGenie (Aquilina vd., 2025), CC BY 4.0, Zenodo DOI 10.5281/zenodo.14641949
+etiket: gerçek
+dna: ''
+enzimler: []
+merdiven: ''
+merdiven_seridi: ''
+etiketleyen: GelGenie ekibi (elle segmentasyon)
+uzman_kontrolu: hayır
+notlar:
+- GelGenie nathan_gels/test; görüntü nathan_gels/test_images/UVP01949May172019.jpg,
+  maske nathan_gels/test_masks/UVP01949May172019.tif.
+- 'Bant maskesi GelGenie ekibince elle çizildi; şeritler ve bant merkezleri maskeden
+  OTOMATİK çıkarıldı (scripts/import_gelgenie.py): bant = bağlı bileşen, merkez =
+  ağırlık merkezi, şerit = x aralığı en az %50 örtüşen bantlar.'
+- 10 px'ten küçük 0 bileşen atıldı.
+- 'bp boş: merdiven ürünü bilinmiyor.'
+seritler:
+- ad: Şerit 1
+  x_baslangic: 263.0
+  x_bitis: 331.0
+  bantlar:
+  - y: 367.28
+    bp: []
+  - y: 428.35
+    bp: []
+  - y: 486.26
+    bp: []
+  - y: 508.11
+    bp: []
+  - y: 535.58
+    bp: []
+  - y: 564.06
+    bp: []
+  - y: 596.46
+    bp: []
+  - y: 632.92
+    bp: []
+- ad: Şerit 2
+  x_baslangic: 423.0
+  x_bitis: 479.0
+  bantlar:
+  - y: 318.04
+    bp: []
+- ad: Şerit 3
+  x_baslangic: 588.0
+  x_bitis: 633.0
+  bantlar:
+  - y: 281.94
+    bp: []
