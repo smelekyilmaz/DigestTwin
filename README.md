@@ -118,6 +118,10 @@ veridir ve aynı atfı taşır (`kaynak` alanı).
   Modül 04 tespitini merdivensiz denemek: `... scripts\import_gelgenie.py --evaluate 5` → `results/tmp/gelgenie/`.
 - Depodaki tek örnek: [data/gels/gelgenie_ornek_etiket.yaml](data/gels/gelgenie_ornek_etiket.yaml).
 - bp değerleri boştur (merdiven ürünü veri setinde belirtilmemiş); bu görüntülerle kalibrasyon yapılmaz.
+- **Etiket notu:** Şerit etiketleri maskeden türetildi (yaklaşık); birbirine değen bantlar tek lekede birleşmiş olabilir.
+- Deney 2 (gerçek, merdivensiz): `python -m experiments.exp2_gelgenie --set dev|test --tag once|sonra`, tablo:
+  `--table` → `results/exp2_gelgenie/once_sonra.md`. Geliştirme (ayar) kümesi `nathan_gels`, test kümesi
+  `quantitation_ladder_gels` (ayar için kullanılmaz; her test koşusu `test_kumesi_kosulari.log`'a yazılır).
 
 ## Ekip
 

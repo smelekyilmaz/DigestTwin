@@ -28,13 +28,13 @@
   },
   "notlar": [
     "SENTETİK görüntüler (Aşama 3 modeli) ve TEST MERDİVENİ — gerçek değil: yazılım gürbüzlük testi, gerçek jel başarısı değil.",
-    "gerçek veri bekleniyor: data/gels/ içinde 'etiket: gerçek' olan görüntü + etiket dosyası yok."
+    "gerçek veri bekleniyor: data/gels/ içinde 'etiket: gerçek' olan, merdiveni bilinen görüntü + etiket dosyası yok (kalibrasyon için bp gerekir).\n\nMerdivensiz gerçek veri (yalnız şerit/bant tespiti): GelGenie sonuçları `results/exp2_gelgenie/` (python -m experiments.exp2_gelgenie). Etiket notu: Şerit etiketleri maskeden türetildi (yaklaşık); birbirine değen bantlar tek lekede birleşmiş olabilir."
   ],
   "ortam": {
-    "tarih": "2026-12-07T21:27:07",
+    "tarih": "2026-12-07T21:28:23",
     "python": "3.12.10",
     "platform": "Windows-11-10.0.26300-SP0",
-    "git_commit": "9223241",
+    "git_commit": "ec592f6",
     "paketler": {
       "biopython": "1.88",
       "deap": "1.4.4",

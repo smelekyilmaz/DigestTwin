@@ -44,3 +44,4 @@ depoya eklenmez (`.gitignore`). `scripts/import_gelgenie.py` maskelerden bu biç
 - Bant = maskedeki bağlı bileşen, `y` = bileşenin ağırlık merkezi. GelGenie'de şerit etiketi yoktur; şeritler
   bantların x aralıklarından **otomatik türetilir** (her dosyanın `notlar` alanında yazılı).
 - Örnek: [gelgenie_ornek_etiket.yaml](gelgenie_ornek_etiket.yaml) (nathan_gels/test, UVP01949May172019).
+- **Etiket notu:** Şerit etiketleri maskeden türetildi (yaklaşık); birbirine değen bantlar tek lekede birleşmiş olabilir. Bu yüzden iki ölçüt raporlanır: şerit tabanlı ve şeritten bağımsız bant ölçütü.

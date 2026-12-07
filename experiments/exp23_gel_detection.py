@@ -102,7 +102,10 @@ def real_images() -> list[tuple[Path, Path]]:
 def process_real(folder: Path, cfg) -> str:
     pairs = real_images()
     if not pairs:
-        msg = "gerçek veri bekleniyor: data/gels/ içinde 'etiket: gerçek' olan görüntü + etiket dosyası yok."
+        msg = ("gerçek veri bekleniyor: data/gels/ içinde 'etiket: gerçek' olan, merdiveni bilinen görüntü + etiket "
+               "dosyası yok (kalibrasyon için bp gerekir).\n\nMerdivensiz gerçek veri (yalnız şerit/bant tespiti): "
+               "GelGenie sonuçları `results/exp2_gelgenie/` (python -m experiments.exp2_gelgenie). Etiket notu: "
+               "Şerit etiketleri maskeden türetildi (yaklaşık); birbirine değen bantlar tek lekede birleşmiş olabilir.")
         (folder / "real_DURUM.md").write_text(f"# Deney 2/3 — gerçek veri\n\n**Durum: {WAITING}.**\n\n{msg}\n", encoding="utf-8")
         return msg
     ladders = load_ladders()

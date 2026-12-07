@@ -1,0 +1,2 @@
+﻿veri_etiketi,kume,veri_seti,etiket,kod,n_goruntu,hata_sayisi,serit_TP,serit_FP,serit_FN,serit_P,serit_R,serit_F1,bant_TP,bant_FP,bant_FN,bant_P,bant_R,bant_F1
+gerçek (GelGenie),test,quantitation_ladder_gels,sonra,ec592f6,35,0,3744,733,1677,0.8362742908197454,0.6906474820143885,0.756516467973328,3788,689,1633,0.8461023006477552,0.6987640656705405,0.7654071529601941

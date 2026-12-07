@@ -1,0 +1,42 @@
+{
+  "deney": "Deney 2 — GelGenie (dev: nathan_gels, sonra)",
+  "durum": "tamamlandı",
+  "veri_etiketi": "gerçek (GelGenie)",
+  "parametreler": {
+    "kume": "dev",
+    "veri_seti": "nathan_gels",
+    "etiket": "sonra",
+    "kod": "ec592f6",
+    "merdiven": "yok (bp boş)",
+    "tolerans_px": 4.0,
+    "goruntu_ayarlari": "config/image.yaml",
+    "kaynak": "GelGenie (Aquilina vd., 2025), CC BY 4.0, Zenodo DOI 10.5281/zenodo.14641949",
+    "olcutler": [
+      "şerit tabanlı (önce şerit eşleşmesi)",
+      "şeritten bağımsız bant ölçütü"
+    ]
+  },
+  "notlar": [
+    "Şerit etiketleri maskeden türetildi (yaklaşık); birbirine değen bantlar tek lekede birleşmiş olabilir.",
+    "Ayar yalnız geliştirme kümesinde (nathan_gels) yapılır; test kümesi (quantitation_ladder_gels) ayar için kullanılmaz.",
+    "Kaynak: GelGenie (Aquilina vd., 2025), CC BY 4.0, Zenodo DOI 10.5281/zenodo.14641949."
+  ],
+  "ortam": {
+    "tarih": "2026-12-07T21:27:37",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git_commit": "ec592f6",
+    "paketler": {
+      "biopython": "1.88",
+      "deap": "1.4.4",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "2.2.3",
+      "matplotlib": "3.11.2",
+      "opencv-python-headless": "5.1.0.95",
+      "scikit-image": "0.26.0",
+      "pyyaml": "6.0.4",
+      "streamlit": "1.68.0"
+    }
+  }
+}

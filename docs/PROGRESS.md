@@ -250,3 +250,13 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
 
   Toplam: TP 107, FP 12, FN 258 → P 0,90, R 0,29, F1 0,44. Ana hata şerit tespitinde (bkz. öneriler, kod henüz değiştirilmedi).
 - Test: `tests/test_import_gelgenie.py` (elle yapılmış küçük maske; GelGenie dosyası gerekmez). Toplam 295 geçti, 1 atlandı.
+
+## Modül 04 iyileştirmesi — GelGenie geliştirme/test protokolü (2026-12-07)
+
+- Ayrıntı ve önce/sonra tablosu: `docs/RUN_REPORT_2026-12-07c.md`, `results/exp2_gelgenie/once_sonra.md`.
+- Etiket notu: Şerit etiketleri maskeden türetildi (yaklaşık); birbirine değen bantlar tek lekede birleşmiş olabilir.
+- a) jel bölgesi, b) 97. yüzdelik şerit profili + vadi derinliğiyle bölme, c) bölge içinden zemin çıkarılmış ters çevirme kararı, d) doygun bant işareti/uyarısı. Ayar yalnız `nathan_gels`'te; `quantitation_ladder_gels` bir kez çalıştırıldı.
+- Şerit tabanlı ölçüt aynen kaldı; ek olarak şeritten bağımsız bant ölçütü (`evaluate.match_bands_free`), Modül 04 ekranında da.
+- F1 (şerit / bant): geliştirme 0,326 / 0,496 → 0,559 / 0,603; test 0,370 / 0,418 → 0,757 / 0,765. Sentetik Deney 2–3 ortalama F1 0,921 → 0,951 (deney ve ablasyon çıktıları yeniden üretildi).
+- Not: test kümesinden 2 görüntü protokolden önceki tanı adımında görüldü (raporda yazılı).
+- Testler: 303 geçti, 1 atlandı.
