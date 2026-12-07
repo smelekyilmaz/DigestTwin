@@ -111,6 +111,7 @@ def _downloads(result: GelResult, visual: GelVisual, png: bytes) -> None:
 
 def render() -> None:
     st.title("03 Sanal Jel")
+    st.markdown("**Bu modül ne yapar:** Kesim parçalarının agaroz jelde nerede görüneceğini d = a − b·log10(bp) göç modeliyle çizer; DNA merdiveniyle birlikte PNG ve CSV olarak indirilebilir.")
     st.warning(LIMITATION_NOTE)
 
     try:

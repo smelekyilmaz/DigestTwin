@@ -215,3 +215,13 @@ Gerçek jel fotoğrafı ve merdiven verisi henüz yok; modül **sentetik** gör�
 - Kayma bozulmasında tolerans dışına çıkan bant eksik + fazla sayıldığı için puan büyük kaymalarda tam monoton değildir (0,0 → 0,9).
 - Deney 4 sentetik rastgele DNA ve deney kataloglarıyla yapıldı; fitness ağırlıkları model tercihidir. 10/≤3 ölçeğinde tam arama ucuzdur; GA'nın üstünlüğü iddia edilmez.
 - Deney 1 ve 5 gerçek veri bekliyor.
+
+## Aşama 7: Arayüz cilası — kısaltılmış (tamamlandı, 2026-12-07)
+
+Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve Deneyler ekranları, halkasal plazmid haritası ve özel CSS **yapılmadı**.
+
+- Kenar çubuğu yalnızca 01–05 modüllerini gösterir; "yakında" yedeği ve `implemented` bayrağı kaldırıldı (`ui/sidebar.py`, `app.py`). 01'deki "Halkasal plazmid haritası: yakında" notu kaldırıldı (harita ekseni zaten "halkasal DNA doğrusal gösterildi" diyor).
+- Her modülün başında 1–2 cümlelik "Bu modül ne yapar" açıklaması (`ui/tab1.py`–`tab5.py`).
+- Demo verisi: `scripts/make_demo.py` (seed 0) → `data/demo/ornek_dna_2000bp.fasta` + `demo.yaml` (etiket "sentetik"). Rastgele ACGT; kazara XbaI/SmaI siteleri giderilir; XbaI (TCTAGA) 250 ve 1400'de, SmaI (CCCGGG) 700'de başlar. Elle hesaplanan parçalar (doğrusal): XbaI 250/1150/600, SmaI 702/1298, XbaI+SmaI 250/452/698/600.
+- `digesttwin/demo.py` (Streamlit'siz yükleyici); Modül 01 "Demo verisini yükle" düğmesi: girdi yöntemini "Demo verisi (sentetik)" yapar, XbaI + SmaI ve doğrusal topolojiyi seçer.
+- Testler (`tests/test_demo.py`): dosya = seed'li üretici, siteler bilinen konumlarda, parçalar elle hesapla aynı, kenar çubuğunda tam 5 modül, her modülde açıklama, düğme 01'i doldurur ve kesim 250/452/698/600 verir. Toplam: 291 geçti, 1 atlandı.

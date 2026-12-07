@@ -183,6 +183,7 @@ def _show_result(res: ComparisonResult, cfg: FitnessConfig) -> None:
 
 def render() -> None:
     st.title("02 AI Enzim Optimizasyonu")
+    st.markdown("**Bu modül ne yapar:** Seçilen katalogdaki enzim kombinasyonlarını bir uygunluk (fitness) fonksiyonuyla puanlar; genetik algoritmayı tam arama ve aynı bütçeli rastgele aramayla karşılaştırarak jelde iyi ayrılan parçalar veren kombinasyonu önerir.")
     with st.expander("Fitness formülü ve yöntem notu"):
         st.markdown(FORMULA_NOTE)
 

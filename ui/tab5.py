@@ -223,6 +223,7 @@ def _expert_section(outcome: Outcome) -> None:
 
 def render() -> None:
     st.title("05 Karşılaştırma ve Uzman Sistem")
+    st.markdown("**Bu modül ne yapar:** Beklenen (hesaplanan) bantları gözlenen (gerçek jel) bantlarla Macar algoritmasıyla eşleştirir, bulanık mantıkla 0–100 uyum puanı verir ve kural tabanından olası açıklamaları gösterir.")
     st.warning(SCORE_NOTE)
     try:
         fuzzy_cfg = load_fuzzy_config()

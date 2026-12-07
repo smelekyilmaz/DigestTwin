@@ -60,7 +60,12 @@ Modüller arası paylaşılan girdiler bileşen anahtarı değil, kalıcı anaht
 
 ## Destekleyici ekranlar
 
-Genel Bakış, Deneyler ve Bilimsel Yöntemler ekranları yalnızca mevcut sonuçları okur, kendileri hesap yapmaz (Aşama 7).
+Aşama 7 kısaltıldı (Melek'in kararı, 2026-12-07): Genel Bakış, Deneyler ve Bilimsel Yöntemler ekranları ile halkasal
+plazmid haritası **yapılmadı**; kenar çubuğunda yalnızca 01–05 modülleri var. Yöntem notları her modülün
+"Yöntem notu" bölümünde, deney sonuçları `results/` altında.
+
+Sergi demosu: `data/demo/` (sentetik 2 000 bp dizi, `scripts/make_demo.py`, seed 0) → `digesttwin/demo.py` →
+Modül 01 "Demo verisini yükle" (girdi yöntemi "Demo verisi (sentetik)"; kaynak etiketi `sentetik`).
 
 ## Deney katmanı (experiments/, Aşama 6)
 

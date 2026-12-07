@@ -11,25 +11,17 @@ MODULE_GA = "02 AI Enzim Optimizasyonu"
 MODULE_GEL = "03 Sanal Jel"
 MODULE_REALGEL = "04 Gerçek Jel Analizi"
 MODULE_COMPARE = "05 Karşılaştırma ve Uzman Sistem"
-MODULES: list[tuple[str, bool]] = [  # (label, implemented)
-    (MODULE_DNA, True),
-    (MODULE_GA, True),
-    (MODULE_GEL, True),
-    (MODULE_REALGEL, True),
-    (MODULE_COMPARE, True),
-]
-SOON = " (yakında)"
+# Only the five scientific modules; no other pages (overview/methods/experiments screens are not built).
+MODULES: list[str] = [MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_REALGEL, MODULE_COMPARE]
 
 
-def render_sidebar() -> tuple[str, bool]:
-    """Draw the sidebar; return (selected module label, implemented)."""
+def render_sidebar() -> str:
+    """Draw the sidebar; return the selected module label."""
     st.sidebar.title("DigestTwin")
-    labels = [label + ("" if done else SOON) for label, done in MODULES]
-    choice = st.sidebar.radio("Modüller", labels, key="nav_module")
-    index = labels.index(choice)
+    choice = st.sidebar.radio("Modüller", MODULES, key="nav_module")
     st.sidebar.divider()
     if st.sidebar.button("Oturumu sıfırla", key="reset_session", help="Girdileri ve bütün sonuçları siler."):
         reset_session(st.session_state)
         st.rerun()
     st.sidebar.caption("Çevrimdışı çalışır. Sonuçlar yalnızca bu oturumda tutulur.")
-    return MODULES[index][0], MODULES[index][1]
+    return choice

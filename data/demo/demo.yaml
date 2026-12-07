@@ -1,0 +1,34 @@
+etiket: sentetik
+not: Sergi demosu için üretilmiş SENTETİK dizi; gerçek bir organizma veya plazmid
+  değildir.
+dosya: ornek_dna_2000bp.fasta
+uretici: scripts/make_demo.py
+seed: 0
+uzunluk: 2000
+topoloji: dogrusal
+enzimler:
+- XbaI
+- SmaI
+siteler:
+  XbaI:
+    tanima: TCTAGA
+    baslangic_1_tabanli:
+    - 250
+    - 1400
+  SmaI:
+    tanima: CCCGGG
+    baslangic_1_tabanli:
+    - 700
+beklenen_parcalar_dogrusal:
+  XbaI:
+  - 250
+  - 1150
+  - 600
+  SmaI:
+  - 702
+  - 1298
+  XbaI+SmaI:
+  - 250
+  - 452
+  - 698
+  - 600

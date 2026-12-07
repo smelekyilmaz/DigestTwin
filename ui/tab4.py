@@ -377,6 +377,7 @@ def _downloads(analysis: RealGelAnalysis, rgb: np.ndarray, settings_payload: dic
 
 def render() -> None:
     st.title("04 Gerçek Jel Analizi")
+    st.markdown("**Bu modül ne yapar:** Jel fotoğrafında şeritleri ve bantları bulur, merdiven şeridiyle kalibrasyon yaparak bantların bp boyunu tahmin eder; tespitler elle düzeltilebilir.")
     st.info(MODULE_NOTE)
     try:
         cfg = load_image_config()

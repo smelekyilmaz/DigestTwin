@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
+from digesttwin.demo import load_demo
 from digesttwin.digest import digest
 from digesttwin.enzymes import load_catalog
 from digesttwin.exceptions import DigestTwinError
@@ -35,6 +36,9 @@ PREVIEW_BASES = 30
 INPUT_TEXT = "Metin yapıştır"
 INPUT_FILE = "FASTA dosyası yükle"
 INPUT_REFERENCE = "Kayıtlı referans dizi"
+INPUT_DEMO = "Demo verisi (sentetik)"
+ABOUT = ("**Bu modül ne yapar:** DNA dizisini doğrular, seçilen restriksiyon enzimlerinin kesim noktalarını bulur, "
+         "parça uzunluklarını hesaplar ve restriksiyon haritasını çizer.")
 TOPOLOGIES = ["Doğrusal", "Halkasal"]
 
 # Persistent (non-widget) copies of Module 01 inputs; see _restore().
@@ -98,7 +102,7 @@ def _on_upload_change() -> None:
 def _read_input() -> SequenceRecord | None:
     """Draw the input widgets and return a validated record (or None)."""
     registry = load_sequence_registry(REGISTRY)
-    options = [INPUT_TEXT, INPUT_FILE] + ([INPUT_REFERENCE] if registry else [])
+    options = [INPUT_TEXT, INPUT_FILE] + ([INPUT_REFERENCE] if registry else []) + [INPUT_DEMO]
     _restore("input_mode", options)
     mode = st.radio("Girdi yöntemi", options, horizontal=True, key="input_mode")
     _remember("input_mode", mode)
@@ -127,6 +131,11 @@ def _read_input() -> SequenceRecord | None:
             record = parse_input(text, name=Path(upload.name).stem)
             st.session_state[UPLOAD_RECORD] = record
             return record
+        if mode == INPUT_DEMO:
+            demo = load_demo()
+            st.caption(f"{demo.note} Önerilen enzimler: {', '.join(demo.enzymes)}; topoloji: "
+                       f"{'halkasal' if demo.circular else 'doğrusal'}.")
+            return demo.record
         names = [f"{e.name} ({e.accession})" for e in registry]
         _restore("dna_reference", names)
         chosen = st.selectbox("Referans dizi", names, key="dna_reference")
@@ -135,6 +144,19 @@ def _read_input() -> SequenceRecord | None:
     except DigestTwinError as exc:
         st.error(str(exc))
         return None
+
+
+def _load_demo() -> None:
+    """Button callback (runs before the widgets are drawn): switch Module 01 to the synthetic demo."""
+    try:
+        demo = load_demo()
+    except DigestTwinError as exc:
+        st.session_state["demo_error"] = str(exc)
+        return
+    values = {"input_mode": INPUT_DEMO, "enzymes": demo.enzymes, "topology": TOPOLOGIES[1] if demo.circular else TOPOLOGIES[0]}
+    for key, value in values.items():
+        st.session_state[key] = value
+        _remember(key, value)
 
 
 def _show_dna(record: SequenceRecord) -> None:
@@ -206,12 +228,15 @@ def _show_result(result: DigestResult) -> None:
     fig = draw_linear_map(result.sequence_length, result.cut_sites, circular=result.circular)
     st.pyplot(fig)
     plt.close(fig)
-    if result.circular:
-        st.caption("Halkasal plazmid haritası: yakında.")
 
 
 def render() -> None:
     st.title("01 DNA ve Enzim Analizi")
+    st.markdown(ABOUT)
+    st.button("Demo verisini yükle", key="load_demo", on_click=_load_demo,
+              help="Sentetik 2 000 bp demo dizisini (XbaI ve SmaI siteleri bilinen konumlarda) ve enzimleri yükler.")
+    if "demo_error" in st.session_state:
+        st.error(st.session_state.pop("demo_error"))
     with st.expander("Yöntem notu ve sınırlılıklar"):
         st.markdown(METHOD_NOTE)
 
