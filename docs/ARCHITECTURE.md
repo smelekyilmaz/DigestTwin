@@ -48,6 +48,11 @@ Her sonuç, kendisini üreten girdilere (DNA, topoloji, enzim seçimi, görünt�
 |---|---|
 | `digest_result` (01) | DNA, topoloji, enzim seçimi |
 | `ga_result` (02) | DNA, topoloji, katalog, fitness ayarları (k dahil), seed, deney modu |
+| `gel_result` (03) | sıralı şerit içerikleri (ad, parçalar, not), merdiven, jel model ayarları ve ölçek aralığı; görünüm ayarları (parlaklık, kontrast, etiket) **hariç** |
+
+`ga_result`, hesaplandığı DNA'nın parmak izini de saklar (`ga_dna_fp`). `invalidate_dna_dependents()` her çalıştırmada (app.py ve 01 ekranı) bu izi 01'deki güncel DNA/topoloji ile karşılaştırır; farklıysa GA sonucu, 02 açılmadan da silinir.
+
+Jel şeritlerinin kimliği kaynak sonucun parmak izini taşır (`digest:<iz>`, `ga:<iz>:best`, `ga:<iz>:alt<i>`, `ui/gel_lanes.py`). Kaynak sonuç değişir veya silinirse şerit adaylardan düşer ve jelden kaldırılır; jel yeniden hesaplanır.
 
 Modüller arası paylaşılan girdiler bileşen anahtarı değil, kalıcı anahtarlardır (`dna_record`, `dna_circular`, `tab1_enzymes`): Streamlit çizilmeyen bileşenlerin durumunu sildiği için bileşen değerleri `restore_widget` / `remember_widget` ile kalıcı kopyadan geri yüklenir.
 

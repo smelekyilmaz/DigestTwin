@@ -2,14 +2,16 @@
 
 import streamlit as st
 
-from ui import tab1, tab2
-from ui.sidebar import MODULE_DNA, MODULE_GA, render_sidebar
+from ui import tab1, tab2, tab3
+from ui.session import invalidate_dna_dependents
+from ui.sidebar import MODULE_DNA, MODULE_GA, MODULE_GEL, render_sidebar
 
 st.set_page_config(page_title="DigestTwin", layout="wide")
 
-PAGES = {MODULE_DNA: tab1.render, MODULE_GA: tab2.render}
+PAGES = {MODULE_DNA: tab1.render, MODULE_GA: tab2.render, MODULE_GEL: tab3.render}
 
 module, implemented = render_sidebar()
+invalidate_dna_dependents(st.session_state)  # GA result must match the current Module 01 DNA
 if implemented:
     PAGES[module]()
 else:

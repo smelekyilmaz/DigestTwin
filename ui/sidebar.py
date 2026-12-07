@@ -8,10 +8,11 @@ from ui.session import reset_session
 
 MODULE_DNA = "01 DNA ve Enzim Analizi"
 MODULE_GA = "02 AI Enzim Optimizasyonu"
+MODULE_GEL = "03 Sanal Jel"
 MODULES: list[tuple[str, bool]] = [  # (label, implemented)
     (MODULE_DNA, True),
     (MODULE_GA, True),
-    ("03 Sanal Jel", False),
+    (MODULE_GEL, True),
     ("04 Gerçek Jel Analizi", False),
     ("05 Karşılaştırma ve Uzman Sistem", False),
 ]

@@ -8,6 +8,11 @@ shown as if it were valid.
 Results and their inputs:
 * digest (Module 01): DNA, topology, enzyme selection
 * ga     (Module 02): DNA, topology, catalogue, fitness settings (incl. k), seed, experiment mode
+* gel    (Module 03): ordered lane contents, ladder, gel model settings (not visual settings)
+
+The GA result also stores the DNA fingerprint it was computed on
+(ga_dna_fp); invalidate_dna_dependents() removes it as soon as the Module 01
+DNA or topology changes, even if Module 02 is not opened in between.
 
 Functions take any MutableMapping (st.session_state in the app, a dict in
 tests), so this module does not need Streamlit to be tested.
@@ -34,12 +39,17 @@ DIGEST_RESULT = "digest_result"
 DIGEST_FINGERPRINT = "digest_fingerprint"
 GA_RESULT = "ga_result"
 GA_FINGERPRINT = "ga_fingerprint"
+GA_DNA_FP = "ga_dna_fp"
+GEL = "gel"
+GEL_RESULT = "gel_result"
+GEL_FINGERPRINT = "gel_fingerprint"
 
 # Keys deleted together when a result's inputs change. Later stages (virtual
 # gel, comparison) add their dependent result keys here.
 DEPENDENT_KEYS: dict[str, tuple[str, ...]] = {
     DIGEST: (DIGEST_RESULT, DIGEST_FINGERPRINT),
-    GA: (GA_RESULT, GA_FINGERPRINT),
+    GA: (GA_RESULT, GA_FINGERPRINT, GA_DNA_FP),
+    GEL: (GEL_RESULT, GEL_FINGERPRINT),
 }
 DIGEST_DEPENDENT_KEYS = DEPENDENT_KEYS[DIGEST]
 
@@ -118,6 +128,33 @@ def ga_fingerprint(
         "seed": seed,
         "n_seeds": n_seeds,
     })
+
+
+def dna_fingerprint(sequence: str | None, circular: bool) -> str | None:
+    if not sequence:
+        return None
+    return hashlib.sha256(f"{sequence}|{'circular' if circular else 'linear'}".encode()).hexdigest()
+
+
+def invalidate_dna_dependents(state: MutableMapping[str, Any]) -> bool:
+    """Remove the GA result if the current Module 01 DNA/topology differs from the one it used."""
+    if GA_RESULT not in state:
+        return False
+    record = state.get(DNA_RECORD)
+    current = dna_fingerprint(record.sequence if record is not None else None, bool(state.get(DNA_CIRCULAR, False)))
+    if current is None or state.get(GA_DNA_FP) != current:
+        return invalidate_result(state, GA, None)
+    return False
+
+
+# --- Module 03: virtual gel --------------------------------------------------
+
+def gel_fingerprint(lanes: Sequence[Mapping[str, Any]], ladder: Mapping[str, Any] | None,
+                    model: Mapping[str, Any]) -> str | None:
+    """Fingerprint of ordered lane contents, ladder and model settings (visual settings excluded)."""
+    if not lanes and ladder is None:
+        return None
+    return _hash({"lanes": list(lanes), "ladder": ladder, "model": dict(model)})
 
 
 # --- widget persistence ------------------------------------------------------

@@ -5,7 +5,7 @@ from __future__ import annotations
 import statistics
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pandas as pd
 
@@ -27,6 +27,7 @@ class ComparisonResult:
     exhaustive_note: str
     space: int
     runs: pd.DataFrame  # one row per method and seed (experiment mode) or per method
+    alternative_results: list[FitnessResult] = field(default_factory=list)  # full results behind `alternatives`
 
 
 def _combo_text(result: FitnessResult) -> str:
@@ -110,14 +111,16 @@ def compare_methods(
         table = _experiment_table(runs, optimum is not None)
 
     if optimum_run:
-        alternatives, source = _alternatives(optimum_run.top), "tam arama (gerçek ilk 5)"
+        alt_results, source = sorted(optimum_run.top, key=sort_key)[:5], "tam arama (gerçek ilk 5)"
     else:
         pool = {r.combo: r for run in (*ga_runs, *rnd_runs) for r in run.top}
-        alternatives, source = _alternatives(list(pool.values())), "GA ve rastgele aramada değerlendirilenler (tam arama yok)"
+        alt_results = sorted(pool.values(), key=sort_key)[:5]
+        source = "GA ve rastgele aramada değerlendirilenler (tam arama yok)"
+    alternatives = _alternatives(alt_results)
 
     if not note and optimum_run is None:
         note = "Tam arama uygulanmadı."
-    return ComparisonResult(table, ga_runs[0], alternatives, source, optimum, note, space, runs)
+    return ComparisonResult(table, ga_runs[0], alternatives, source, optimum, note, space, runs, alt_results)
 
 
 def _mean_sd(values: Sequence[float], digits: int = 4) -> str:

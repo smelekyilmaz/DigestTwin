@@ -75,7 +75,7 @@ def test_apply_updates_module_01_selection_and_invalidates_its_result() -> None:
     best = at.metric[0].value
     at.button(key="apply_ga").click().run(timeout=60)
     assert "güncellendi" in _text(at)
-    assert at.button(key="send_gel").disabled  # Stage 3: "yakında"
+    assert not at.button(key="send_gel").disabled  # Stage 3: lane can be sent to the gel
 
     at = _goto(at, 0)
     assert not at.exception

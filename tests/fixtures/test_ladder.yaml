@@ -1,0 +1,21 @@
+# SADECE TEST İÇİN. Gerçek bir DNA merdiveni DEĞİLDİR; değerler bilerek yuvarlak ve yapay seçildi.
+source: "sadece test, gerçek merdiven değil"
+ladders:
+  - name: "Test merdiveni (gerçek değil)"
+    source: "sadece test, gerçek merdiven değil"
+    bands_bp: [100, 1000, 10000]
+  - name: "Kaynağı TODO merdiven"
+    source: "TODO: Merve kaynaktan dolduracak"
+    bands_bp: [100, 1000]
+  - name: "Bantsız merdiven"
+    source: "sadece test, gerçek merdiven değil"
+    bands_bp: []
+  - name: "Bantları TODO merdiven"
+    source: "sadece test, gerçek merdiven değil"
+    bands_bp: ["TODO", 1000]
+  - name: "Tek bantlı merdiven"
+    source: "sadece test, gerçek merdiven değil"
+    bands_bp: [1000, 1000]
+  - name: "TODO"
+    source: "sadece test, gerçek merdiven değil"
+    bands_bp: [100, 1000]

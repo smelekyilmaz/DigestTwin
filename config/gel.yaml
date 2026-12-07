@@ -1,0 +1,28 @@
+# Sanal jel (Modül 03) ayarları.
+source: "Görselleştirme modeli — fiziksel jel parametresi değil"
+
+model:
+  # Göreli göç mesafesi d: 0 = kuyucuk, 1 = jelin sonu (mm değil).
+  # Ölçeğin en büyük bp'si d_top'a, en küçük bp'si d_bottom'a oturur.
+  d_top: 0.08
+  d_bottom: 0.92
+  # Aynı şeritte komşu parçaların |log10(bp)| farkı bu değerin altındaysa tek bant çizilir.
+  comigration_log10_threshold: 0.02
+  comigration_note: "Görselleştirme varsayımı (yaklaşık %4,7 boy farkı); doğrulanmış çözünürlük değil, ayarlanabilir."
+  # Merdiven seçilmemişse ölçek: config/fitness.yaml -> visible_range (temel değer).
+  # Modül 02'deki geçici "Gelişmiş" ayarları jel ölçeğini değiştirmez.
+
+visual:
+  # Yalnızca görüntüyü etkiler; hesaplanan konumları değiştirmez.
+  dpi: 300
+  height_in: 6.0
+  lane_width_in: 0.9
+  min_width_in: 4.0
+  background: "#0d1117"
+  well_color: "#3a4048"
+  band_color: "#e9f6ff"
+  text_color: "#c9d1d9"
+  marker_color: "#ffb454"
+  band_thickness: 0.012
+  brightness: 1.0
+  contrast: 1.0

@@ -13,6 +13,7 @@ from digesttwin.enzymes import load_catalog
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.models import DigestResult, EnzymeInfo, SequenceRecord
 from digesttwin.sequence_io import load_registered, load_sequence_registry, parse_input, sequence_stats
+from ui.gel_lanes import digest_lane_id, send_to_gel
 from ui.restriction_map import draw_linear_map
 from ui.session import (
     DNA_CIRCULAR,
@@ -20,6 +21,7 @@ from ui.session import (
     TAB1_ENZYMES,
     current_digest,
     digest_fingerprint,
+    invalidate_dna_dependents,
     invalidate_if_changed,
     remember_widget,
     restore_widget,
@@ -222,6 +224,7 @@ def render() -> None:
     # Published for other modules (02 reads DNA and topology from here).
     st.session_state[DNA_RECORD] = record
     st.session_state[DNA_CIRCULAR] = circular
+    invalidate_dna_dependents(st.session_state)  # a GA result for another DNA is no longer valid
     if record is not None:
         _show_dna(record)
 
@@ -259,3 +262,6 @@ def render() -> None:
         st.markdown("_Henüz hesaplanmadı._")
     else:
         _show_result(result)
+        st.button("Sanal jel oluştur", key="send_gel_tab1", on_click=send_to_gel,
+                  args=(st.session_state, digest_lane_id(st.session_state)),
+                  help="Bu kesim sonucunu Modül 03'te şerit olarak ekler ve sanal jele geçer.")

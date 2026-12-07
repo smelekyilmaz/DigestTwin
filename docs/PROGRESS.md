@@ -70,7 +70,7 @@
 - `digesttwin/optimize/baselines.py`: tam arama (sınır parametre; `limit=None` ile sınırsız), bütçeli rastgele arama (kendi `random.Random(seed)`).
 - `digesttwin/optimize/compare.py`: yöntem tablosu, optimuma fark, deney modu (n seed, ortalama ± SS, optimumu bulma oranı), alternatif en iyi 5.
 - `config/fitness.yaml`: ağırlıklar, aralık (varsayım), hedef, ref log farkı, GA parametreleri, arayüz tam arama sınırı 200 000.
-- `ui/tab2.py`: 01'deki DNA/topoloji; k, seed, gelişmiş ayarlar; uzay büyüklüğü ve "tam arama ucuzdur" notu; sonuç, bileşenler, nesil grafiği, karşılaştırma, alternatifler, CSV; "uygula" 01'in enzim seçimini günceller ve 01 sonucunu geçersiz kılar; "Sanal jele gönder" yakında.
+- `ui/tab2.py`: 01'deki DNA/topoloji; k, seed, gelişmiş ayarlar; uzay büyüklüğü ve "tam arama ucuzdur" notu; sonuç, bileşenler, nesil grafiği, karşılaştırma, alternatifler, CSV; "uygula" 01'in enzim seçimini günceller ve 01 sonucunu geçersiz kılar; "Sanal jele gönder" Aşama 3'te etkinleşti.
 - `ui/session.py`: genel sonuç saklama/geçersiz kılma; `ga_result` DNA, topoloji, katalog, fitness ayarları (k dahil), seed ve deney moduna bağlı.
 - `tests/fixtures/test_catalog.yaml`: sadece test amaçlı 10 enzimlik katalog (10/≤3 = 175).
 - `scripts/estimate_exhaustive_time.py`: 40/≤5 = 760 098 tam arama süresi: tahmin 11.0 s, gerçek çalıştırma 10.4–11.0 s (10 kb sentetik DNA, bu makine).
@@ -92,4 +92,28 @@
 - Modül 02, seçilen DNA'yı hiç kesmeyen katalog enzimlerini "Bu DNA'yı kesmiyor" diye listeler.
 - Testler: 166 geçti, 1 atlandı.
 
-## Aşama 3: Sanal jel (başlamadı, Melek'in onayı bekleniyor)
+## Aşama 3: Sanal Jel (tamamlandı, 2026-12-07)
+
+- `config/gel.yaml` (kaynak: "Görselleştirme modeli — fiziksel jel parametresi değil"): d_top 0.08, d_bottom 0.92, birlikte göç eşiği |Δlog10| < 0.02 ("görselleştirme varsayımı", ayarlanabilir), görünüm ayarları (300 dpi).
+- `digesttwin/gel/virtual_gel.py`: d = a − b·log10(bp); ölçeğin en büyük bp'si d_top'a, en küçüğü d_bottom'a oturur. Ölçek kaynağı: seçilen merdivenin uçları, merdiven yoksa `fitness.yaml` visible_range **temel değeri** (02'deki geçici "Gelişmiş" ayarları jel ölçeğini değiştirmez). Ölçek kaynağı ekranda, tabloda ve JSON'da görünür.
+- Ölçek dışı parçalar tabloda "aralık dışı" diye işaretlenir, göç mesafesi verilmez; çizimde kenarda ▲/▼ ve sayı.
+- Birlikte göç: aynı şeritte komşu parçalar (zincir kuralı) tek bant; konum üyelerin ortalaması; tabloda "birlikte göç edebilir" notu. Bant yoğunluğu modellenmez.
+- Kesilmemiş halkasal DNA: bant yok, yalnızca "kesilmemiş halkasal DNA — süper sarmal göç modellenmiyor" notu.
+- `digesttwin/gel/ladders.py`: merdivenler yalnızca `config/ladders.yaml`'dan; adı, kaynağı (TODO olmayan) ve en az iki pozitif tam sayı bandı olan kayıt seçilebilir, diğerleri gerekçesiyle listelenir. Proje dosyası boş → arayüzde "Merdiven verisi bekleniyor (Merve)" ve jel merdivensiz çizilir.
+- `tests/fixtures/test_ladder.yaml`: "sadece test, gerçek merdiven değil" (100 / 1 000 / 10 000 bp, bilerek yapay) + geçersiz kayıt örnekleri.
+- `ui/tab3.py`: sürekli görünen sınırlılık notu, merdiven seçimi, şerit seçimi (01 sonucu, GA önerisi, alternatifler; en fazla 10 şerit, merdiven dahil), "Sıra" ve "Şerit adı" düzenleme tablosu (sürükle-bırak yok), otomatik yeniden hesap, görünüm ayarları (yalnızca çizim), PNG (300 dpi) / CSV / JSON indirme, şerit özeti ve göç tablosu.
+- `ui/gel_lanes.py`: şerit adayları yalnızca geçerli sonuçlardan; "Sanal jel oluştur" (01) ve "Sanal jele gönder" (02) şeridi ekler ve 03'e geçer.
+- `ui/session.py`: `gel_result` bağımlılıkları; `ga_dna_fp` + `invalidate_dna_dependents` (01'de DNA/topoloji değişince GA sonucu 02 açılmadan da silinir — bu aşamada bulunan açık).
+- `digesttwin/optimize/compare.py`: `alternative_results` (alternatif şeritler için parçalar).
+- Testler: 197 geçti, 1 atlandı (referans kesim: değerler TODO). `check_env`: TÜM KONTROLLER GEÇTİ. Headless sağlık kontrolü (port 8599): `ok`.
+
+### Sınırlılıklar (Aşama 3)
+
+- Sanal jel bir görselleştirme modelidir: agaroz %, voltaj, süre, DNA miktarı, süper sarmal form ve bant yoğunluğu modellenmez (arayüzde hep görünür).
+- d göreli bir mesafedir (mm değil). Log-doğrusal model, gerçek jelde aralığın uçlarında sapar; bu yüzden ölçek dışı parçalara konum verilmez.
+- Birlikte göç eşiği (0.02) ve d_top/d_bottom görselleştirme varsayımıdır; doğrulanmış çözünürlük değildir.
+- Merdivensiz ölçek `fitness.yaml` visible_range varsayımına (100–10 000 bp, kaynak bekliyor) dayanır.
+- Sanal jelde merdiven de aynı modelle çizilir: boy referansıdır, ölçüm değildir (kalibrasyon Modül 04'te).
+- Gerçek merdiven verisi yok (Merve); merdivenli akış yalnızca test merdiveniyle birim testte denendi.
+
+## Aşama 4: Gerçek jel analizi (başlamadı, Melek'in onayı bekleniyor)

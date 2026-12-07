@@ -1,0 +1,184 @@
+"""Module 03: virtual gel electrophoresis screen."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+
+import matplotlib.pyplot as plt
+import pandas as pd
+import streamlit as st
+
+from digesttwin.exceptions import DigestTwinError
+from digesttwin.gel.ladders import load_ladders
+from digesttwin.gel.virtual_gel import (
+    LIMITATION_NOTE,
+    GelResult,
+    GelVisual,
+    Lane,
+    compute_gel,
+    draw_gel,
+    load_gel_settings,
+    png_bytes,
+)
+from digesttwin.optimize.fitness import load_fitness_config
+from ui.gel_lanes import GEL_LANES_PERSIST, GEL_LANES_WIDGET, MAX_LANES, LaneCandidate, build_candidates
+from ui.session import GEL, current_result, gel_fingerprint, invalidate_result, remember_widget, restore_widget, store_result
+
+NO_LADDER = "Merdiven yok"
+META_KEY = "p_gel_meta"  # {lane id: {"Sıra": int, "Şerit adı": str}}
+RANGE_SOURCE = "config/fitness.yaml visible_range, temel değer; varsayım, kaynak bekliyor"
+
+
+def order_lanes(ids: list[str], meta: dict[str, dict]) -> list[str]:
+    """Sort lane ids by the user's 'Sıra' value; ties keep the selection order."""
+    return [i for _, _, i in sorted((int(meta.get(i, {}).get("Sıra", pos + 1)), pos, i) for pos, i in enumerate(ids))]
+
+
+def _select_lanes(candidates: dict[str, LaneCandidate], limit: int) -> list[str]:
+    persisted = st.session_state.get(GEL_LANES_PERSIST)
+    if persisted is None:  # first visit: Module 01 result and GA recommendation
+        persisted = [c.id for c in candidates.values() if c.primary]
+    dropped = [i for i in persisted if i not in candidates]
+    if dropped:
+        st.info(f"Kaynak sonuç değiştiği veya geçersiz sayıldığı için {len(dropped)} şerit kaldırıldı.")
+    valid = [i for i in persisted if i in candidates][:limit]
+    st.session_state[GEL_LANES_PERSIST] = valid
+    if GEL_LANES_WIDGET not in st.session_state:
+        st.session_state[GEL_LANES_WIDGET] = valid
+    else:  # widget already exists: drop ids that are no longer candidates
+        st.session_state[GEL_LANES_WIDGET] = [i for i in st.session_state[GEL_LANES_WIDGET] if i in candidates][:limit]
+    chosen = st.multiselect(
+        f"Şeritler (en fazla {limit})", list(candidates), key=GEL_LANES_WIDGET, max_selections=limit,
+        format_func=lambda i: f"{candidates[i].lane.name} — {candidates[i].lane.source}",
+    )
+    st.session_state[GEL_LANES_PERSIST] = chosen
+    return chosen
+
+
+def _order_editor(ids: list[str], candidates: dict[str, LaneCandidate]) -> list[tuple[str, str]]:
+    """Editable order/name table; returns [(id, display name)] in gel order."""
+    meta: dict[str, dict] = dict(st.session_state.get(META_KEY) or {})
+    ordered = order_lanes(ids, meta)
+    df = pd.DataFrame([
+        {"id": i, "Sıra": pos, "Şerit adı": meta.get(i, {}).get("Şerit adı", candidates[i].lane.name),
+         "Kaynak": candidates[i].lane.source, "Enzimler": ", ".join(candidates[i].lane.enzymes),
+         "Parça sayısı": len(candidates[i].lane.fragments)}
+        for pos, i in enumerate(ordered, start=1)
+    ])
+    edited = st.data_editor(
+        df, key="gel_editor_" + hashlib.sha1("|".join(ordered).encode()).hexdigest()[:10], hide_index=True, width="stretch",
+        column_config={"id": None, "Sıra": st.column_config.NumberColumn("Sıra", min_value=1, step=1)},
+        disabled=["Kaynak", "Enzimler", "Parça sayısı"],
+    )
+    for _, row in edited.iterrows():
+        name = str(row["Şerit adı"]).strip() or candidates[row["id"]].lane.name
+        meta[row["id"]] = {"Sıra": int(row["Sıra"]) if pd.notna(row["Sıra"]) else 1, "Şerit adı": name}
+    st.session_state[META_KEY] = meta
+    return [(i, meta[i]["Şerit adı"]) for i in order_lanes(ids, meta)]
+
+
+def _visual_settings(base: GelVisual) -> GelVisual:
+    with st.expander("Görünüm (yalnızca görüntü; hesaplanan konumları değiştirmez)"):
+        c1, c2, c3 = st.columns(3)
+        values = {}
+        for col, key, label, default, lo, hi in ((c1, "gel_brightness", "Parlaklık", base.brightness, 0.2, 2.0),
+                                                  (c2, "gel_contrast", "Kontrast", base.contrast, 0.2, 3.0)):
+            restore_widget(st.session_state, key)
+            if key not in st.session_state:
+                st.session_state[key] = float(default)
+            values[key] = col.slider(label, lo, hi, key=key, step=0.05)
+            remember_widget(st.session_state, key, values[key])
+        restore_widget(st.session_state, "gel_labels")
+        labels = c3.checkbox("Bant etiketleri", key="gel_labels")
+        remember_widget(st.session_state, "gel_labels", labels)
+    return GelVisual(**{**base.__dict__, "brightness": values["gel_brightness"], "contrast": values["gel_contrast"],
+                        "show_band_labels": labels})
+
+
+def _downloads(result: GelResult, visual: GelVisual, png: bytes) -> None:
+    table = result.table()
+    params = {**result.params, "visual_only (hesabı etkilemez)": {
+        "brightness": visual.brightness, "contrast": visual.contrast, "show_band_labels": visual.show_band_labels,
+        "dpi": visual.dpi}}
+    d1, d2, d3 = st.columns(3)
+    d1.download_button("PNG indir (300 dpi)", png, "sanal_jel.png", "image/png", key="dl_gel_png")
+    d2.download_button("Göç tablosu CSV", table.to_csv(index=False).encode("utf-8-sig"), "sanal_jel_tablo.csv",
+                       "text/csv", key="dl_gel_csv")
+    d3.download_button("Parametreler JSON", json.dumps(params, ensure_ascii=False, indent=2).encode("utf-8"),
+                       "sanal_jel_parametreler.json", "application/json", key="dl_gel_json")
+
+
+def render() -> None:
+    st.title("03 Sanal Jel")
+    st.warning(LIMITATION_NOTE)
+
+    try:
+        gel_cfg, base_visual = load_gel_settings()
+        ladders = load_ladders()
+        base_fit = load_fitness_config()  # base value only; Module 02 temporary settings do not apply
+    except DigestTwinError as exc:
+        st.error(str(exc))
+        return
+    visible_range = (base_fit.min_bp, base_fit.max_bp)
+
+    st.subheader("1. Merdiven")
+    if not ladders.ladders:
+        st.info("Merdiven verisi bekleniyor (Merve). Jel merdivensiz çizilir; ölçek görünür aralık varsayımından gelir.")
+        ladder_name = NO_LADDER
+    else:
+        options = [NO_LADDER, *(lad.name for lad in ladders.ladders)]
+        restore_widget(st.session_state, "gel_ladder", options)
+        ladder_name = st.selectbox("Merdiven", options, key="gel_ladder")
+        remember_widget(st.session_state, "gel_ladder", ladder_name)
+    if ladders.skipped:
+        st.caption("Seçilemeyen merdiven kayıtları: " + "; ".join(f"{n} ({why})" for n, why in ladders.skipped))
+    ladder = ladders.get(ladder_name) if ladder_name != NO_LADDER else None
+
+    st.subheader("2. Şeritler")
+    candidates = build_candidates(st.session_state)
+    limit = MAX_LANES - (1 if ladder else 0)
+    if not candidates:
+        st.markdown("_Şerit yok: önce 01'de kesim yapın veya 02'de optimizasyon çalıştırın._")
+    chosen = _select_lanes(candidates, limit) if candidates else []
+    ordered = _order_editor(chosen, candidates) if chosen else []
+    if ladder:
+        st.caption("Merdiven her zaman ilk şerittir ve 10 şerit sınırına dahildir.")
+
+    lanes: list[Lane] = [Lane(name, candidates[i].lane.fragments, candidates[i].lane.source,
+                              candidates[i].lane.enzymes, candidates[i].lane.note) for i, name in ordered]
+    lane_payload = [{"id": i, "name": name, "fragments": list(candidates[i].lane.fragments),
+                     "note": candidates[i].lane.note} for i, name in ordered]
+    ladder_payload = None if ladder is None else {"name": ladder.name, "bands": list(ladder.bands_bp)}
+    model = {"d_top": gel_cfg.d_top, "d_bottom": gel_cfg.d_bottom,
+             "threshold": gel_cfg.comigration_log10_threshold, "visible_range": list(visible_range)}
+    fp = gel_fingerprint(lane_payload, ladder_payload, model)
+    invalidate_result(st.session_state, GEL, fp)
+
+    st.subheader("3. Jel")
+    if fp is None:
+        st.markdown("_Henüz hesaplanmadı._")
+        return
+    result: GelResult | None = current_result(st.session_state, GEL, fp)
+    if result is None:  # inputs changed -> recompute automatically (fast)
+        result = compute_gel(lanes, ladder, gel_cfg, visible_range, RANGE_SOURCE)
+        store_result(st.session_state, GEL, result, fp)
+
+    visual = _visual_settings(base_visual)
+    st.caption(f"Ölçek: {result.scale.source}. Model: d = a − b·log10(bp), a = {result.scale.a:.4f}, "
+               f"b = {result.scale.b:.4f}; d göreli (0 = kuyucuk, 1 = jel sonu).")
+    if ladder:
+        st.caption("Sanal jelde merdiven de aynı modelle çizilir: boy referansıdır, ölçüm değildir "
+                   "(gerçek kalibrasyon Modül 04'te).")
+    fig = draw_gel(result, visual)
+    st.pyplot(fig)
+    png = png_bytes(fig, dpi=visual.dpi)
+    plt.close(fig)
+    _downloads(result, visual, png)
+
+    st.markdown("**Şerit özeti** — parça sayısı ile bant sayısı farklı olabilir (birlikte göç eden parçalar tek bant çizilir).")
+    st.dataframe(pd.DataFrame(result.summary()), hide_index=True, width="stretch")
+    st.markdown("**Parça / göç tablosu**")
+    st.dataframe(result.table(), hide_index=True, width="stretch")
+    st.caption(f"Birlikte göç eşiği |Δlog10| < {gel_cfg.comigration_log10_threshold} (görselleştirme varsayımı). "
+               "Ölçek dışı parçalar ▲/▼ ile kenarda gösterilir; göç mesafesi verilmez.")

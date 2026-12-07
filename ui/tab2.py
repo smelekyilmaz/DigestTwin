@@ -13,13 +13,16 @@ from digesttwin.optimize.baselines import UI_EXHAUSTIVE_LIMIT, space_size
 from digesttwin.optimize.compare import ComparisonResult, compare_methods
 from digesttwin.optimize.fitness import COMPONENTS, FORMULA_TEXT, CutIndex, FitnessConfig, load_fitness_config
 from digesttwin.optimize.ga import load_ga_config
+from ui.gel_lanes import ga_best_lane_id, send_to_gel
 from ui.session import (
     DIGEST,
     DNA_CIRCULAR,
     DNA_RECORD,
     GA,
+    GA_DNA_FP,
     TAB1_ENZYMES,
     current_result,
+    dna_fingerprint,
     ga_fingerprint,
     invalidate_result,
     remember_widget,
@@ -149,7 +152,10 @@ def _show_result(res: ComparisonResult, cfg: FitnessConfig) -> None:
     b1, b2 = st.columns(2)
     if b1.button("Önerilen kombinasyonu uygula (01'in enzim seçimi)", key="apply_ga"):
         _apply_combo(best.combo)
-    b2.button("Sanal jele gönder (yakında)", key="send_gel", disabled=True)
+    lane_id = ga_best_lane_id(st.session_state)
+    b2.button("Sanal jele gönder", key="send_gel", disabled=lane_id is None,
+              on_click=send_to_gel, args=(st.session_state, lane_id),
+              help="Önerilen kombinasyonun şeridini sanal jele ekler ve 03'e geçer.")
     if st.session_state.get("ga_applied") == list(best.combo):
         st.success(f"01'deki enzim seçimi {' + '.join(best.combo)} olarak güncellendi; 01'deki eski kesim sonucu geçersiz sayıldı.")
 
@@ -226,6 +232,7 @@ def render() -> None:
             try:
                 res = compare_methods(record.sequence, circular, catalog, cfg, seed, ga_cfg, n_seeds=n_seeds)
                 store_result(st.session_state, GA, res, fp)
+                st.session_state[GA_DNA_FP] = dna_fingerprint(record.sequence, circular)
                 st.session_state.pop("ga_applied", None)
             except DigestTwinError as exc:
                 st.error(str(exc))
