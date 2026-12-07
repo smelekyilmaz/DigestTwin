@@ -80,6 +80,10 @@ def set_image(state, data: bytes, name: str, label: GelLabel | None, origin: str
         invalidate_result(state, REALGEL, None)
 
 
+def go_to_compare(state) -> None:
+    state["nav_module"] = "05 Karşılaştırma ve Uzman Sistem"
+
+
 def _display(img: LoadedImage) -> np.ndarray:
     raw = img.raw
     if raw.ndim == 3 and raw.dtype == np.uint8:
@@ -474,4 +478,5 @@ def render() -> None:
                "ayar_kaynağı": "config/image.yaml — görüntü işleme varsayılanları, doğrulanmış değer değil"}
     st.subheader("8. İndirmeler")
     _downloads(analysis, rgb, payload)
-    st.button("Karşılaştırmaya gönder (yakında: Aşama 5)", key="send_compare", disabled=True)
+    st.button("Karşılaştırmaya gönder", key="send_compare", type="primary", on_click=go_to_compare,
+              args=(st.session_state,), help="Modül 05'e geçer; bu analiz (kalibrasyon dahil) beklenen bantlarla karşılaştırılır.")

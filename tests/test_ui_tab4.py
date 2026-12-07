@@ -54,7 +54,7 @@ def test_synthetic_example_end_to_end() -> None:
     metrics = {m.label: m.value for m in at.metric}
     assert float(metrics["Precision"]) >= 0.95 and float(metrics["Recall"]) >= 0.95
     assert len(at.get("download_button")) == 5
-    assert at.button(key="send_compare").disabled  # Stage 5
+    assert not at.button(key="send_compare").disabled  # Stage 5: enabled
 
 
 def test_new_image_removes_old_result() -> None:

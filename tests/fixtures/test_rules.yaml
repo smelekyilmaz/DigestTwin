@@ -1,0 +1,45 @@
+# SADECE TEST İÇİN. Açıklama metinleri biyolojik iddia DEĞİLDİR; yalnızca kuralın tetiklendiğini gösterir.
+source: "sadece test"
+rules:
+  - id: T1
+    ad: "Test: eksik bant"
+    kosul: {fonksiyon: eksik_bant_var, parametreler: {en_az: 1}}
+    aciklama: "TEST METNİ: eksik bant kuralı tetiklendi (sadece test)"
+    sinirlilik: "sadece test"
+    kaynak: "sadece test"
+  - id: T2
+    ad: "Test: fazla bant"
+    kosul: {fonksiyon: fazla_bant_var, parametreler: {en_az: 1}}
+    aciklama: "TEST METNİ: fazla bant kuralı tetiklendi (sadece test)"
+    sinirlilik: "sadece test"
+    kaynak: "sadece test"
+  - id: T3
+    ad: "Test: sistematik büyük"
+    kosul: {fonksiyon: sistematik_kayma, parametreler: {yon: buyuk, en_az_yuzde: 3.0, en_az_cift: 3}}
+    aciklama: "TEST METNİ: sistematik büyük kayma (sadece test)"
+    sinirlilik: "sadece test"
+    kaynak: "sadece test"
+  - id: T4
+    ad: "Test: birlikte göç"
+    kosul: {fonksiyon: birlikte_goc_adayi, parametreler: {en_fazla_log10_fark: 0.05}}
+    aciklama: "TEST METNİ: birlikte göç adayı (sadece test)"
+    sinirlilik: "sadece test"
+    kaynak: "sadece test"
+  - id: T5
+    ad: "Test: kalibrasyon hatası"
+    kosul: {fonksiyon: kalibrasyon_hatasi_yuksek, parametreler: {en_fazla_loo_yuzde: 5.0, en_az_r2: 0.98}}
+    aciklama: "TEST METNİ: kalibrasyon hatası yüksek (sadece test)"
+    sinirlilik: "sadece test"
+    kaynak: "sadece test"
+  - id: T6
+    ad: "Test: kaynağı TODO olan kural"
+    kosul: {fonksiyon: eksik_bant_var, parametreler: {}}
+    aciklama: "TEST METNİ"
+    sinirlilik: "sadece test"
+    kaynak: "TODO: Merve kaynaktan dolduracak"
+  - id: T7
+    ad: "Test: bilinmeyen fonksiyon"
+    kosul: {fonksiyon: "__import__('os').system('echo x')", parametreler: {}}
+    aciklama: "TEST METNİ"
+    sinirlilik: "sadece test"
+    kaynak: "sadece test"

@@ -2,7 +2,7 @@
 
 Restriksiyon enzimleriyle DNA kesimini simüle eden, genetik algoritmayla enzim kombinasyonu arayan, sanal jel çizen, gerçek jel fotoğrafını analiz eden ve beklenen ile gözlenen bantları bulanık mantık ve uzman sistemle karşılaştıran, çevrimdışı çalışan bir Streamlit uygulaması.
 
-Durum: **Aşama 4** — Modül 01–04 çalışıyor; Modül 05 "yakında". Ayrıntı için [docs/PROGRESS.md](docs/PROGRESS.md) ve [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Durum: **Aşama 5** — beş bilimsel modülün çekirdeği çalışıyor (01–05). Gerçek jel ve merdiven verisi, kural tabanı bekleniyor. Ayrıntı için [docs/PROGRESS.md](docs/PROGRESS.md) ve [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Kurulum (Windows, Python 3.12)
 

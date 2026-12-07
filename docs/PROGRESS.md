@@ -145,4 +145,26 @@ Gerçek jel fotoğrafı ve merdiven verisi henüz yok; modül **sentetik** gör�
 - JPEG/TIFF için piksel sınırı görüntü çözüldükten sonra kontrol edilir (PNG'de önce).
 - U-Net / derin öğrenme yok (Future Work).
 
-## Aşama 5: Karşılaştırma ve uzman sistem (başlamadı)
+## Aşama 5: Karşılaştırma, bulanık mantık, uzman sistem, rapor (tamamlandı, 2026-12-07)
+
+- `digesttwin/compare/matching.py`: beklenen parçalar önce Aşama 3 birlikte göç kuralıyla (|Δlog10| < 0,02) BANTLARA çevrilir (boy = üyelerin geometrik ortalaması); eşleştirme bant düzeyinde. Gözlenen: Modül 04'ün kalibre bantları; bp'si olmayan / kalibrasyon dışı bantlar ve kalibrasyon aralığı dışındaki beklenen bantlar ayrı listelenir ("karşılaştırma dışı"; eksik sayılmaz). Macar algoritması, maliyet |Δlog10 bp|, maliyet matrisinde "eşleşmeme" seçeneği; % tolerans dışı çift asla eşlenmez.
+- `fuzzy.py`: üçgen/yamuk üyelik, Mamdani (min/max, ağırlık merkezi), girdiler eşleşme oranı, ortalama mutlak % hata, fazla bant sayısı; çıktı 0–100, kategori, tetiklenen kurallar ve dereceleri. Veri yetersizse puan yok ve neden yazılır. `simple_threshold_score` (ablasyon). Ek kütüphane yok.
+- `config/fuzzy.yaml` (kaynak: "Model tercihi — doğrulanmış eşik değil"): tolerans %10, üyelik aralıkları, 8 kural, kategoriler, basit eşik; her biri yorumla gerekçeli.
+- `expert.py`: sabit koşul fonksiyonları (eksik_bant_var, fazla_bant_var, sistematik_kayma, birlikte_goc_adayi, kalibrasyon_hatasi_yuksek); eval/exec yok (testle taranır). Kural yalnızca kaynağı ve açıklaması dolu/TODO değilse etkin; bilinmeyen fonksiyon adı kuralı pasif yapar.
+- `config/expert_rules.yaml`: 6 kural iskeleti, açıklama/sınırlılık/kaynak TODO → hepsi pasif; ekranda "Kural tabanı bekleniyor (Merve)". Biyolojik açıklama metni yazılmadı.
+- `tests/fixtures/test_rules.yaml`: "sadece test" kuralları (metinler biyolojik iddia değil).
+- `report.py`: HTML ve Markdown rapor; satır içi CSS, script/dış kaynak yok; bütün metinler `html.escape`; 17 bölüm, olmayan bölüm "mevcut değil".
+- `comparison.py`: eşleştirme + bulanık puan + basit puan + uzman sistemi birleştirir; beklenen–gözlenen tablosu.
+- `ui/tab5.py`: beklenen kaynak (01 sonucu / GA önerisi), gözlenen şerit, tolerans; DNA, enzim, görüntü ve veri etiketi görünür; üç sütun (beklenen bantlar, işaretli gözlenen şerit, özet; renk + metin); beklenen–gözlenen bp grafiği; büyük uyum puanı, bileşenler, hesap açıklaması, üyelik grafikleri; uzman açıklamaları; rapor indirme. Sabit not: "Uyum puanı model çıktısıdır; deneyin doğruluk olasılığı değildir."
+- Modül 04 "Karşılaştırmaya gönder" etkin (05'e geçer). Oturum: `comparison_result` beklenen kaynağın parmak izine, `realgel` parmak izine, şeride ve toleransa bağlı; 01 kesimi, GA sonucu veya 04 analizi değişince birlikte silinir. Rapordaki sanal jel bölümü yalnızca 03 sonucu güncel şeritleri gösteriyorsa eklenir.
+- Uçtan uca (sentetik, test merdiveni): 6 000 bp sentetik dizi + XbaI → 800/1 500/3 700 bp → 03 şeridi → 04 sentetik jel → kalibrasyon R² ≈ 1 → 05: 3/3 eşleşme, puan 92,6 ("çok iyi uyum"). Eksik + fazla bant senaryosunda puan düşer ve test kuralları tetiklenir.
+- Testler: 274 geçti, 1 atlandı (referans kesim: değerler TODO). `check_env`: TÜM KONTROLLER GEÇTİ. Headless sağlık kontrolü: `ok`, ana sayfa 200.
+
+### Sınırlılıklar (Aşama 5)
+
+- Üyelik aralıkları, kurallar, kategoriler ve %10 tolerans model tercihidir; literatür/uzman doğrulaması yok.
+- Ağırlık merkezi netleştirmesi nedeniyle en yüksek puan ≈ 92,6'dır (100'e ulaşmaz); puanlar göreli okunmalıdır.
+- Uzman sistem kural tabanı boş (Merve); yalnızca test kurallarıyla denendi.
+- Eşleşme oranı yalnızca kalibrasyon aralığındaki beklenen bantlar üzerinden hesaplanır; aralık dışı parçalar puanı etkilemez (ayrıca listelenir).
+- Bant yoğunluğu (ör. birlikte göç eden bandın daha parlak olması) karşılaştırmada kullanılmaz.
+- Gerçek jel verisiyle doğrulanmadı; uçtan uca sonuç sentetik veriyle yazılım testidir.

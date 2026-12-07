@@ -11,6 +11,8 @@ Results and their inputs:
 * gel    (Module 03): ordered lane contents, ladder, gel model settings (not visual settings)
 * realgel (Module 04): image content (SHA-256), preprocessing, lane and band lists (incl. manual
   edits), ladder, ladder mapping, calibration degree, label file
+* comparison (Module 05): expected source (digest or GA result fingerprint), realgel fingerprint,
+  observed lane, tolerance. Deleted together with the digest, GA or realgel result it used.
 
 The GA result also stores the DNA fingerprint it was computed on
 (ga_dna_fp); invalidate_dna_dependents() removes it as soon as the Module 01
@@ -48,14 +50,19 @@ GEL_FINGERPRINT = "gel_fingerprint"
 REALGEL = "realgel"
 REALGEL_RESULT = "realgel_result"
 REALGEL_FINGERPRINT = "realgel_fingerprint"
+COMPARISON = "comparison"
+COMPARISON_RESULT = "comparison_result"
+COMPARISON_FINGERPRINT = "comparison_fingerprint"
+_COMPARISON_KEYS = (COMPARISON_RESULT, COMPARISON_FINGERPRINT)
 
 # Keys deleted together when a result's inputs change. Later stages (virtual
 # gel, comparison) add their dependent result keys here.
 DEPENDENT_KEYS: dict[str, tuple[str, ...]] = {
-    DIGEST: (DIGEST_RESULT, DIGEST_FINGERPRINT),
-    GA: (GA_RESULT, GA_FINGERPRINT, GA_DNA_FP),
+    DIGEST: (DIGEST_RESULT, DIGEST_FINGERPRINT, *_COMPARISON_KEYS),
+    GA: (GA_RESULT, GA_FINGERPRINT, GA_DNA_FP, *_COMPARISON_KEYS),
     GEL: (GEL_RESULT, GEL_FINGERPRINT),
-    REALGEL: (REALGEL_RESULT, REALGEL_FINGERPRINT),
+    REALGEL: (REALGEL_RESULT, REALGEL_FINGERPRINT, *_COMPARISON_KEYS),
+    COMPARISON: _COMPARISON_KEYS,
 }
 DIGEST_DEPENDENT_KEYS = DEPENDENT_KEYS[DIGEST]
 

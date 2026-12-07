@@ -1,4 +1,65 @@
-# Bulanık mantık üyelik fonksiyonları. Aralıklar ayarlanabilir MODEL TERCİHLERİDİR,
-# doğrulanmış bilimsel eşik değildir. Aşama 5'te doldurulacak.
-source: "TODO: Merve kaynaktan dolduracak"
-variables: {}
+# Modül 05: beklenen–gözlenen bant karşılaştırması, bulanık mantık uyum puanı.
+# Bu dosyadaki BÜTÜN sayılar ayarlanabilir MODEL TERCİHLERİDİR; doğrulanmış bilimsel eşik değildir.
+# Literatür desteği: TODO: Merve kaynaktan dolduracak (varsa). Ablasyon/duyarlılık Deney aşamasında incelenecek.
+source: "Model tercihi — doğrulanmış eşik değil"
+
+matching:
+  # Gözlenen bp, beklenen bp'den en çok bu yüzde kadar sapıyorsa eşleşebilir.
+  # Gerekçe: agaroz jelde merdivenle boy tahmininde ~%5–10 sapma sık görülür (varsayım, kaynak bekliyor);
+  # %10 bu aralığın üst ucu. Tolerans dışı çiftler zorla eşlenmez.
+  tolerance_pct: 10.0
+
+# Üyelik fonksiyonları: tri = [a, b, c] (üçgen), trap = [a, b, c, d] (yamuk).
+inputs:
+  match_ratio:   # eşleşen beklenen bant / karşılaştırılabilir beklenen bant (0–1)
+    universe: [0.0, 1.0]
+    sets:
+      dusuk:  {trap: [0.0, 0.0, 0.4, 0.6]}    # yarıdan azı eşleşti
+      orta:   {tri: [0.4, 0.65, 0.9]}
+      yuksek: {trap: [0.75, 0.9, 1.0, 1.0]}   # neredeyse hepsi eşleşti
+  error_pct:     # eşleşen çiftlerin ortalama mutlak % bp hatası
+    universe: [0.0, 20.0]                      # 20 üstü 20 kabul edilir
+    sets:
+      dusuk:  {trap: [0.0, 0.0, 2.0, 5.0]}    # merdivenle tahminde iyi sayılan sapma (varsayım)
+      orta:   {tri: [3.0, 7.0, 12.0]}
+      yuksek: {trap: [9.0, 15.0, 20.0, 20.0]} # tolerans sınırına yakın / üstü
+  extra_bands:   # beklenmeyen (eşleşmemiş) gözlenen bant sayısı
+    universe: [0.0, 10.0]                      # 10 üstü 10 kabul edilir
+    sets:
+      yok:  {trap: [0.0, 0.0, 0.0, 1.0]}
+      az:   {tri: [0.0, 1.5, 3.0]}
+      cok:  {trap: [2.0, 4.0, 10.0, 10.0]}
+
+output:
+  score:         # uyum puanı 0–100 (ağırlık merkezi ile netleştirme)
+    universe: [0.0, 100.0]
+    sets:
+      zayif:  {trap: [0.0, 0.0, 25.0, 45.0]}
+      orta:   {tri: [30.0, 50.0, 70.0]}
+      iyi:    {tri: [55.0, 75.0, 90.0]}
+      cok_iyi: {trap: [80.0, 92.0, 100.0, 100.0]}
+
+# Mamdani çıkarımı: VE = min, kurallar arası = max, netleştirme = ağırlık merkezi.
+# Kural kapsamı: match_ratio'nun her bölgesi en az bir kuralla kapsanır, böylece her girdide puan üretilir.
+rules:
+  - {id: F1, if: {match_ratio: yuksek, error_pct: dusuk, extra_bands: yok}, then: cok_iyi}
+  - {id: F2, if: {match_ratio: yuksek, error_pct: dusuk, extra_bands: az}, then: iyi}
+  - {id: F3, if: {match_ratio: yuksek, error_pct: orta}, then: iyi}
+  - {id: F4, if: {match_ratio: yuksek, extra_bands: cok}, then: orta}
+  - {id: F5, if: {match_ratio: orta, error_pct: dusuk}, then: orta}
+  - {id: F6, if: {match_ratio: orta, error_pct: orta}, then: orta}
+  - {id: F7, if: {match_ratio: dusuk}, then: zayif}
+  - {id: F8, if: {error_pct: yuksek}, then: zayif}
+
+# Puan kategorileri (alt sınırlar). Model tercihi.
+categories:
+  - {min: 85.0, name: "çok iyi uyum"}
+  - {min: 65.0, name: "iyi uyum"}
+  - {min: 40.0, name: "orta uyum"}
+  - {min: 0.0, name: "zayıf uyum"}
+
+# Ablasyon için basit eşik puanı (aynı girdiler). Model tercihi.
+simple_threshold:
+  full:    {min_match_ratio: 0.9, max_error_pct: 5.0, max_extra: 1, score: 100}
+  partial: {min_match_ratio: 0.6, max_error_pct: 10.0, score: 50}
+  otherwise_score: 0

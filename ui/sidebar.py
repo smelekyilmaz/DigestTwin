@@ -10,12 +10,13 @@ MODULE_DNA = "01 DNA ve Enzim Analizi"
 MODULE_GA = "02 AI Enzim Optimizasyonu"
 MODULE_GEL = "03 Sanal Jel"
 MODULE_REALGEL = "04 Gerçek Jel Analizi"
+MODULE_COMPARE = "05 Karşılaştırma ve Uzman Sistem"
 MODULES: list[tuple[str, bool]] = [  # (label, implemented)
     (MODULE_DNA, True),
     (MODULE_GA, True),
     (MODULE_GEL, True),
     (MODULE_REALGEL, True),
-    ("05 Karşılaştırma ve Uzman Sistem", False),
+    (MODULE_COMPARE, True),
 ]
 SOON = " (yakında)"
 

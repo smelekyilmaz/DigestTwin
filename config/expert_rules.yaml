@@ -1,4 +1,51 @@
-# Uzman sistem kural tabanı. Her kuralın kendi "source" alanı olmalıdır.
-# Kural çıktıları "olası açıklama" olarak sunulur. Aşama 5'te doldurulacak.
+# Uzman sistem kural tabanı (Modül 05).
+# Bir kural yalnızca "kaynak" alanı dolu ve TODO değilse, "aciklama" TODO değilse ve koşul fonksiyonu
+# tanınıyorsa ETKİNDİR. Açıklamalar "olası açıklama" olarak sunulur, kesin neden değildir.
+# Biyolojik açıklama metinlerini Merve kaynaktan yazacak; kod bu metinleri üretmez.
+#
+# Kullanılabilir koşul fonksiyonları (digesttwin/compare/expert.py, eval/exec yok):
+#   eksik_bant_var          parametreler: en_az (varsayılan 1)
+#   fazla_bant_var          parametreler: en_az (varsayılan 1)
+#   sistematik_kayma        parametreler: yon (buyuk | kucuk), en_az_yuzde (3.0), en_az_cift (3), oran (0.8)
+#   birlikte_goc_adayi      parametreler: en_fazla_log10_fark (0.05)
+#   kalibrasyon_hatasi_yuksek  parametreler: en_fazla_loo_yuzde (5.0), en_az_r2 (0.98)
 source: "TODO: Merve kaynaktan dolduracak"
-rules: []
+
+# Aşağıdaki iskeletler ETKİN DEĞİLDİR (açıklama ve kaynak TODO). Merve doldurunca etkinleşir.
+rules:
+  - id: K1
+    ad: "Eksik bant"
+    kosul: {fonksiyon: eksik_bant_var, parametreler: {en_az: 1}}
+    aciklama: "TODO: Merve kaynaktan dolduracak"
+    sinirlilik: "TODO: Merve kaynaktan dolduracak"
+    kaynak: "TODO: Merve kaynaktan dolduracak"
+  - id: K2
+    ad: "Fazla bant"
+    kosul: {fonksiyon: fazla_bant_var, parametreler: {en_az: 1}}
+    aciklama: "TODO: Merve kaynaktan dolduracak"
+    sinirlilik: "TODO: Merve kaynaktan dolduracak"
+    kaynak: "TODO: Merve kaynaktan dolduracak"
+  - id: K3
+    ad: "Gözlenen bantlar sistematik olarak büyük"
+    kosul: {fonksiyon: sistematik_kayma, parametreler: {yon: buyuk, en_az_yuzde: 3.0, en_az_cift: 3}}
+    aciklama: "TODO: Merve kaynaktan dolduracak"
+    sinirlilik: "TODO: Merve kaynaktan dolduracak"
+    kaynak: "TODO: Merve kaynaktan dolduracak"
+  - id: K4
+    ad: "Gözlenen bantlar sistematik olarak küçük"
+    kosul: {fonksiyon: sistematik_kayma, parametreler: {yon: kucuk, en_az_yuzde: 3.0, en_az_cift: 3}}
+    aciklama: "TODO: Merve kaynaktan dolduracak"
+    sinirlilik: "TODO: Merve kaynaktan dolduracak"
+    kaynak: "TODO: Merve kaynaktan dolduracak"
+  - id: K5
+    ad: "Birlikte göç adayı"
+    kosul: {fonksiyon: birlikte_goc_adayi, parametreler: {en_fazla_log10_fark: 0.05}}
+    aciklama: "TODO: Merve kaynaktan dolduracak"
+    sinirlilik: "TODO: Merve kaynaktan dolduracak"
+    kaynak: "TODO: Merve kaynaktan dolduracak"
+  - id: K6
+    ad: "Kalibrasyon hatası yüksek"
+    kosul: {fonksiyon: kalibrasyon_hatasi_yuksek, parametreler: {en_fazla_loo_yuzde: 5.0, en_az_r2: 0.98}}
+    aciklama: "TODO: Merve kaynaktan dolduracak"
+    sinirlilik: "TODO: Merve kaynaktan dolduracak"
+    kaynak: "TODO: Merve kaynaktan dolduracak"
