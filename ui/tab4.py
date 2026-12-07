@@ -348,6 +348,10 @@ def _metrics(analysis: RealGelAnalysis) -> None:
     for col, (name, value) in zip(m, (("Precision", fmt(ev.precision)), ("Recall", fmt(ev.recall)), ("F1", fmt(ev.f1)),
                                       ("TP", ev.tp), ("FP", ev.fp), ("FN", ev.fn))):
         col.metric(name, value)
+    if ev.band_free is not None:
+        bf = ev.band_free
+        st.caption(f"Şeritten bağımsız bant ölçütü (şerit eşleşmesi hesaba girmez): precision {fmt(bf.precision)}, "
+                   f"recall {fmt(bf.recall)}, F1 {fmt(bf.f1)} (TP {bf.tp}, FP {bf.fp}, FN {bf.fn}).")
     st.caption(f"Veri etiketi: **{ev.data_label}**, tolerans ±{ev.tolerance_px:g} px, Macar algoritmasıyla eşleme. "
                "Sentetik ve gerçek görüntü sonuçları ayrı raporlanır; sentetik başarı gerçek jel başarısı değildir.")
 
@@ -475,7 +479,10 @@ def render() -> None:
                "kalibrasyon_notu": analysis.calibration_note,
                "değerlendirme": None if analysis.evaluation is None else {
                    **asdict(analysis.evaluation), "precision": analysis.evaluation.precision,
-                   "recall": analysis.evaluation.recall, "f1": analysis.evaluation.f1},
+                   "recall": analysis.evaluation.recall, "f1": analysis.evaluation.f1,
+                   "seritten_bagimsiz": None if analysis.evaluation.band_free is None else {
+                       **asdict(analysis.evaluation.band_free), "precision": analysis.evaluation.band_free.precision,
+                       "recall": analysis.evaluation.band_free.recall, "f1": analysis.evaluation.band_free.f1}},
                "ayar_kaynağı": "config/image.yaml — görüntü işleme varsayılanları, doğrulanmış değer değil"}
     st.subheader("8. İndirmeler")
     _downloads(analysis, rgb, payload)

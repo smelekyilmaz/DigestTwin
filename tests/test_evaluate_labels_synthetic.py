@@ -33,6 +33,19 @@ def test_evaluate_counts() -> None:
     ev = evaluate(label, lanes, bands, 4)
     assert (ev.tp, ev.fp, ev.fn) == (2, 2, 2)
     assert ev.precision == 0.5 and ev.recall == 0.5 and ev.f1 == 0.5 and ev.data_label == "sentetik"
+    assert (ev.band_free.tp, ev.band_free.fp, ev.band_free.fn) == (2, 2, 2)  # same here: lanes are fine
+
+
+def test_lane_independent_band_metric_survives_merged_lane() -> None:
+    # label lanes centred at x 20 and 80; ONE detected lane 0-100 (two lanes merged) with bands at y 50 and 80
+    label = _label(LabelLane("A", 0, 40, (LabelBand(50), LabelBand(100), LabelBand(150))),
+                   LabelLane("B", 60, 100, (LabelBand(80),)))
+    ev = evaluate(label, [LaneBox(0, 100, "1")], [DetectedBand(0, 50, 1), DetectedBand(0, 80, 1)], 4)
+    assert (ev.tp, ev.fp, ev.fn) == (0, 2, 4)  # lane-based: centre 50 is 30 px from both label lanes -> no pair
+    assert (ev.band_free.tp, ev.band_free.fp, ev.band_free.fn) == (2, 0, 2)  # (20,50) and (80,80) inside 0-100
+    # a band outside the detected segment does not match
+    far = evaluate(label, [LaneBox(0, 10, "1")], [DetectedBand(0, 80, 1)], 4)
+    assert far.band_free.tp == 0
 
 
 def test_evaluate_without_detections() -> None:
