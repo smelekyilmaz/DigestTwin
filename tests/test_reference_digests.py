@@ -26,7 +26,7 @@ def _todo_fields(case: dict) -> list[str]:
     return [f for f in FIELDS if isinstance(case.get(f), str) and case[f].strip().upper().startswith("TODO")]
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda c: str(c.get("sequence_file")))
+@pytest.mark.parametrize("case", CASES, ids=lambda c: str(c.get("name", c.get("sequence_file"))))
 def test_reference_digest(case: dict) -> None:
     todo = _todo_fields(case)
     if todo:

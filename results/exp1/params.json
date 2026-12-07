@@ -1,18 +1,18 @@
 {
   "deney": "Deney 1 — NEBcutter karşılaştırması",
-  "durum": "veri bekleniyor",
-  "veri_etiketi": "veri bekleniyor",
+  "durum": "tamamlandı",
+  "veri_etiketi": "referans",
   "parametreler": {
-    "senaryo_dosyasi": "C:\\dev\\DigestTwin\\data\\exp1_scenarios.csv"
+    "senaryo_dosyasi": "C:\\dev\\DigestTwin\\data\\exp1_scenarios.csv",
+    "satir": 1,
+    "konum_tanimi": "DigestTwin: kesimden önceki son baz, 1 tabanlı (docs/ARCHITECTURE.md)"
   },
-  "notlar": [
-    "exp1_scenarios.csv içinde dolu satır yok. Şablon ve sütun açıklamaları: data/EXPERIMENT_TEMPLATES.md."
-  ],
+  "notlar": [],
   "ortam": {
-    "tarih": "2026-12-07T18:37:37",
+    "tarih": "2026-12-07T21:53:21",
     "python": "3.12.10",
     "platform": "Windows-11-10.0.26300-SP0",
-    "git_commit": "f3360a7",
+    "git_commit": "45cdecf",
     "paketler": {
       "biopython": "1.88",
       "deap": "1.4.4",

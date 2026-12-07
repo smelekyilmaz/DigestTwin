@@ -88,11 +88,13 @@ def main(argv: list[str] | None = None) -> int:
     df = pd.read_csv(args.csv, dtype=str) if args.csv.exists() else pd.DataFrame(columns=REQUIRED)
     rows = complete_rows(df)
     if rows.empty:
+        (folder / "comparison.csv").unlink(missing_ok=True)  # an old comparison must not look current
         waiting(folder, "Deney 1 — NEBcutter karşılaştırması",
                 f"{args.csv.name} içinde dolu satır yok. Şablon ve sütun açıklamaları: data/EXPERIMENT_TEMPLATES.md.",
                 {"senaryo_dosyasi": str(args.csv)})
         return 0
     results = pd.DataFrame([compare_row(r) for _, r in rows.iterrows()])
+    (folder / "DURUM.md").unlink(missing_ok=True)  # stale "veri bekleniyor" note from an earlier run
     labels = "+".join(sorted(set(results["veri_etiketi"])))
     write_csv(results, folder / "comparison.csv", labels)
     write_params(folder, "Deney 1 — NEBcutter karşılaştırması", {

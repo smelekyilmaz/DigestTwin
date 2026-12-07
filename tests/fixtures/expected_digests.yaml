@@ -1,7 +1,14 @@
-# Referans kesim sonuçları. Değerler kaynaktan doldurulana kadar
-# bu kayıtları kullanan referans testleri pytest.skip ile atlanır.
+# Referans kesim sonuçları. TODO alanı olan kayıtları kullanan referans testleri
+# pytest.skip ile atlanır (atlanan test "doğrulandı" sayılmaz).
 cases:
-  - sequence_file: "TODO: Merve kaynaktan dolduracak"
+  - name: "lambda_HindIII"
+    sequence_file: "lambda_NC_001416.1.fasta"   # NCBI NC_001416.1, indirme 2026-12-07
+    enzymes: ["HindIII"]
+    circular: false
+    expected_fragments: [23130, 2027, 2322, 9416, 564, 6682, 4361]
+    source: "NEBcutter V3 v3.0.23, erişim 2026-12-07 (bağımsız yazılım; ıslak laboratuvar değeri değil)"
+  - name: "pUC19"
+    sequence_file: "TODO: Merve kaynaktan dolduracak"
     enzymes: "TODO: Merve kaynaktan dolduracak"
     circular: "TODO: Merve kaynaktan dolduracak"
     expected_fragments: "TODO: Merve kaynaktan dolduracak"

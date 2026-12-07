@@ -70,7 +70,9 @@ def test_ablation_quick(tmp_path: Path) -> None:
 
 def test_exp1_waits_for_data_and_compares_filled_rows(tmp_path: Path) -> None:
     empty = tmp_path / "empty"
-    assert exp1_nebcutter.main(["--out", str(empty)]) == 0
+    no_rows = tmp_path / "none.csv"  # the real data/exp1_scenarios.csv may already hold filled rows
+    no_rows.write_text(",".join(exp1_nebcutter.REQUIRED) + "\n", encoding="utf-8")
+    assert exp1_nebcutter.main(["--csv", str(no_rows), "--out", str(empty)]) == 0
     assert "veri bekleniyor" in (empty / "DURUM.md").read_text(encoding="utf-8")
     # filled row with a SYNTHETIC test sequence: XbaI cuts after base 5 (search() = 6)
     fasta = tmp_path / "t.fasta"
@@ -83,6 +85,10 @@ def test_exp1_waits_for_data_and_compares_filled_rows(tmp_path: Path) -> None:
     assert exp1_nebcutter.main(["--csv", str(csv), "--out", str(out)]) == 0
     row = pd.read_csv(out / "comparison.csv", encoding="utf-8-sig").iloc[0]
     assert bool(row["tam_uyusma"]) and row["parca_uyusma_orani"] == 1.0 and bool(row["konum_tam_uyusma"])
+    # stale outputs never look current: a filled run removes "veri bekleniyor", an empty run removes the old table
+    (out / "DURUM.md").write_text("veri bekleniyor", encoding="utf-8")
+    assert exp1_nebcutter.main(["--csv", str(csv), "--out", str(out)]) == 0 and not (out / "DURUM.md").exists()
+    assert exp1_nebcutter.main(["--csv", str(no_rows), "--out", str(out)]) == 0 and not (out / "comparison.csv").exists()
 
 
 def test_exp1_position_definitions() -> None:

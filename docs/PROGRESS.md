@@ -260,3 +260,14 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
 - F1 (şerit / bant): geliştirme 0,326 / 0,496 → 0,559 / 0,603; test 0,370 / 0,418 → 0,757 / 0,765. Sentetik Deney 2–3 ortalama F1 0,921 → 0,951 (deney ve ablasyon çıktıları yeniden üretildi).
 - Not: test kümesinden 2 görüntü protokolden önceki tanı adımında görüldü (raporda yazılı).
 - Testler: 303 geçti, 1 atlandı.
+
+## Referans dizi: λ (NC_001416.1) ve Deney 1 ilk senaryosu (2026-12-07)
+
+- `data/sequences/lambda_NC_001416.1.fasta` (NCBI, indirme 2026-12-07), `sequences.yaml`'a kayıtlı; doğrusal kabul edildi.
+- Deney 1 S1 (λ + HindIII, doğrusal): NEBcutter V3 v3.0.23 (erişim 2026-12-07, giren: Melek) ile parça ve kesim
+  konumları birebir uyuştu (7/7 parça, 6/6 konum). `results/exp1/comparison.csv`.
+- Referans testi `lambda_HindIII` artık çalışıyor (beklenen değer kaynağı: NEBcutter V3 — bağımsız yazılım, ıslak
+  laboratuvar değeri değil). pUC19 kaydı TODO; test atlanıyor.
+- exp1: veri gelince eski "veri bekleniyor" DURUM.md silinir; veri yoksa eski comparison.csv silinir.
+- **Not:** NC_001416.1'de HindIII 6 kesim/7 parça verir; ticari λ/HindIII belgelerinde 8 bant listelenir
+  (6682 bp ≈ 6557 + 125). Fark açıklaması ve kaynağı Merve'den bekleniyor.
