@@ -1,25 +1,26 @@
 # Enzim kataloğu (10 kayıt). Tanıma dizisi ve kesim konumu kod içinde
 # Bio.Restriction'dan okunur; burada yalnızca katalog seçimi ve kaynağı tutulur.
 # "TODO" ile başlayan adlar eksik veridir; kod bunları enzim olarak KULLANMAZ.
+# Not: prototip kataloğudur, ileride değişebilir (ekip kararı).
 source: "Ekip kararı; Bio.Restriction (Biopython 1.88)"
 enzymes:
   - name: XbaI
     source: "Ekip kararı; Bio.Restriction"
   - name: SmaI
     source: "Ekip kararı; Bio.Restriction"
-  - name: "TODO: Merve kaynaktan dolduracak"
-    source: "TODO: Merve kaynaktan dolduracak"
-  - name: "TODO: Merve kaynaktan dolduracak"
-    source: "TODO: Merve kaynaktan dolduracak"
-  - name: "TODO: Merve kaynaktan dolduracak"
-    source: "TODO: Merve kaynaktan dolduracak"
-  - name: "TODO: Merve kaynaktan dolduracak"
-    source: "TODO: Merve kaynaktan dolduracak"
-  - name: "TODO: Merve kaynaktan dolduracak"
-    source: "TODO: Merve kaynaktan dolduracak"
-  - name: "TODO: Merve kaynaktan dolduracak"
-    source: "TODO: Merve kaynaktan dolduracak"
-  - name: "TODO: Merve kaynaktan dolduracak"
-    source: "TODO: Merve kaynaktan dolduracak"
-  - name: "TODO: Merve kaynaktan dolduracak"
-    source: "TODO: Merve kaynaktan dolduracak"
+  - name: EcoRI
+    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+  - name: BamHI
+    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+  - name: HindIII
+    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+  - name: PstI
+    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+  - name: SalI
+    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+  - name: XhoI
+    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+  - name: NotI
+    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+  - name: KpnI
+    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"

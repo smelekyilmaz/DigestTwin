@@ -74,11 +74,12 @@ def test_project_registry_loads() -> None:
     assert isinstance(load_sequence_registry(root / "data" / "sequences" / "sequences.yaml"), list)
 
 
-def test_project_catalog_contains_xbai_smai_and_reports_todo() -> None:
-    catalog = load_catalog()
-    assert catalog.names == ["XbaI", "SmaI"]
-    assert catalog.missing_entries == (3, 4, 5, 6, 7, 8, 9, 10)
-    xbai, smai = catalog.enzymes
+def test_project_catalog_has_ten_enzymes_from_bio_restriction() -> None:
+    catalog = load_catalog()  # prototype catalogue (team decision 2026-12-08); may change later
+    assert catalog.names == ["XbaI", "SmaI", "EcoRI", "BamHI", "HindIII", "PstI", "SalI", "XhoI", "NotI", "KpnI"]
+    assert catalog.missing_entries == ()
+    assert all(e.source and not e.source.upper().startswith("TODO") for e in catalog.enzymes)
+    xbai, smai = catalog.enzymes[:2]
     # Read from Bio.Restriction, not typed by hand:
     assert (xbai.site, xbai.cut_notation, xbai.end_type) == ("TCTAGA", "T^CTAG_A", END_5_OVERHANG)
     assert (smai.site, smai.cut_notation, smai.end_type) == ("CCCGGG", "CCC^_GGG", END_BLUNT)

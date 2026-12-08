@@ -78,3 +78,28 @@ def test_full_demo_flow_01_to_05() -> None:
     assert at.sidebar.radio(key="nav_module").value == MODULES[4] and not at.exception
     metrics = {m.label: m.value for m in at.metric}
     assert metrics["Eşleşen (yeşil)"] == "4" and metrics["Eksik (kırmızı)"] == "0"
+
+
+def test_demo_ga_steps_with_ten_enzyme_catalog() -> None:
+    """docs/DEMO.md steps 3, 4 and 10: GA on the demo DNA (seed 0, 10-enzyme catalogue), 03 from the sidebar, GA in 05."""
+    at = AppTest.from_file(APP).run(timeout=60)
+    at.button(key="load_demo").click().run(timeout=60)
+    at.button(key="run_digest").click().run(timeout=60)
+    at.sidebar.radio(key="nav_module").set_value(MODULES[1]).run(timeout=60)
+    assert any("Kombinasyon uzayı: **175**" in m.value for m in at.info)
+    at.button(key="run_ga").click().run(timeout=120)
+    assert not at.exception, [e.value for e in at.exception]
+    metrics = {m.label: m.value for m in at.metric}
+    assert metrics["Önerilen kombinasyon (GA)"] == "XbaI + EcoRI" and metrics["Fitness"] == "0.9500"
+    at.sidebar.radio(key="nav_module").set_value(MODULES[2]).run(timeout=60)  # 01 and GA lanes selected by default
+    at.sidebar.radio(key="nav_module").set_value(MODULES[3]).run(timeout=60)
+    at.button(key="gel4_syn_make").click().run(timeout=60)
+    at.button(key="send_compare").click().run(timeout=60)
+    assert list(at.selectbox(key="cmp_lane").options) == ["Şerit 2", "Şerit 3"]
+    at.radio(key="cmp_source").set_value("GA önerisi: XbaI + EcoRI").run(timeout=60)
+    metrics = {m.label: m.value for m in at.metric}
+    # expected (GA) 250/157/993/600 vs observed lane 2 (01: 250/452/698/600): 2 matched, 2 missing, 2 extra
+    assert [metrics[k] for k in ("Eşleşen (yeşil)", "Eksik (kırmızı)", "Fazla (turuncu)")] == ["2", "2", "2"]
+    assert metrics["Uyum puanı (0–100)"] == "17.8" and metrics["Basit eşik puanı (ablasyon)"] == "0"
+    at.selectbox(key="cmp_lane").set_value("Şerit 3").run(timeout=60)
+    assert {m.label: m.value for m in at.metric}["Uyum puanı (0–100)"] == "100.0"

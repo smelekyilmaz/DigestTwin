@@ -77,6 +77,11 @@ Deney 1 ve 5 şablonlarının sütunları: [data/EXPERIMENT_TEMPLATES.md](data/E
 Deney 4 katalogları (`experiments/catalogs/`) **deney kataloğudur, proje kataloğu değildir**; kuralı
 `experiments/catalogs.py` içinde belgelidir.
 
+## Enzim kataloğu
+
+Katalog `config/enzymes.yaml`'dadır; enzim eklemek/çıkarmak için bu dosya düzenlenir (adlar Bio.Restriction'da
+bulunmalı). Şu anki katalog 10 enzimlik prototip kataloğudur (ekip kararı, 2026-12-08) ve ileride değişebilir.
+
 ## Referans dizileri NCBI'dan indirme
 
 Uygulama internete bağlanmaz; referans FASTA dosyaları önceden elle indirilir ve `data/sequences/` klasörüne konur.

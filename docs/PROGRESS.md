@@ -271,3 +271,13 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
 - exp1: veri gelince eski "veri bekleniyor" DURUM.md silinir; veri yoksa eski comparison.csv silinir.
 - **Not:** NC_001416.1'de HindIII 6 kesim/7 parça verir; ticari λ/HindIII belgelerinde 8 bant listelenir
   (6682 bp ≈ 6557 + 125). Fark açıklaması ve kaynağı Merve'den bekleniyor.
+
+## Enzim kataloğu 10 enzime tamamlandı (2026-12-08)
+
+- `config/enzymes.yaml`: XbaI, SmaI + EcoRI, BamHI, HindIII, PstI, SalI, XhoI, NotI, KpnI (kaynak: ekip kararı, Merve,
+  2026-12-08; prototip kataloğu, ileride değişebilir). 10'u da Bio.Restriction'da var; tanıma dizileri oradan okunur.
+- Uzay 175 kombinasyon (k ≤ 3). Demo dizisinde 7 enzim kesmez (uyarı gösterilir).
+- Demo sayıları yeniden hesaplandı (seed 0): GA önerisi XbaI + EcoRI, fitness 0,95 (tam arama ile aynı); 05'te GA
+  önerisi + Şerit 2 → 2/2/2, uyum puanı 17,8 (basit eşik 0). Eski değerler (XbaI, 0,90; 42,9) 2 enzimlik katalogdandı.
+  Yeni test: `test_demo.py::test_demo_ga_steps_with_ten_enzyme_catalog`.
+- DEMO.md 4. adım düzeltildi: GA şeridi 03'e yalnız kenar çubuğundan açılınca varsayılan seçili gelir.

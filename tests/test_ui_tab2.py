@@ -41,7 +41,7 @@ def test_without_dna_asks_for_module_01() -> None:
 def test_optimisation_end_to_end_and_setting_change_removes_result() -> None:
     at = _with_dna()
     assert not at.exception, [e.value for e in at.exception]
-    assert "Kombinasyon uzayı: **3**" in _text(at) and "tam arama ucuzdur" in _text(at)
+    assert "Kombinasyon uzayı: **175**" in _text(at) and "tam arama ucuzdur" in _text(at)
     assert "Henüz hesaplanmadı" in _text(at)
 
     at.button(key="run_ga").click().run(timeout=60)
