@@ -5,8 +5,10 @@ Reads data/exp1_scenarios.csv (filled by hand; see data/EXPERIMENT_TEMPLATES.md)
 
 * "NEBcutter V3": fragment list (and, when given, cut positions converted to DigestTwin's definition:
   last base before the cut, 1-based; docs/ARCHITECTURE.md).
-* "NEB harita ...": cut coordinates read from an NEB map (data/references/neb_harita_kesimleri.yaml).
-  NEB maps list only enzymes that cut once or twice (and, in some maps, a "no sites" list);
+* "NEB harita ..." / "NEB Location of Sites PDF": cut coordinates from an NEB document
+  (data/references/neb_harita_kesimleri.yaml), already in DigestTwin's definition. NEB maps list only enzymes
+  that cut once or twice (plus a "no sites" list); "Location of Sites" lists every site, given there as the
+  first base of the recognition site and converted in the YAML (``ham_konumlar`` keeps the document's numbers).
   ``harita_durumu`` = koordinat | kesim_yok | harita_listelemiyor. The last means "referans yok":
   the cut count is not guessed.
 
@@ -49,8 +51,11 @@ def _text(row: pd.Series, column: str) -> str:
     return "" if value.lower() == "nan" else value
 
 
+MAP_SOURCES = ("NEB harita", "NEB Location of Sites")
+
+
 def is_map_row(row: pd.Series) -> bool:
-    return _text(row, "kaynak").startswith("NEB harita")
+    return _text(row, "kaynak").startswith(MAP_SOURCES)
 
 
 def complete_rows(df: pd.DataFrame) -> pd.DataFrame:
@@ -85,7 +90,8 @@ def compare_map_row(row: pd.Series, record, label: str, circular: bool, enzymes:
            "uzunluk": len(record.sequence), "enzimler": "+".join(enzymes), "topoloji": "halkasal" if circular else "doğrusal",
            "referans_durumu": state, "digesttwin_parcalar": ";".join(map(str, sorted(result.fragment_lengths, reverse=True))),
            "digesttwin_konumlar": ";".join(map(str, ours_pos)), "harita_dosyasi": _text(row, "harita_dosyasi"),
-           "giren_kisi": row["giren_kisi"], "bilinen_fark": known}
+           "giren_kisi": row["giren_kisi"], "bilinen_fark": known,
+           "ham_konumlar": _text(row, "ham_konumlar"), "ham_konum_tanimi": _text(row, "ham_konum_tanimi")}
     if state == "harita_listelemiyor":
         out.update({"referans_konumlar": "", "konum_tam_uyusma": None,
                     "sonuc": NO_REFERENCE + ("; bilinen tür farkı" if known else "")})

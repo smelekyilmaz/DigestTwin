@@ -89,6 +89,7 @@ Modül 01 "Demo verisini yükle" (girdi yöntemi "Demo verisi (sentetik)"; kayna
 
 Deney 1'de NEBcutter konumları, satırda belirtilen tanıma göre DigestTwin tanımına (kesimden önceki son baz,
 1 tabanlı) çevrilir: `onceki_baz_1` → +0, `sonraki_baz_1` → −1; halkasalda 0 → dizi uzunluğu (birleşme noktası).
-NEB harita satırları (`kaynak` "NEB harita …") koordinatları `data/references/neb_harita_kesimleri.yaml`'dan alır;
-NEB harita koordinatı ("üst iplikte kesim konumu") elle kontrolle `onceki_baz_1` ile aynıdır. Haritada olmayan
+NEB harita ve "Location of Sites" satırları koordinatları `data/references/neb_harita_kesimleri.yaml`'dan alır;
+NEB harita koordinatı ("üst iplikte kesim konumu") elle kontrolle `onceki_baz_1` ile aynıdır. "Location of
+Sites" koordinatı tanıma dizisinin 5' ilk bazıdır; YAML'da + fst5 − 1 ile `onceki_baz_1`'e çevrilir. Haritada olmayan
 enzim (`harita_listelemiyor`) "referans yok" sayılır; kesim sayısı tahmin edilmez.

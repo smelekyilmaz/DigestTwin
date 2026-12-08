@@ -208,10 +208,13 @@ def main(argv: list[str] | None = None) -> int:
     e1, e5 = _read(res / "exp1" / "comparison.csv"), _read(res / "exp5" / "cases.csv")
     if e1 is not None:
         table(e1, "tablo_deney1", "Deney 1: NEB referanslarıyla 01 doğrulaması (NEBcutter V3 + NEB haritaları)", folder, made,
-              note="NEB haritaları yalnız 1–2 kez kesen enzimleri (ve bazılarında 'no sites' listesini) gösterir; haritada "
-                   "olmayan enzim için kesim sayısı tahmin edilmez (sonuc: 'referans yok'). λ haritası cI857ind1 Sam7 "
-                   "içindir; 37584 HindIII kesimi NC_001416.1'de yok ('bilinen tür farkı'). Harita koordinatı = üst "
-                   "iplikte kesimden önceki son baz (elle kontrol; data/references/neb_harita_kesimleri.yaml).")
+              note="Kaynaklar: NEBcutter V3; NEB harita PDF'leri (yalnız 1–2 kez kesen enzimler + 'no sites' listesi); "
+                   "NEB 'Location of Sites' PDF'leri (tüm kesim yerleri; yalnız pUC19 ve pBR322, λ için belge yok). "
+                   "Haritada olmayan enzim için kesim sayısı tahmin edilmez (sonuc: 'referans yok'). λ haritası "
+                   "cI857ind1 Sam7 içindir; 37584 HindIII kesimi NC_001416.1'de yok ('bilinen tür farkı'). Harita "
+                   "koordinatı = üst iplikte kesimden önceki son baz; 'Location of Sites' koordinatı = tanıma dizisinin "
+                   "5' ilk bazı, + fst5 − 1 ile dönüştürüldü (ham_konumlar sütunu; elle kontrol: "
+                   "data/references/neb_harita_kesimleri.yaml).")
     else:
         missing.append("exp1/comparison.csv (veri bekleniyor)")
     if e5 is not None:

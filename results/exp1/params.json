@@ -4,10 +4,10 @@
   "veri_etiketi": "referans",
   "parametreler": {
     "senaryo_dosyasi": "C:\\dev\\DigestTwin\\data\\exp1_scenarios.csv",
-    "satir": 44,
+    "satir": 73,
     "sonuc_sayilari": {
-      "uyuşuyor": 29,
-      "referans yok": 13,
+      "uyuşuyor": 67,
+      "referans yok": 4,
       "referans yok; bilinen tür farkı": 2
     },
     "konum_tanimi": "DigestTwin: kesimden önceki son baz, 1 tabanlı (docs/ARCHITECTURE.md); NEB harita koordinatı (üst iplikte kesim konumu) elle kontrolle aynı tanım (data/references/neb_harita_kesimleri.yaml)"
@@ -17,10 +17,10 @@
     "λ haritası cI857ind1 Sam7 içindir; 37584 HindIII kesimi NC_001416.1'de yok: 'bilinen tür farkı'."
   ],
   "ortam": {
-    "tarih": "2026-12-08T17:32:56",
+    "tarih": "2026-12-08T17:49:02",
     "python": "3.12.10",
     "platform": "Windows-11-10.0.26300-SP0",
-    "git_commit": "310f7e6",
+    "git_commit": "9ec205e",
     "paketler": {
       "biopython": "1.88",
       "deap": "1.4.4",

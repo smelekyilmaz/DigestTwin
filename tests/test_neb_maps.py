@@ -1,7 +1,9 @@
-"""Deney 1 extension: Module 01 vs NEB restriction maps (data/references/neb_harita_kesimleri.yaml).
+"""Deney 1 extension: Module 01 vs NEB restriction maps and "Location of Sites" documents
+(data/references/neb_harita_kesimleri.yaml; the NEB files themselves are not in the repository).
 
-NEB maps list only enzymes that cut once or twice; an unlisted enzyme is "referans yok" (no guess).
-Map coordinate = cut position on the top strand = last base before the cut (checked by hand in the yaml)."""
+NEB maps list only enzymes that cut once or twice (+ a "no sites" list); an unlisted enzyme is "referans yok".
+Map coordinate = cut position on the top strand = last base before the cut. "Location of Sites" coordinate =
+first base of the recognition site; converted with + fst5 - 1 (checked by hand in the yaml)."""
 
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 import yaml
+from Bio.Restriction import AllEnzymes
 
 from digesttwin.digest import digest
 from digesttwin.sequence_io import load_fasta, load_sequence_registry
@@ -52,6 +55,41 @@ def test_every_map_covers_all_ten_enzymes_and_unlisted_is_not_guessed() -> None:
         for v in d["enzim"].values():
             assert v["durum"] in exp1_nebcutter.MAP_STATES
             assert ("konumlar" in v) == (v["durum"] == "koordinat")
+    # the PDF maps carry a "no sites" list: every one of our enzymes is covered for the plasmids, not for λ
+    assert all(v["durum"] != "harita_listelemiyor" for dna in ("pUC19", "pBR322") for v in MAPS["dizi"][dna]["enzim"].values())
+    assert {e for e, v in MAPS["dizi"]["lambda"]["enzim"].items() if v["durum"] == "harita_listelemiyor"} == {
+        "SmaI", "EcoRI", "BamHI", "HindIII", "PstI"}
+
+
+@pytest.mark.parametrize("dna", ["pUC19", "pBR322"])
+def test_location_of_sites_matches_module01_after_conversion(dna: str) -> None:
+    for enzyme, v in MAPS["dizi"][dna]["enzim"].items():
+        fst5 = AllEnzymes.get(enzyme).fst5
+        assert v["sites"] == [p + fst5 - 1 for p in v["sites_ham"]], (dna, enzyme)  # first base of site -> last base before cut
+        assert _cuts(dna, [enzyme]) == v["sites"], (dna, enzyme)
+        assert v["sites"] == v.get("konumlar", []), (dna, enzyme)  # the two NEB documents agree
+
+
+def test_location_of_sites_convention_examples() -> None:
+    # hand-checked: the document's number is where the recognition site starts, not the cut
+    seq = load_fasta(SEQ / "pUC19_NEB.fasta").sequence
+    assert seq[408 - 1:408 - 1 + 6] == "GGTACC" and seq[412 - 1:412 - 1 + 6] == "CCCGGG" and seq[435 - 1:435 - 1 + 6] == "CTGCAG"
+    p = MAPS["dizi"]["pUC19"]["enzim"]
+    assert (p["KpnI"]["sites_ham"], p["KpnI"]["konumlar"]) == ([408], [412])
+    assert (p["SmaI"]["sites_ham"], p["SmaI"]["konumlar"]) == ([412], [414])
+    assert (p["PstI"]["sites_ham"], p["PstI"]["konumlar"]) == ([435], [439])
+
+
+def test_puc19_genbank_reference() -> None:
+    entry = next(e for e in yaml.safe_load((SEQ / "sequences.yaml").read_text(encoding="utf-8"))["sequences"]
+                 if e["file"] == "pUC19_NEB.fasta")
+    assert "L09137" in entry["genbank_notu"] and "TODO" not in entry["genbank_notu"] and "puc19gbk.txt" in entry["genbank_notu_kaynagi"]
+    gbk = ROOT / MAPS["dizi"]["pUC19"]["genbank_dosyasi"]
+    if not gbk.is_file():
+        pytest.skip("NEB GenBank dosyası depoda yok (telif; URL + sha256 YAML'da).")
+    text = gbk.read_text(encoding="utf-8")
+    assert "COMMENT     See also GenBank accession L09137." in text
+    assert re.sub(r"[^acgt]", "", text.split("ORIGIN", 1)[1]).upper() == load_fasta(SEQ / "pUC19_NEB.fasta").sequence
 
 
 @pytest.mark.parametrize("name", list(ORIGINALS))
@@ -69,8 +107,11 @@ def test_neb_fasta_copy_length_and_topology(name: str) -> None:
 
 def test_scenario_csv_agrees_with_the_map_extraction() -> None:
     df = pd.read_csv(ROOT / "data" / "exp1_scenarios.csv", dtype=str).fillna("")
-    maps = df[df["kaynak"].str.startswith("NEB harita")]
-    assert len(maps) >= 20 and (df["kaynak"] == "NEBcutter V3").any()  # the S1 NEBcutter row stays
+    maps = df[df["kaynak"] == "NEB harita PDF"]
+    sites = df[df["kaynak"] == "NEB Location of Sites PDF"]
+    assert len(maps) >= 20 and len(sites) >= 20 and (df["kaynak"] == "NEBcutter V3").any()  # the S1 NEBcutter row stays
+    assert set(df["kaynak"]) == {"NEBcutter V3", "NEB harita PDF", "NEB Location of Sites PDF"}
+    assert set(sites["dna_dosyasi"]) == {"pUC19_NEB.fasta", "pBR322_NEB.fasta"}  # no "Location of Sites" document for λ
     by_file = {d["dna_dosyasi"]: d for d in MAPS["dizi"].values()}
     for _, row in maps.iterrows():
         d = by_file[row["dna_dosyasi"]]
@@ -80,6 +121,11 @@ def test_scenario_csv_agrees_with_the_map_extraction() -> None:
         else:
             pos = sorted({p for e in row["enzimler"].split(";") for p in d["enzim"][e].get("konumlar", [])})
             assert row["harita_kesim_konumlari"] == ";".join(map(str, pos))
+    for _, row in sites.iterrows():
+        d = by_file[row["dna_dosyasi"]]
+        pos = sorted({p for e in row["enzimler"].split(";") for p in d["enzim"][e]["sites"]})
+        assert row["harita_kesim_konumlari"] == ";".join(map(str, pos))
+        assert row["harita_durumu"] == ("koordinat" if pos else "kesim_yok")
     strain = maps[maps["bilinen_fark"] != ""]
     assert set(strain["dna_dosyasi"]) == {"lambda_NC_001416.1.fasta"} and strain["enzimler"].str.contains("HindIII").all()
 

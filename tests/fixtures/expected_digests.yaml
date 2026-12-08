@@ -17,7 +17,8 @@ cases:
     sequence_file: "pUC19_NEB.fasta"   # NEB FASTA, Merve 2026-12-08 (2686 bp, halkasal)
     enzymes: ["EcoRI", "HindIII"]
     circular: true
-    # NEB haritası: EcoRI 396, HindIII 447 (üst iplikte kesim konumu = kesimden önceki son baz).
+    # NEB haritası (PDF): EcoRI 396, HindIII 447 (üst iplikte kesim konumu = kesimden önceki son baz).
+    # "Location of Sites" belgesi de aynı (EcoRI 396, HindIII 447; ilk baz = kesimden önceki baz bu iki enzimde).
     # Parçalar bu iki koordinattan ve 2686 bp halkasal uzunluktan hesaplandı: 447 - 396 = 51; 2686 - 51 = 2635.
     expected_fragments: [2635, 51]
-    source: "NEB pUC19 haritası (data/references/neb/N3041-pUC19_Map.webp; NEB DNA Sequences and Maps Tool, https://www.neb.com/en-us/tools-and-resources/interactive-tools/dna-sequences-and-maps-tool); koordinatlar data/references/neb_harita_kesimleri.yaml"
+    source: "NEB pUC19 haritası, https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/puc19_map.pdf ; koordinatlar data/references/neb_harita_kesimleri.yaml"

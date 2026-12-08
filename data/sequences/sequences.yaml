@@ -28,7 +28,8 @@ sequences:
     download_date: "2026-12-08"
     source: "NEB, DNA Sequences and Maps Tool, https://www.neb.com/en-us/tools-and-resources/interactive-tools/dna-sequences-and-maps-tool"
     topology_note: "halkasal (FASTA başlığı [topology=circular]; 2686 bp)"
-    genbank_notu: "Merve: NEB pUC19 dosyası GenBank L09137'ye atıf yapıyor. İndirilen FASTA başlığında bu atıf yok (başlık: '>pUC19 [length=2686] [version=09-MAY-2008] [topology=circular] Cloning vector pUC19, complete sequence.'). TODO: Merve atfın yerini (NEB sayfası / harita) kaynaktan doğrulayacak."
+    genbank_notu: "NEB'in pUC19 GenBank dosyası (puc19gbk.txt) COMMENT satırı: 'See also GenBank accession L09137.' NEB pUC19 haritası başlığı: 'GenBank Accession #: L09137'. GenBank dosyasının ORIGIN dizisi bu FASTA ile birebir aynı (2686 bp, LOCUS: circular)."
+    genbank_notu_kaynagi: "NEB, https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/text-documents/puc19gbk.txt ; NEB pUC19 haritası, https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/puc19_map.pdf"
   # Merve, 2026-12-08: aynı NEB sayfası (orijinal: data/references/neb/pBR322fsa.txt, bayt bayt aynı kopya).
   # FASTA başlığı: [length=4361] [topology=circular]; harita: "pBR322, 4,361 bp".
   - file: "pBR322_NEB.fasta"
@@ -37,3 +38,5 @@ sequences:
     download_date: "2026-12-08"
     source: "NEB, DNA Sequences and Maps Tool, https://www.neb.com/en-us/tools-and-resources/interactive-tools/dna-sequences-and-maps-tool"
     topology_note: "halkasal (FASTA başlığı [topology=circular]; 4361 bp)"
+    genbank_notu: "NEB pBR322 haritası başlığı: 'GenBank Accession #: J01749'."
+    genbank_notu_kaynagi: "NEB pBR322 haritası, https://www.neb.com/~/media/NebUs/Page%20Images/Tools%20and%20Resources/Interactive%20Tools/DNA%20Sequences%20and%20Maps/pBR322_map.pdf"

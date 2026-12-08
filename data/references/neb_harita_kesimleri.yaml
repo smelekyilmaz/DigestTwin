@@ -1,5 +1,6 @@
 # NEB restriksiyon haritalarından çıkarılan kesim koordinatları (Deney 1 genişletme, 2026-12-08).
-# Dosyaları Merve indirdi: data/references/neb/ (orijinaller değiştirilmedi; sha256 aşağıda).
+# Dosyaları Merve indirdi: data/references/neb/ (orijinaller değiştirilmedi; sha256 ve URL aşağıda).
+# NEB dosyaları telif nedeniyle depoya EKLENMEZ (karar, 2026-12-08); bu YAML'daki URL + sha256 yeterlidir.
 # Kaynak sayfa: NEB "DNA Sequences and Maps Tool",
 #   https://www.neb.com/en-us/tools-and-resources/interactive-tools/dna-sequences-and-maps-tool
 #
@@ -16,10 +17,20 @@
 #   pUC19 SmaI 414: "ACCC" | "GGG"                       (CCC^GGG)
 #   pBR322 EcoRI 4359: "CAAG" | 4360–4361 "AA" + 1–3 "TTC" (G^AATTC, halka ekleminden geçer)
 #
-# OKUMA YÖNTEMİ: Lambda_map.pdf pdftotext (-layout) ile okundu. pUC19 ve pBR322 haritaları klasörde
-# PDF değil WEBP görsel olarak var (N3041-pUC19_Map.webp, pBR322_Map.webp); metin katmanı yok, koordinatlar
-# görselden elle (Claude) okundu -> Merve görselle karşılaştırıp onaylamalı. Bu iki görselde
-# "no restriction sites" listesi YOK; bu yüzden orada adı geçmeyen enzimler "harita_listelemiyor".
+# OKUMA YÖNTEMİ: harita PDF'leri pdftotext (-layout) ile okundu. pUC19 ve pBR322 koordinatları önce WEBP
+# görsellerden elle okunmuştu (2026-12-08, commit 9ec205e); PDF metniyle yeniden çıkarıldı: 13 koordinatın
+# tamamı aynı, fark yok. PDF'lerde "no restriction sites" listesi var -> pUC19'da XhoI, NotI; pBR322'de XbaI,
+# SmaI, XhoI, NotI, KpnI artık "kesim_yok" (görselde liste yoktu, "harita_listelemiyor" idi).
+#
+# "LOCATION OF SITES" BELGELERİ (pUC19_sites.pdf, pBR322_sites.pdf; pdftotext -raw): her enzimin TÜM kesim
+# yerleri. Belgede konvansiyon açıklaması YOK. Elle kontrol: koordinat = tanıma dizisinin üst iplikteki 5' ilk
+# bazı (eski konvansiyon), kesim yeri değil:
+#   pUC19 KpnI 408: 408–413 "GGTACC"; GGTAC^C -> kesimden önceki son baz 412 (harita: 412)
+#   pUC19 SmaI 412: 412–417 "CCCGGG"; CCC^GGG -> 414 (harita: 414)
+#   pUC19 PstI 435: "CTGCAG"; CTGCA^G -> 439 (harita: 439)
+#   pBR322 PstI 3607 -> 3611 (harita: 3611); pBR322 EcoRI 4359 (G^AATTC) -> 4359 (ilk baz = kesimden önceki baz)
+# Dönüşüm: kesimden önceki son baz = ilk baz + fst5 - 1 (fst5: Bio.Restriction, üst iplikte tanıma başından
+# kesime uzaklık; 10 enzimimizin hepsi palindromik, fst5 > 0). "sites_ham" belgedeki sayı, "sites" dönüştürülmüş.
 source: "NEB, DNA Sequences and Maps Tool, https://www.neb.com/en-us/tools-and-resources/interactive-tools/dna-sequences-and-maps-tool; indiren: Merve, 2026-12-08"
 konum_tanimi: "onceki_baz_1"
 dizi:
@@ -27,6 +38,8 @@ dizi:
     dna_dosyasi: "lambda_NC_001416.1.fasta"
     topoloji: "dogrusal"
     harita_dosyasi: "data/references/neb/Lambda_map.pdf"
+    harita_url: "https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf"
+    sites_dosyasi: ""   # λ için "Location of Sites" belgesi bulunamadı (Merve, 2026-12-08)
     harita_sha256: "20468ce2671a9693821dff156de8ef57b593ae81153bb4385c41bfde5b605c94"
     okuma: "pdftotext -layout"
     harita_basligi: "Lambda, 48,502 base pairs, GenBank Accession #: NC_001416"
@@ -46,38 +59,54 @@ dizi:
   pUC19:
     dna_dosyasi: "pUC19_NEB.fasta"
     topoloji: "halkasal"
-    harita_dosyasi: "data/references/neb/N3041-pUC19_Map.webp"
-    harita_sha256: "33740035358dc4cd78a41889826a45038a947c1b0e969938398eb92948c0d475"
-    okuma: "görselden elle (MCS kutusu ve MCS dizi şeridi)"
-    harita_basligi: "pUC19, 2,686 bp"
-    no_sites_listesi: "görselde yok"
+    harita_dosyasi: "data/references/neb/pUC19_map.pdf"
+    harita_url: "https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/puc19_map.pdf"
+    harita_sha256: "4e1c5cfc6d084d575672d457c5d9d4af9e2eaec57cf785b98bdb392538581257"
+    okuma: "pdftotext -layout (MCS kutusu ve 'no restriction sites' listesi)"
+    harita_basligi: "pUC19, 2,686 bp, GenBank Accession #: L09137"
+    no_sites_listesi_bizim_enzimler: "NotI, XhoI"
+    onceki_gorsel: {dosya: "data/references/neb/N3041-pUC19_Map.webp", sha256: "33740035358dc4cd78a41889826a45038a947c1b0e969938398eb92948c0d475", pdf_ile_fark: "yok"}
+    sites_dosyasi: "data/references/neb/pUC19_sites.pdf"
+    sites_url: "https://www.neb.com/en/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/puc19_sites.pdf"
+    sites_sha256: "eeaeca387421be19de17489b54b29ea8f5e8671875ab51a81f348da7be8c9ca2"
+    sites_no_sites_bizim_enzimler: "NotI, XhoI"
+    genbank_dosyasi: "data/references/neb/puc19gbk.txt.txt"   # indirilen dosyanın adı çift uzantılı
+    genbank_url: "https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/text-documents/puc19gbk.txt"
+    genbank_sha256: "8640b02d90b6cbdb28a43f5724246422c7c27d716e3c546d3c2691bd42c1f8e2"
+    genbank_comment: "See also GenBank accession L09137."   # satır 14; ORIGIN dizisi pUC19_NEB.fasta ile birebir aynı (2686 bp)
     enzim:
-      EcoRI: {durum: koordinat, konumlar: [396]}       # "ApoI - EcoRI 396"
-      KpnI: {durum: koordinat, konumlar: [412]}        # "Acc65I 408 - KpnI 412"
-      SmaI: {durum: koordinat, konumlar: [414]}
-      BamHI: {durum: koordinat, konumlar: [417]}
-      XbaI: {durum: koordinat, konumlar: [423]}
-      SalI: {durum: koordinat, konumlar: [429]}        # "SalI 429 - AccI 430 - HincII 431"
-      PstI: {durum: koordinat, konumlar: [439]}
-      HindIII: {durum: koordinat, konumlar: [447]}
-      XhoI: {durum: harita_listelemiyor}
-      NotI: {durum: harita_listelemiyor}
+      EcoRI: {durum: koordinat, konumlar: [396], sites_ham: [396], sites: [396]}      # "ApoI - EcoRI 396"
+      KpnI: {durum: koordinat, konumlar: [412], sites_ham: [408], sites: [412]}       # "Acc65I 408 - KpnI 412"
+      SmaI: {durum: koordinat, konumlar: [414], sites_ham: [412], sites: [414]}
+      BamHI: {durum: koordinat, konumlar: [417], sites_ham: [417], sites: [417]}
+      XbaI: {durum: koordinat, konumlar: [423], sites_ham: [423], sites: [423]}
+      SalI: {durum: koordinat, konumlar: [429], sites_ham: [429], sites: [429]}       # "SalI 429 - AccI 430 - HincII 431"
+      PstI: {durum: koordinat, konumlar: [439], sites_ham: [435], sites: [439]}
+      HindIII: {durum: koordinat, konumlar: [447], sites_ham: [447], sites: [447]}
+      XhoI: {durum: kesim_yok, sites_ham: [], sites: []}
+      NotI: {durum: kesim_yok, sites_ham: [], sites: []}
   pBR322:
     dna_dosyasi: "pBR322_NEB.fasta"
     topoloji: "halkasal"
-    harita_dosyasi: "data/references/neb/pBR322_Map.webp"
-    harita_sha256: "15fd879992e8feeb92ce0fda63905fc65bc5e2f37de45329295ae52064a54301"
-    okuma: "görselden elle"
-    harita_basligi: "pBR322, 4,361 bp"
-    no_sites_listesi: "görselde yok"
+    harita_dosyasi: "data/references/neb/pBR322_map.pdf"
+    harita_url: "https://www.neb.com/~/media/NebUs/Page%20Images/Tools%20and%20Resources/Interactive%20Tools/DNA%20Sequences%20and%20Maps/pBR322_map.pdf"
+    harita_sha256: "9c9c404333ae085ef9593735b821f247ec43e28cec88675bf7e4bc63f245adae"
+    okuma: "pdftotext -layout"
+    harita_basligi: "pBR322, 4,361 bp, GenBank Accession #: J01749"
+    no_sites_listesi_bizim_enzimler: "KpnI, NotI, SmaI, XbaI, XhoI"
+    onceki_gorsel: {dosya: "data/references/neb/pBR322_Map.webp", sha256: "15fd879992e8feeb92ce0fda63905fc65bc5e2f37de45329295ae52064a54301", pdf_ile_fark: "yok"}
+    sites_dosyasi: "data/references/neb/pBR322_sites.pdf"
+    sites_url: "https://www.neb.com/~/media/NebUs/Page%20Images/Tools%20and%20Resources/Interactive%20Tools/DNA%20Sequences%20and%20Maps/pBR322_sites.pdf"
+    sites_sha256: "e7857283adfc58979d180aeccca4093b8a799b0cceb0810f174b268ccc035671"
+    sites_no_sites_bizim_enzimler: "KpnI, NotI, SmaI, XbaI, XhoI"
     enzim:
-      HindIII: {durum: koordinat, konumlar: [29]}
-      BamHI: {durum: koordinat, konumlar: [375]}
-      SalI: {durum: koordinat, konumlar: [651]}        # "SalI 651 - AccI 652 - HincII 653"
-      PstI: {durum: koordinat, konumlar: [3611]}
-      EcoRI: {durum: koordinat, konumlar: [4359]}      # "ApoI - EcoRI 4359"
-      XbaI: {durum: harita_listelemiyor}
-      SmaI: {durum: harita_listelemiyor}
-      XhoI: {durum: harita_listelemiyor}
-      NotI: {durum: harita_listelemiyor}
-      KpnI: {durum: harita_listelemiyor}
+      HindIII: {durum: koordinat, konumlar: [29], sites_ham: [29], sites: [29]}
+      BamHI: {durum: koordinat, konumlar: [375], sites_ham: [375], sites: [375]}
+      SalI: {durum: koordinat, konumlar: [651], sites_ham: [651], sites: [651]}       # "SalI 651 - AccI 652 - HincII 653"
+      PstI: {durum: koordinat, konumlar: [3611], sites_ham: [3607], sites: [3611]}
+      EcoRI: {durum: koordinat, konumlar: [4359], sites_ham: [4359], sites: [4359]}   # "ApoI - EcoRI 4359"
+      XbaI: {durum: kesim_yok, sites_ham: [], sites: []}
+      SmaI: {durum: kesim_yok, sites_ham: [], sites: []}
+      XhoI: {durum: kesim_yok, sites_ham: [], sites: []}
+      NotI: {durum: kesim_yok, sites_ham: [], sites: []}
+      KpnI: {durum: kesim_yok, sites_ham: [], sites: []}

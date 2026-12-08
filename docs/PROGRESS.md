@@ -584,3 +584,25 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   dizileri de artar (koşulmadı; mevcut `results/exp4` önceki kayıtlarla üretildi).
 - Telif notu: NEB harita PDF/görselleri NEB'e aittir; `data/references/neb/` commit'e eklenmedi (çıkarım yaml'ında
   sha256 var). Depoya eklenip eklenmeyeceğine Melek karar verecek.
+
+## Deney 1: NEB harita PDF'leri ve "Location of Sites" belgeleri (2026-12-08)
+
+- Yeni NEB dosyaları (Merve; `data/references/neb/`, commit'e EKLENMEDİ — telif; URL + sha256
+  `data/references/neb_harita_kesimleri.yaml`'da): `pUC19_map.pdf`, `pBR322_map.pdf`, `pUC19_sites.pdf`,
+  `pBR322_sites.pdf`, `puc19gbk.txt.txt` (indirilen dosyanın adı çift uzantılı).
+- Harita PDF'leri pdftotext ile okundu: görselden elle okunan 13 pUC19/pBR322 koordinatının hepsi PDF metniyle
+  aynı (**fark yok**). PDF'lerde "no restriction sites" listesi var: pUC19'da XhoI, NotI; pBR322'de XbaI, SmaI,
+  XhoI, NotI, KpnI → "kesim_yok" (önceden "harita_listelemiyor"). Kaynak sütunu: "NEB harita PDF".
+- "Location of Sites" (pdftotext -raw): 10 enzimimizin tüm kesim yerleri. Belgede konvansiyon açıklaması yok; elle
+  kontrol (pUC19 KpnI 408 = "GGTACC" başı, SmaI 412 = "CCCGGG" başı, PstI 435 = "CTGCAG" başı; pBR322 PstI 3607):
+  koordinat = **tanıma dizisinin 5' ilk bazı** (eski konvansiyon). Dönüşüm: kesimden önceki son baz = ilk baz +
+  fst5 − 1 (Bio.Restriction). Dönüşümden sonra 20 enzim–plazmid çiftinin hepsi 01 ve harita PDF'iyle aynı. EcoRI,
+  BamHI, XbaI, SalI, HindIII'te ilk baz zaten kesimden önceki baz (fst5 = 1).
+- pUC19 L09137: `puc19gbk.txt` COMMENT satırı "See also GenBank accession L09137." (harita başlığında da
+  "GenBank Accession #: L09137"); GenBank ORIGIN dizisi `pUC19_NEB.fasta` ile birebir aynı. TODO kapatıldı.
+  pBR322 haritası başlığı: "GenBank Accession #: J01749" (not olarak eklendi).
+- Deney 1: 73 senaryo (S1 NEBcutter + 43 harita PDF + 29 Location of Sites). Sonuç: 67 uyuşuyor, 0 uyuşmuyor,
+  4 referans yok (λ SmaI, EcoRI, BamHI, PstI: λ için sites belgesi yok, harita 3+ kesimlileri listelemiyor),
+  2 "referans yok; bilinen tür farkı" (λ HindIII, λ EcoRI+HindIII). λ'nın durumu değişmedi.
+- Testler: `tests/test_neb_maps.py` genişletildi (sites dönüşümü ve 01 ile eşleşme, iki NEB belgesinin uyumu,
+  konvansiyon örnekleri, L09137 notu; GenBank dosyası yoksa ilgili kısım gerekçesiyle atlanır).
