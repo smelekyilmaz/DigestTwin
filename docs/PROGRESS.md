@@ -440,4 +440,27 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
   yazı dışarıda): **9 şerit** bulundu, figürde 26 kuyu var (her yarıda 13). Tespit kısmi; parametre değiştirilmedi.
   Bindirme: `results/exp3_literature/lanes_overlay.png`.
 - Test: `tests/test_literature_gel.py` (YAML yükleniyor; beklenen bantlar 01 çıktısıyla aynı). Sonuç eşiği testi yok.
-- **Bekleyen (Merve):** M2 ve M3 hangi kuyu numaraları (sol ve sağ yarı)? Aşama 2 bu onaydan sonra.
+- ~~**Bekleyen (Merve):** M2 ve M3 hangi kuyu numaraları?~~ Merve atadı ve onayladı (aşağıda).
+
+## Deney 3 (literatür jeli) — kuyu ataması ve aşama 2 (2026-12-08)
+
+- Kuyu ataması (Merve, bant desenine göre; etiketler kayık): M3 sol = otomatik şerit 5, M3 sağ = şerit 9. M2 sol
+  otomatik bulunamadı (**şerit sınırı hatası**: şerit 1 iki kuyuyu kapsıyor, M2 + komşu R); M2 sağ otomatik
+  bulunamadı. M2 aralıkları Merve'nin okumasından, yalnız 04 şerit profilinin tepesine hizalandı (sol 57–69 → 56–68,
+  sağ 255–268 → 253–266); kontrol görseli `lanes_manual_check.png` Merve onaylı. Aralıklar YAML'da donduruldu.
+- **Resmi (otomatik) sonuç:** M2 kuyuları tespit edilemedi (2/2), M3 bulundu (2/2); otomatik uçtan uca
+  karşılaştırma yapılamadı.
+- **Yarı-manuel** (ayrı etiket), koşudan önce sabitlenen kurallar: merdiven bp = 01 parçaları 05 birlikte göç
+  kuralıyla birleştirilmiş (M3: 5148 + 4973 → 5060); bant sayısı eşit değilse eşleme yok (elle eşleme yok); DNA
+  kaynağı bakteri / plazmit / faj; 04/05 ayarları değişmedi. Test A (M2 merdiven → M3 örnek) ve Test B (tersi),
+  sol/sağ, yerel interpolasyon + doğrusal:
+  - Test A sağ (6/7 bant), Test B sol ve sağ (10/11): kalibrasyon kurulamadı → puan yok.
+  - Test A sol: kalibrasyon kuruldu (7/7), yerel 73,8 ("iyi uyum", 9 eşleşen / 1 eksik / 1 fazla, kapsama 0,91),
+    doğrusal 15,2. **Ancak 7/7 tesadüf:** 7. tespit y = 482,2 px (görüntü alt kenarı, 491 px) ve 564 bp ile
+    eşlendi; 564 bp iki yarıda da tespit edilmedi. 2 027 bp altı tahminler bu noktaya dayanır → bu puan güvenilir
+    sayılmamalı. Kenar artefaktı olması hipotez. Betimsel (sonradan, resmi değil): ≥ 2 027 bp eşleşmelerde % hata
+    +8,9 / +3,4 / +2,8 / +4,5 / −1,0.
+  - Uzman sistem (Test A sol): K1 (fazla 2 119 bp), K9 (LOO %8,3 yerel / %38,8 doğrusal), K8a bilgi notu (5 060 bp).
+- Bulgu (yazılım): kuyu tespiti bu jelde zayıf (9/26), merdivende küçük/silik bantlar (564 bp) tespit edilmiyor, alt
+  kenar tespit olarak sayılabiliyor. TEST verisi olduğu için hiçbir parametre değiştirilmedi.
+- Çıktılar `results/exp3_literature/`: ozet.md, karsilastirmalar.csv, test*_bantlar.csv / _ozet.json, test*_overlay.png.

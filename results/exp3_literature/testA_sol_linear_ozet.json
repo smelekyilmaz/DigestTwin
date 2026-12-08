@@ -1,0 +1,102 @@
+{
+  "etiket": "YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",
+  "test": "A",
+  "yari": "sol",
+  "merdiven": "M2",
+  "ornek": "M3",
+  "kalibrasyon": "linear",
+  "kalibrasyon_notu": "Kalibrasyon: 7 nokta, doğrusal.",
+  "merdiven_seridi_bant_sayisi": 7,
+  "merdiven_bant_sayisi": 7,
+  "05": {
+    "beklenen_kaynak": "Modül 01 (λ NC_001416.1, doğrusal)",
+    "enzimler": [
+      "HindIII",
+      "EcoRI"
+    ],
+    "gozlenen_serit": "M3 sol (otomatik şerit 5)",
+    "veri_etiketi": "YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",
+    "tolerans_yuzde": 10.0,
+    "dna_kaynagi": "bakteri / plazmit / faj",
+    "kapsama": {
+      "karsilastirilabilir": 10,
+      "toplam_beklenen": 11,
+      "oran": 0.9090909090909091,
+      "esik": 0.5,
+      "uyari": null
+    },
+    "eslesme": {
+      "eslesen": 5,
+      "eksik": 5,
+      "fazla": 5,
+      "oran": 0.5,
+      "ortalama_mutlak_hata_yuzde": 4.165073575987076
+    },
+    "uyum_puani": 15.178802022368302,
+    "ham_agirlik_merkezi": 29.281093113848474,
+    "kategori": "zayıf uyum",
+    "neden": null,
+    "girdiler": {
+      "match_ratio": 0.5,
+      "error_pct": 4.165073575987076,
+      "extra_bands": 5.0
+    },
+    "tetiklenen_kurallar": [
+      {
+        "id": "F5",
+        "derece": 0.2783088080043079,
+        "cikti": "orta"
+      },
+      {
+        "id": "F6",
+        "derece": 0.29126839399676907,
+        "cikti": "orta"
+      },
+      {
+        "id": "F7",
+        "derece": 0.5,
+        "cikti": "zayif"
+      }
+    ],
+    "basit_esik_puani": 0.0,
+    "uzman": {
+      "mesaj": null,
+      "bulgular": [
+        {
+          "id": "K1",
+          "ad": "Kısmi kesim",
+          "olasi_aciklama": "Enzim DNA'yı tam kesmemiş olabilir (kısmi kesim).",
+          "gozlem": "Beklenmeyen bant(lar) 12 109, 6 442, 5 643, 2 785, 2 631 bp, beklenen en küçük (564 bp) ile en büyük (21 226 bp) bant arasında",
+          "sinirlilik": "Yöntem sınırlılığı (DigestTwin): koşul yalnız fazla bandın boyuna bakar; aynı konumdaki fazla bant başka nedenlerle de oluşabilir.",
+          "kaynak": "https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest (erişim 2026-12-08, kontrol: Merve)",
+          "tur": "",
+          "duzey": "olası açıklama",
+          "not": ""
+        },
+        {
+          "id": "K9",
+          "ad": "Kalibrasyon hatası yüksek",
+          "olasi_aciklama": "Kalibrasyon bu jelin merdivenini iyi açıklamıyor olabilir; tahmini bp değerleri ve bunlara dayanan eşleşmeler güvenilmez olabilir.",
+          "gozlem": "Kalibrasyon (doğrusal): R² = 0.9136, ortalama LOO hatası 38.81 % (eşik: R² ≥ 0.98, LOO ≤ 5.0 %)",
+          "sinirlilik": "Eşikler (LOO ≤ %5, R² ≥ 0,98) model tercihidir; yerel interpolasyonda R² tanımsızdır, yalnız LOO kullanılır.",
+          "kaynak": "model kuralı (DigestTwin yöntemi)",
+          "tur": "model kuralı (DigestTwin yöntemi)",
+          "duzey": "olası açıklama",
+          "not": ""
+        },
+        {
+          "id": "K8a",
+          "ad": "Birleşmiş beklenen bant",
+          "olasi_aciklama": "Beklenen bant, birlikte göç eşiği (config/gel.yaml, 0,02) nedeniyle birden fazla parçanın birleşmesidir; jelde tek bant görünebilir (model varsayımı).",
+          "gozlem": "Bu beklenen bant (5 060 bp) 5 148 ve 4 973 bp'lik parçaların birleşmesidir; jelde tek bant görünebilir (model varsayımı).",
+          "sinirlilik": "Eşik model tercihidir (görselleştirme varsayımı); doğrulanmış jel çözünürlüğü değildir.",
+          "kaynak": "Model kuralı (DigestTwin sanal jel birlikte göç eşiği; görselleştirme varsayımı)",
+          "tur": "model kuralı",
+          "duzey": "bilgi notu",
+          "not": ""
+        }
+      ],
+      "pasif_kurallar": []
+    }
+  }
+}

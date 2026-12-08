@@ -20,12 +20,22 @@ the range, never on band positions; peaks at the range edge are ignored (they cl
 neighbouring well). Output: results/exp3_literature/lanes_manual_check.png; the YAML gets
 ``kuyu_atamasi``. Stage 2 waits for Merve's approval of this picture.
 
+Stage 2 (``--asama2``; ranges approved by Merve 2026-12-08, frozen in the YAML): the official
+AUTOMATIC result (M2 wells not found, no automatic end-to-end comparison) and, labelled
+SEMI-MANUAL, Test A (M2 ladder -> M3 sample) and Test B (M3 ladder -> M2 sample) in both halves,
+each with local interpolation (Module 04 default) and linear calibration. Rules fixed before the
+run: ladder sizes = Module 01 fragments merged with the Module 05 co-migration rule (gel.yaml);
+automatic top-down pairing only when band counts agree (no manual mapping); DNA source
+bacterial/plasmid/phage (lambda); Module 04/05 settings unchanged.
+
     python -m experiments.exp3_literature
     python -m experiments.exp3_literature --manuel-kontrol
+    python -m experiments.exp3_literature --asama2
 """
 
 from __future__ import annotations
 
+import json
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -35,15 +45,28 @@ if __package__ in (None, ""):
 
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 import yaml  # noqa: E402
 
+from digesttwin.compare.comparison import compare  # noqa: E402
+from digesttwin.compare.expert import load_rules  # noqa: E402
+from digesttwin.compare.fuzzy import load_fuzzy_config  # noqa: E402
+from digesttwin.compare.matching import expected_bands as match_expected  # noqa: E402
 from digesttwin.digest import digest  # noqa: E402
+from digesttwin.enzymes import load_catalog  # noqa: E402
+from digesttwin.gel.ladders import Ladder  # noqa: E402
+from digesttwin.gel.virtual_gel import load_gel_settings  # noqa: E402
+from digesttwin.image.analysis import analyse  # noqa: E402
+from digesttwin.image.bands import detect_bands  # noqa: E402
+from digesttwin.image.calibration import METHOD_LABELS, METHOD_LINEAR, METHOD_LOCAL  # noqa: E402
+from digesttwin.image.lanes import LaneBox  # noqa: E402
+from digesttwin.models import DNA_SOURCE_BACTERIAL  # noqa: E402
 from digesttwin.image.lanes import detect_lanes, lane_profile  # noqa: E402
 from digesttwin.image.loader import load_image  # noqa: E402
 from digesttwin.image.preprocess import preprocess  # noqa: E402
 from digesttwin.image.settings import load_image_config  # noqa: E402
 from digesttwin.sequence_io import load_fasta  # noqa: E402
-from experiments.common import ROOT, out_dir, parser, save_fig, style, write_params  # noqa: E402
+from experiments.common import ROOT, out_dir, parser, save_fig, style, write_csv, write_params  # noqa: E402
 
 NAME = "exp3_literature"
 LABEL = "literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi)"
@@ -154,10 +177,29 @@ def overlay(img, lanes, crop: tuple[int, int, int, int], folder: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     p = parser(__doc__.splitlines()[0])
     p.add_argument("--manuel-kontrol", action="store_true", help="aşama 1b: Merve'nin kuyu ataması kontrol görseli")
+    p.add_argument("--asama2", action="store_true", help="aşama 2: resmi otomatik sonuç + yarı-manuel 4 karşılaştırma")
     args = p.parse_args(argv)
     folder = out_dir(args, NAME)
     style()
     meta = yaml.safe_load(META.read_text(encoding="utf-8"))
+    if args.asama2:
+        if "onaylandı" not in str(meta.get("kuyu_atamasi", {}).get("durum", "")):
+            print("Kuyu ataması onaylanmamış (YAML kuyu_atamasi.durum); aşama 2 çalıştırılmadı.")
+            return 1
+        rows = stage2(folder, meta)
+        write_summary(folder, rows)
+        write_params(folder, "Deney 3 (literatür jeli) — aşama 2", {
+            "resmi_otomatik_sonuc": AUTO_RESULT, "yari_manuel": SEMI, "testler": TESTS, "kalibrasyon": list(METHODS_2),
+            "kirpma_xyxy": list(CROP), "ayarlar": "config/image.yaml, fuzzy.yaml, gel.yaml, expert_rules.yaml (değiştirilmedi)",
+            "kuyu_atamasi": meta["kuyu_atamasi"]}, LABEL, status="aşama 2 tamamlandı",
+            notes=["TEST verisi: bu görsele bakarak hiçbir algoritma parametresi değiştirilmedi.",
+                   "Kuyular bant desenine bakılarak eşleştirildi (Merve); figür açıklamasındaki M2 = λ/HindIII, "
+                   "M3 = λ/HindIII+EcoRI bilgisiyle tutarlı.",
+                   f"Sol M2'deki fazla bantlar: '{LEAK_NOTE}'."])
+        print(pd.DataFrame(rows)[["test", "yari", "kalibrasyon", "merdiven_seridi_bant", "merdiven_bant_beklenen",
+                                  "kalibrasyon_durumu", "eslesen", "eksik", "fazla", "ort_mutlak_hata_yuzde", "kapsama",
+                                  "uyum_puani"]].to_string())
+        return 0
     if args.manuel_kontrol:
         meta["kuyu_atamasi"] = manual_check(folder)
         meta["lane_assignment"] = "Merve onayladı (2026-12-08); M2 elle (yarı-manuel), görsel onayı bekleniyor"
@@ -187,6 +229,189 @@ def main(argv: list[str] | None = None) -> int:
     for marker, info in meta["beklenen_bantlar"].items():
         print(marker, info["enzimler"], info["parcalar_bp"])
     return 0
+
+
+# --- stage 2 ---------------------------------------------------------------------------------------------------
+
+AUTO_RESULT = ("M2 kuyuları tespit edilemedi (2/2), M3 bulundu (2/2); otomatik uçtan uca karşılaştırma yapılamadı.")
+SEMI = "YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)"
+LEAK_NOTE = "komşu kuyudan sızma olabilir (hipotez)"
+METHODS_2 = (METHOD_LOCAL, METHOD_LINEAR)  # local = Module 04 default; linear for comparison
+HALVES = {"sol": ("M2 sol (Orientation A)", "M3 sol (Orientation A)"),
+          "sağ": ("M2 sağ (Orientation B)", "M3 sağ (Orientation B)")}
+TESTS = {"A": ("M2", "M3"), "B": ("M3", "M2")}  # (ladder marker, sample marker)
+
+
+def ladder_from(marker: str, info: dict, threshold: float) -> Ladder:
+    """Ladder sizes = Module 01 fragments merged with the Module 05 co-migration rule (gel.yaml threshold)."""
+    merged = [round(b.bp) for b in match_expected(info["parcalar_bp"], threshold)]
+    return Ladder(f"{marker} λ/{'+'.join(info['enzimler'])} (digesttwin 01, NC_001416.1)", tuple(sorted(merged, reverse=True)),
+                  info["kaynak"] + f"; birlikte göç eşiği {threshold} (gel.yaml) ile birleştirildi")
+
+
+def lane_boxes(meta: dict, half: str) -> dict[str, LaneBox]:
+    """Approved lanes in processed (cropped) px: M2 manual range, M3 automatic lane (frozen in the YAML)."""
+    m2_key, m3_key = HALVES[half]
+    a, b = meta["kuyu_atamasi"]["elle_yari_manuel"][m2_key]["hizalanmis_aralik_px"]
+    c, d = meta["kuyu_atamasi"]["otomatik"][m3_key]["x_px"]
+    off = CROP[0]
+    return {"M2": LaneBox(a - off, b - off + 1, f"M2 {half} (elle)", manual=True),
+            "M3": LaneBox(c - off, d - off + 1, f"M3 {half} (otomatik şerit {meta['kuyu_atamasi']['otomatik'][m3_key]['serit_no']})")}
+
+
+def band_table(out, half: str, sample: str) -> pd.DataFrame:
+    table = out.table()
+    y_by_no = {o.number: o.y for o in out.observed}
+    table.insert(0, "y_islenmis_px", [None if pd.isna(n) else round(y_by_no[int(n)], 2) for n in table["Gözlenen bant no"]])
+    table.insert(1, "y_orijinal_px", [None if v is None else round(v + CROP[1], 2) for v in table["y_islenmis_px"]])
+    if half == "sol" and sample == "M2":
+        table.loc[table["Durum"] == "fazla", "Not"] = LEAK_NOTE
+    return table
+
+
+def overlay_2(processed, lanes, analysis, out, path: Path, title: str) -> None:
+    fig, ax = plt.subplots(figsize=(4.2, 5.2))
+    x0 = max(0, min(l.x0 for l in lanes) - 40)
+    x1 = min(processed.image.shape[1], max(l.x1 for l in lanes) + 40)
+    ax.imshow(processed.image[:, x0:x1], cmap="gray", extent=(x0, x1, processed.image.shape[0], 0))
+    colours = {0: "#ffeb3b", 1: "#00e5ff"}
+    for i, lane in enumerate(lanes):
+        ax.add_patch(plt.Rectangle((lane.x0, 0), lane.width, processed.image.shape[0], fill=False, ec=colours[i], lw=0.8))
+        ax.text(lane.center, 6, ("merdiven: " if i == 0 else "örnek: ") + lane.name, color=colours[i], fontsize=5,
+                ha="center", va="top", bbox={"fc": "black", "ec": "none", "alpha": 0.7, "pad": 1})
+    for band in analysis.bands:
+        lane = lanes[band.lane]
+        bp, _ = analysis.estimate(band)
+        ax.plot([lane.x0 - 4, lane.x0 - 1], [band.y, band.y], color=colours[band.lane], lw=0.8)
+        if band.lane == 1:
+            ax.text(lane.x1 + 2, band.y, "—" if bp is None else f"{bp:,.0f}".replace(",", " "), color="white",
+                    fontsize=5, va="center")
+    ax.set_title(title, fontsize=6)
+    ax.axis("off")
+    ax.grid(False)
+    save_fig(fig, path, LABEL + "; " + SEMI)
+
+
+def stage2(folder: Path, meta: dict) -> list[dict]:
+    cfg = load_image_config()
+    gel_cfg, _ = load_gel_settings()
+    threshold = gel_cfg.comigration_log10_threshold
+    fuzzy_cfg, rules = load_fuzzy_config(), load_rules()
+    seq = load_fasta(LAMBDA).sequence
+    meth = {e.name: e.methylation_map for e in load_catalog().enzymes}
+    img, processed, _ = detect(CROP)
+    rows = []
+    for test, (lad, smp) in TESTS.items():
+        for half in HALVES:
+            boxes = lane_boxes(meta, half)
+            lanes = [replace(boxes[lad], is_ladder=True), boxes[smp]]
+            bands = detect_bands(processed.image, lanes, cfg.bands)
+            ladder = ladder_from(lad, meta["beklenen_bantlar"][lad], threshold)
+            sample = meta["beklenen_bantlar"][smp]
+            n_lad = sum(b.lane == 0 for b in bands)
+            for method in METHODS_2:
+                tag = f"test{test}_{'sol' if half == 'sol' else 'sag'}_{method}"
+                analysis = analyse(image_name=IMAGE.name, image_sha=img.sha256, processed=processed, lanes=lanes,
+                                   bands=bands, ladder=ladder, mapping=None, label=None, tolerance_px=cfg.tolerance_px,
+                                   min_linear=cfg.min_points_linear, min_quadratic=cfg.min_points_quadratic, method=method)
+                analysis = replace(analysis, data_label=SEMI)
+                out = compare(fragments=sample["parcalar_bp"], enzymes=tuple(sample["enzimler"]),
+                              source="Modül 01 (λ NC_001416.1, doğrusal)", analysis=analysis, lane_index=1,
+                              fuzzy_cfg=fuzzy_cfg, rules=rules, comigration_threshold=threshold, sequence=seq,
+                              circular=False, methylation=meth, dna_source=DNA_SOURCE_BACTERIAL)
+                table = band_table(out, half, smp) if out.match is not None else pd.DataFrame()
+                if len(table):
+                    write_csv(table, folder / f"{tag}_bantlar.csv", LABEL + "; " + SEMI)
+                (folder / f"{tag}_ozet.json").write_text(json.dumps(
+                    {"etiket": SEMI, "test": test, "yari": half, "merdiven": lad, "ornek": smp, "kalibrasyon": method,
+                     "kalibrasyon_notu": analysis.calibration_note, "merdiven_seridi_bant_sayisi": n_lad,
+                     "merdiven_bant_sayisi": len(ladder.bands_bp), "05": out.summary()},
+                    ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+                if method == METHOD_LOCAL:
+                    overlay_2(processed, lanes, analysis, out, folder / f"test{test}_{'sol' if half == 'sol' else 'sag'}_overlay.png",
+                              f"Test {test}, {half} yarı — merdiven {lad}, örnek {smp} ({METHOD_LABELS[method]})\n{SEMI}")
+                ex = out.expert
+                m = out.match
+                rows.append({
+                    "test": test, "yari": half, "merdiven": lad, "ornek": smp, "kalibrasyon": METHOD_LABELS[method],
+                    "merdiven_seridi_bant": n_lad, "merdiven_bant_beklenen": len(ladder.bands_bp),
+                    "merdiven_bant_y_px": ", ".join(f"{b.y:.1f}" for b in bands if b.lane == 0),
+                    "merdiven_bp": ", ".join(str(v) for v in ladder.bands_bp),
+                    "goruntu_yuksekligi_px": int(processed.image.shape[0]),
+                    "kalibrasyon_durumu": "kuruldu" if analysis.calibration else f"kurulamadı: {analysis.calibration_note}",
+                    "ornek_seridi_bant": sum(b.lane == 1 for b in bands), "beklenen_bant": len(out.expected),
+                    "eslesen": None if m is None else len(m.pairs), "eksik": None if m is None else len(m.missing),
+                    "fazla": None if m is None else len(m.extra),
+                    "kalibrasyon_disi_beklenen": None if m is None else len(m.excluded_expected),
+                    "ort_mutlak_hata_yuzde": None if m is None or m.mean_abs_error_pct is None else round(m.mean_abs_error_pct, 2),
+                    "kapsama": None if out.coverage is None else round(out.coverage, 3),
+                    "uyum_puani": None if out.fuzzy.score is None else round(out.fuzzy.score, 1), "kategori": out.fuzzy.category, "puan_yok_nedeni": out.fuzzy.reason,
+                    "kapsama_uyarisi": out.coverage_warning,
+                    "uzman_mesaji": None if ex is None else ex.message,
+                    "uzman_aciklamalari": None if ex is None else " | ".join(f"[{f.rule.id}] {f.rule.name} ({f.level}): {f.evidence}" for f in ex.explanations),
+                    "uzman_notlari": None if ex is None else " | ".join(f"[{f.rule.id}] {f.note or f.evidence}" for f in ex.notes + ex.info),
+                })
+    return rows
+
+
+def write_summary(folder: Path, rows: list[dict]) -> None:
+    df = pd.DataFrame(rows)
+    write_csv(df, folder / "karsilastirmalar.csv", LABEL + "; " + SEMI)
+    lines = ["# Deney 3 (literatür jeli) — özet", "",
+             f"Veri: {LABEL}. DiBartolomeis SM, CBE—Life Sci Educ 2011;10(1):95–110, Figure 3 "
+             "(DOI 10.1187/cbe.10-07-0098, PMC3046893), CC BY-NC-SA 3.0. TEST verisi: bu görsele göre hiçbir "
+             "algoritma parametresi değiştirilmedi; dev set (nathan_gels) ile karıştırılmaz.", "",
+             "## Resmi sonuç (otomatik)", "", f"**{AUTO_RESULT}**", "",
+             "- M2 sol: şerit sınırı hatası (otomatik şerit 1 iki kuyuyu kapsıyor: M2 ve komşu plazmit kuyusu R).",
+             "- M2 sağ: kuyu (şerit 5 ile 6 arası) otomatik bulunamadı.",
+             "- Kuyu tespiti için yalnız jel alanına kırpıldı (x 30–436, y 25–516); kırpmasız 0 şerit, kırpmalı 9/26 şerit.", "",
+             f"## {SEMI} — 4 karşılaştırma × 2 kalibrasyon", "",
+             "Kuyu ataması Merve (2026-12-08, bant desenine göre). M2 aralıkları elle (profil tepesine hizalı: sol 56–68, "
+             "sağ 253–266 px), M3 otomatik şerit 5 / 9. Merdiven bp = 01 parçaları, 05 birlikte göç kuralıyla (gel.yaml "
+             "0,02) birleştirilmiş; bant sayısı eşit değilse eşleme yapılmaz (elle eşleme yok). DNA kaynağı: "
+             "bakteri / plazmit / faj (λ). Kalibrasyon: yerel interpolasyon (04 varsayılanı) ve doğrusal.", ""]
+    cols = ["test", "yari", "kalibrasyon", "merdiven_seridi_bant", "merdiven_bant_beklenen", "kalibrasyon_durumu",
+            "eslesen", "eksik", "fazla", "kalibrasyon_disi_beklenen", "ort_mutlak_hata_yuzde", "kapsama", "uyum_puani", "kategori"]
+    lines.append("| " + " | ".join(cols) + " |")
+    lines.append("|" + "---|" * len(cols))
+    for r in rows:
+        lines.append("| " + " | ".join("—" if r[c] is None or (isinstance(r[c], float) and pd.isna(r[c])) else str(r[c]) for c in cols) + " |")
+    lines += ["", "### Merdiven şeridi bant konumları (işlenmiş görüntü, y px; yükseklik "
+              f"{rows[0]['goruntu_yuksekligi_px']} px)", ""]
+    seen = set()
+    for r in rows:
+        key = (r["test"], r["yari"])
+        if key not in seen:
+            seen.add(key)
+            lines.append(f"- Test {r['test']}, {r['yari']} (merdiven {r['merdiven']}): {r['merdiven_seridi_bant']} bant, "
+                         f"y = {r['merdiven_bant_y_px']}; merdiven bp = {r['merdiven_bp']}")
+    lines += ["", "### İnceleme notu (sonuçlar görüldükten sonra yazıldı; sonuç değiştirilmedi)", "",
+              "- Test A sol: merdiven şeridinde bant sayısı (7) merdivenle tesadüfen eşit. 7. tespit y = 482,2 px, yani "
+              "işlenmiş görüntünün alt kenarında (yükseklik 491 px); üstten alta eşlemede 564 bp ile eşlendi. Sağ M2'de "
+              "aynı ilk 6 bant var, bu tespit yok; 564 bp bandı iki yarıda da tespit edilmedi. Alt kenardaki tespitin "
+              "kenar artefaktı olması hipotezdir (test edilmedi). Sonuç: 2 027 bp'nin altındaki tahminler bu yanlış "
+              "olabilecek noktaya dayanır; Test A sol puanı (73,8 yerel / 15,2 doğrusal) bu nedenle güvenilir sayılmamalı. "
+              "Sayı eşitliği doğru eşlemeyi garanti etmez (Deney 3 gerçek, 10_Thermo ile aynı durum).",
+              "- Betimsel (sonradan): Test A sol, yerel interpolasyon, yalnız gerçek merdiven noktaları arasında kalan "
+              "eşleşmeler (beklenen ≥ 2 027 bp): % hata +8,90 (21 226), +3,39 (5 060 = 5 148 + 4 973), +2,80 (4 268), "
+              "+4,53 (3 530), −0,96 (2 027). Bu alt küme önceden belirlenmedi; resmi sonuç değildir.",
+              "- Test A sağ (6/7) ve Test B sol/sağ (10/11): bant sayısı tutmadığı için kalibrasyon kurulmadı (elle eşleme "
+              "kuralla yasak). Kalibrasyon notundaki \"elle eşleme tablosunu doldurun\" ifadesi uygulamanın standart "
+              "mesajıdır; bu deneyde uygulanmadı."]
+    lines += ["", "### Uzman sistem (olası açıklamalar; kesin neden değil)", ""]
+    for r in rows:
+        if r["uzman_mesaji"] is None and r["uzman_aciklamalari"] is None:
+            lines.append(f"- Test {r['test']}, {r['yari']}, {r['kalibrasyon']}: uzman sistem çalıştırılmadı (kalibrasyon yok).")
+            continue
+        lines.append(f"- Test {r['test']}, {r['yari']}, {r['kalibrasyon']}: {r['uzman_mesaji'] or ''} "
+                     f"{r['uzman_aciklamalari'] or ''} {('Notlar: ' + r['uzman_notlari']) if r['uzman_notlari'] else ''}".rstrip())
+    lines += ["", "## Notlar", "",
+              f"- Sol M2'de fazla bant çıkarsa tabloda \"{LEAK_NOTE}\" diye işaretlidir; aralık değiştirilmedi.",
+              "- Görünmeyen / eksik / birleşmiş bantlar için biyolojik açıklama yazılmadı (hipotez, kaynak gerekli).",
+              "- Uyum puanı kesin doğruluk veya olasılık değildir; bulanık üyelikler model tercihidir.",
+              "- λ/HindIII bu dizide 7 parça (6682 bp; ticari belgelerde 6557 + 125 bp) — açıklama ve kaynak Merve'den bekleniyor.",
+              "- Bant tabloları: test{A,B}_{sol,sag}_{local,linear}_bantlar.csv; özet JSON'lar aynı adla; bindirmeler test*_overlay.png."]
+    (folder / "ozet.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

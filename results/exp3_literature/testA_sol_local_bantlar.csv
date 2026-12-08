@@ -1,0 +1,13 @@
+﻿veri_etiketi,y_islenmis_px,y_orijinal_px,Durum,Beklenen bp,Beklenen parçalar,Gözlenen bp,Gözlenen bant no,% hata,Not
+"literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",48.35,73.35,eşleşti,21226.0,21226,23116.0,1.0,8.9,
+"literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",129.41,154.41,eşleşti,5060.0,5148 + 4973,5231.0,2.0,3.39,birlikte göç
+"literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",146.41,171.41,eşleşti,4268.0,4268,4387.0,3.0,2.8,
+"literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",167.88,192.88,eşleşti,3530.0,3530,3690.0,4.0,4.53,
+"literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",244.42,269.42,eşleşti,2027.0,2027,2008.0,6.0,-0.96,
+"literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",266.6,291.6,eşleşti,1904.0,1904,1783.0,7.0,-6.33,
+"literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",284.21,309.21,eşleşti,1709.0,1709,1623.0,8.0,-5.02,
+"literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",325.63,350.63,eşleşti,1375.0,1375,1301.0,9.0,-5.37,
+"literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",371.87,396.87,eşleşti,947.0,947,1017.0,10.0,7.34,
+"literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",,,eksik,831.0,831,,,,tolerans içinde gözlenen bant yok
+"literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",237.11,262.11,fazla,,,2119.0,5.0,,beklenmeyen bant
+"literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",,,karşılaştırma dışı,564.0,564,,,,kalibrasyon aralığı dışında; bu jelde ölçülemez
