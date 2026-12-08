@@ -3,7 +3,7 @@
 Restriksiyon enzimleriyle DNA kesimini simüle eden, genetik algoritmayla enzim kombinasyonu arayan, sanal jel çizen, gerçek jel fotoğrafını analiz eden ve beklenen ile gözlenen bantları bulanık mantık ve uzman sistemle karşılaştıran, çevrimdışı çalışan bir Streamlit uygulaması.
 
 Durum: **Aşama 8 (sergi hazırlığı)** — beş bilimsel modül (01–05), deneyler ve demo verisi hazır. İki gerçek merdiven
-(NEB N0550, Thermo 10787018) `config/ladders.yaml`'da; uzman sistem kural tabanı dolu (K7/K8 kaynak bekliyor); bp'si bilinen sindirim jelleri bekleniyor. Ayrıntı: [docs/PROGRESS.md](docs/PROGRESS.md),
+(NEB N0550, Thermo 10787018) `config/ladders.yaml`'da; uzman sistem kural tabanı dolu (10 kural); bp'si bilinen sindirim jelleri bekleniyor. Ayrıntı: [docs/PROGRESS.md](docs/PROGRESS.md),
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), demo akışı: [docs/DEMO.md](docs/DEMO.md).
 
 ## Başka bir bilgisayarda kurulum ve çalıştırma (Windows, 5 adım)

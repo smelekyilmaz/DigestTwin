@@ -35,6 +35,7 @@ from digesttwin.models import DigestResult
 # navigation). Written by ui/tab1.py on every run.
 DNA_RECORD = "dna_record"  # SequenceRecord | None (None = no valid DNA)
 DNA_CIRCULAR = "dna_circular"  # bool
+DNA_SOURCE = "dna_source_value"  # models.DNA_SOURCE_* (Module 01 "DNA kaynağı"; read by the comparison)
 TAB1_ENZYMES = "tab1_enzymes"  # list[str]; Module 02 "apply" writes here
 
 DIGEST = "digest"

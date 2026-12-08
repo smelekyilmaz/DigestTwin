@@ -11,7 +11,8 @@ import pandas as pd
 import streamlit as st
 
 from digesttwin.compare.comparison import STATUS_EXCLUDED, STATUS_EXTRA, STATUS_MATCHED, STATUS_MISSING, Outcome, compare
-from digesttwin.compare.expert import load_rules
+from digesttwin.compare.expert import LEVEL_LOWER, load_rules
+from digesttwin.models import DNA_SOURCE_LABELS, DNA_SOURCE_UNKNOWN
 from digesttwin.compare.report import URL_RE
 from digesttwin.enzymes import load_catalog
 from digesttwin.compare.fuzzy import INPUT_LABELS, INPUT_NAMES, SCALE_FORMULA, SCORE_NOTE, FuzzyConfig, describe_rules, load_fuzzy_config, membership_curves
@@ -23,6 +24,7 @@ from ui.gel_lanes import current_gel_lanes
 from ui.session import (
     COMPARISON,
     DNA_CIRCULAR,
+    DNA_SOURCE,
     DNA_RECORD,
     GA_FINGERPRINT,
     GA_RESULT,
@@ -224,13 +226,17 @@ def _expert_section(outcome: Outcome) -> None:
     if ex is None:
         st.markdown("_Uzman sistem çalıştırılmadı: veri yetersiz._")
         return
+    st.caption(f"DNA kaynağı (01): {outcome.dna_source_label}. Metilasyon kuralları bu seçime göre gösterilir.")
     if ex.message:
         st.info(ex.message)
-    for finding in ex.findings:
+    for finding in ex.explanations:
         r = finding.rule
         kind = f" _({r.kind})_" if r.kind else ""
-        st.info(f"**[{r.id}] {r.name}**{kind} — Olası açıklama: {r.explanation}\n\nGözlem: {finding.evidence}\n\n"
+        lower = f"\n\n_Daha düşük olasılık: {finding.note}._" if finding.level == LEVEL_LOWER else ""
+        st.info(f"**[{r.id}] {r.name}**{kind} — Olası açıklama: {r.explanation}{lower}\n\nGözlem: {finding.evidence}\n\n"
                 f"Sınırlılık: {r.limitation}\n\nKaynak: {source_markdown(r.source)}")
+    for finding in ex.notes:
+        st.caption(f"Not ({finding.rule.id}, düşük öncelik): {finding.note} Kaynak: {source_markdown(finding.rule.source)}")
     if ex.inactive:
         st.caption(f"Pasif {len(ex.inactive)} kural (kaynak bekleniyor): " + "; ".join(f"{rid} — {why}" for rid, why in ex.inactive))
     st.caption("Açıklamalar olası açıklamalardır, kesin neden değildir.")
@@ -279,13 +285,16 @@ def render() -> None:
     src = sources[choice]
     record = st.session_state.get(DNA_RECORD)
     st.caption(f"DNA: {record.name if record else '—'} ({len(record.sequence) if record else '—'} bp, "
-               f"{'halkasal' if st.session_state.get(DNA_CIRCULAR) else 'doğrusal'}) · enzimler: {', '.join(src['enzymes'])} · "
+               f"{'halkasal' if st.session_state.get(DNA_CIRCULAR) else 'doğrusal'}; kaynak: "
+               f"{DNA_SOURCE_LABELS.get(st.session_state.get(DNA_SOURCE) or DNA_SOURCE_UNKNOWN)}) · enzimler: {', '.join(src['enzymes'])} · "
                f"görüntü: {analysis.image_name} · veri etiketi: **{analysis.data_label}**")
     if analysis.data_label == "sentetik":
         st.caption("Gözlenen veri SENTETİK: sonuç yazılım testidir, gerçek deney sonucu değildir.")
 
     lane_index = lanes[names.index(lane_name)]
-    fp = payload_fingerprint([src["fp"], st.session_state.get(REALGEL_FINGERPRINT), lane_index, float(tol)])
+    dna_source = st.session_state.get(DNA_SOURCE) or DNA_SOURCE_UNKNOWN
+    # the DNA source is part of the fingerprint: changing it invalidates the expert system result
+    fp = payload_fingerprint([src["fp"], st.session_state.get(REALGEL_FINGERPRINT), lane_index, float(tol), dna_source])
     invalidate_result(st.session_state, COMPARISON, fp)
     outcome: Outcome | None = current_result(st.session_state, COMPARISON, fp)
     if outcome is None:
@@ -293,7 +302,7 @@ def render() -> None:
                           lane_index=lane_index, fuzzy_cfg=fuzzy_cfg, rules=rules,
                           comigration_threshold=gel_cfg.comigration_log10_threshold, tolerance_pct=float(tol),
                           sequence=record.sequence if record else None, circular=bool(st.session_state.get(DNA_CIRCULAR)),
-                          methylation=_methylation_table())
+                          methylation=_methylation_table(), dna_source=dna_source)
         store_result(st.session_state, COMPARISON, outcome, fp)
 
     st.subheader("2. Beklenen ve gözlenen")

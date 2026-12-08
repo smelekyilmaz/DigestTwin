@@ -14,8 +14,17 @@
 #   cpg_duyarli_eksik                         eksik bandın kesimini yapan enzim CpG duyarlı
 #   kesilmemis_tek_bant                       tek gözlenen bant, kesilmemiş DNA boyunda (tolerans), kesim bekleniyordu
 #   halkasal_fazla_bant                       DNA halkasal ve fazla bant var; en_az (1)
-#   sistematik_kayma                          yon (buyuk | kucuk), en_az_yuzde (3.0), en_az_cift (3), oran (0.8)
-#   birlikte_goc_adayi                        en_fazla_log10_fark (0.05)
+#   sistematik_sapma                          eşleşmelerin en az "oran"ı aynı yönde VE medyan |% hata| > en_az_medyan_yuzde;
+#                                             en_az_cift (3)
+#   eksik_bant_birlikte_goc                   eksik bant, başka bir beklenen parçayla |Δlog10 bp| < esik_log10
+#                                             ("gel.yaml" = config/gel.yaml birlikte göç eşiği)
+#   (eski: sistematik_kayma, birlikte_goc_adayi — kullanılmıyor)
+#
+# Gösterim (isteğe bağlı alanlar):
+#   dna_kaynagi: {bakteri | okaryotik | bilinmiyor: tam | not | gizli}   (varsayılan tam; 01'deki "DNA kaynağı")
+#   not_metni: "not" gösteriminde tek satırlık düşük öncelikli metin
+#   oncelikli_oldugu: [kural id]   bu kural bir eksik bant için tetiklenirse, listelenen kurallar aynı bant için
+#                                  "daha düşük olasılık" olarak sonra gösterilir
 #   kalibrasyon_hatasi_yuksek                 en_fazla_loo_yuzde (5.0), en_az_r2 (0.98)
 # Eşik değerleri ayarlanabilir model tercihleridir; doğrulanmış bilimsel eşik değildir.
 source: "Merve, 2026-12-08; her kuralın kaynağı kendi kaydında (erişim 2026-12-08, kontrol: Merve)"
@@ -42,14 +51,17 @@ rules:
   - id: K4
     ad: "Dam/Dcm metilasyon engeli"
     kosul: {fonksiyon: metilasyon_ortusmesi, parametreler: {turler: [dam, dcm]}}
+    dna_kaynagi: {bakteri: tam, bilinmiyor: tam, okaryotik: gizli}  # Dam/Dcm bakteriyel metilasyondur
     aciklama: "Bakteriden izole edilen DNA'da metilasyon bu kesimi engellemiş olabilir."
     sinirlilik: "λ DNA'da Dam bölgeleri yalnız kısmen (~%50) metillenmiştir; kısmi kesim deseni görülebilir."
     kaynak: "https://www.neb.com/en-us/tools-and-resources/selection-charts/dam-dcm-and-cpg-methylation (erişim 2026-12-08, kontrol: Merve)"
   - id: K4b
     ad: "CpG metilasyonu notu"
     kosul: {fonksiyon: cpg_duyarli_eksik, parametreler: {}}
+    dna_kaynagi: {okaryotik: tam, bilinmiyor: not, bakteri: gizli}
+    not_metni: "DNA ökaryotik kaynaklıysa CpG metilasyonu da olası."
     aciklama: "DNA ökaryotik kaynaklıysa CpG metilasyonu kesimi engellemiş olabilir; bakteri kaynaklı DNA'da (plazmit, λ) beklenmez."
-    sinirlilik: "Yöntem sınırlılığı (DigestTwin): DNA'nın kaynağı (ökaryot/bakteri) bilinmez; koşul yalnız enzimin CpG duyarlılığına bakar, dizide CpG örtüşmesini aramaz."
+    sinirlilik: "Yöntem sınırlılığı (DigestTwin): DNA kaynağı 01'deki kullanıcı seçimidir; koşul yalnız enzimin CpG duyarlılığına bakar, dizide CpG örtüşmesini aramaz. EcoRI '(scol)' değeri kısmi/belirsiz sayılır."
     kaynak: "https://www.neb.com/en-us/tools-and-resources/selection-charts/dam-dcm-and-cpg-methylation (erişim 2026-12-08, kontrol: Merve)"
   - id: K5
     ad: "Kesim gerçekleşmemiş"
@@ -65,16 +77,19 @@ rules:
     kaynak: "https://www.neb.com/en/faqs/what-are-the-additional-bands-i-see-on-the-gel (erişim 2026-12-08, kontrol: Merve)"
   - id: K7
     ad: "Sistematik bp sapması"
-    kosul: {fonksiyon: sistematik_kayma, parametreler: {yon: buyuk, en_az_yuzde: 3.0, en_az_cift: 3}}
-    aciklama: "TODO: Merve"
-    sinirlilik: "TODO: Merve"
-    kaynak: "TODO: Merve"
+    # oran ve en_az_medyan_yuzde: model tercihi (ayarlanabilir), doğrulanmış eşik değil
+    kosul: {fonksiyon: sistematik_sapma, parametreler: {oran: 0.8, en_az_medyan_yuzde: 5.0, en_az_cift: 3}}
+    aciklama: "Sapma biyolojik değil ölçüm kaynaklı olabilir: yanlış merdiven seçimi ya da jelin agaroz yüzdesi bu boy aralığına uygun değil. Önce merdiven ve jel koşullarını kontrol edin."
+    sinirlilik: "Eşikler (aynı yönde en az %80, medyan |% hata| > %5) model tercihidir."
+    kaynak: "Thermo Fisher 1 Kb Plus DNA Ladder Product Information Sheet MAN0000898 Rev. A.0 (agaroz yüzdesi–parça boyu tablosu), https://assets.thermofisher.com/TFS-Assets/LSG/manuals/1Kb_Plus_DNA_ladder_man.pdf (erişim 2026-12-08, kontrol: Merve)"
   - id: K8
     ad: "Birlikte göç"
-    kosul: {fonksiyon: birlikte_goc_adayi, parametreler: {en_fazla_log10_fark: 0.05}}
-    aciklama: "TODO: Merve"
-    sinirlilik: "TODO: Merve"
-    kaynak: "TODO: Merve"
+    tur: "model kuralı"
+    kosul: {fonksiyon: eksik_bant_birlikte_goc, parametreler: {esik_log10: "gel.yaml"}}
+    aciklama: "Bu iki parçanın boyu çok yakın; jelde ayrılmadan tek bant görünmüş olabilir. Eksik bant gerçek bir kayıp değil, birleşme olabilir."
+    sinirlilik: "Eşik, config/gel.yaml'daki birlikte göç eşiğidir (görselleştirme varsayımı; doğrulanmış jel çözünürlüğü değil)."
+    kaynak: "Model kuralı (DigestTwin sanal jel birlikte göç eşiği; görselleştirme varsayımı)"
+    oncelikli_oldugu: [K4, K4b]
   - id: K9
     ad: "Kalibrasyon hatası yüksek"
     tur: "model kuralı (DigestTwin yöntemi)"

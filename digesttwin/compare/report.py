@@ -16,6 +16,7 @@ from datetime import datetime
 
 from digesttwin import __version__
 from digesttwin.compare.comparison import Outcome
+from digesttwin.compare.expert import LEVEL_LOWER
 from digesttwin.compare.fuzzy import SCALE_FORMULA, SCORE_NOTE
 from digesttwin.gel.virtual_gel import GelResult
 from digesttwin.gel.virtual_gel import LIMITATION_NOTE as GEL_LIMITATION
@@ -136,11 +137,15 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
         else:
             passive = (("Pasif kurallar (kaynak bekleniyor): " + "; ".join(f"{rid} — {why}" for rid, why in ex.inactive),)
                        if ex.inactive else ())
+            head = (f"DNA kaynağı (01): {outcome.dna_source_label}",)
             findings = tuple(
-                f"[{fd.rule.id}] {fd.rule.name}{' (' + fd.rule.kind + ')' if fd.rule.kind else ''} — Olası açıklama: "
+                f"[{fd.rule.id}] {fd.rule.name}{' (' + fd.rule.kind + ')' if fd.rule.kind else ''}"
+                f"{' — DAHA DÜŞÜK OLASILIK (' + fd.note + ')' if fd.level == LEVEL_LOWER else ''} — Olası açıklama: "
                 f"{fd.rule.explanation} (Gözlem: {fd.evidence}; sınırlılık: {fd.rule.limitation}; kaynak: {fd.rule.source})"
-                for fd in ex.findings)
-            s.append(Section("Uzman sistem açıklamaları", ((ex.message,) if ex.message else findings) + passive))
+                for fd in ex.explanations)
+            notes = tuple(f"Not ({fd.rule.id}, düşük öncelik): {fd.note} Kaynak: {fd.rule.source}" for fd in ex.notes)
+            s.append(Section("Uzman sistem açıklamaları",
+                             head + ((ex.message,) if ex.message else ()) + findings + notes + passive))
     else:
         s.append(Section("Uyum puanı"))
         s.append(Section("Uzman sistem açıklamaları"))

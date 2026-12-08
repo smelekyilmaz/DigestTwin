@@ -9,6 +9,13 @@ import pandas as pd
 import streamlit as st
 
 from digesttwin.demo import load_demo
+from digesttwin.models import (
+    DNA_SOURCE_BACTERIAL,
+    DNA_SOURCE_EUKARYOTIC,
+    DNA_SOURCE_LABELS,
+    DNA_SOURCE_UNKNOWN,
+    DNA_SOURCE_UNKNOWN_SYNTHETIC,
+)
 from digesttwin.digest import digest
 from digesttwin.enzymes import load_catalog
 from digesttwin.exceptions import DigestTwinError
@@ -18,6 +25,7 @@ from ui.gel_lanes import digest_lane_id, send_to_gel
 from ui.restriction_map import draw_linear_map
 from ui.session import (
     DNA_CIRCULAR,
+    DNA_SOURCE,
     DNA_RECORD,
     TAB1_ENZYMES,
     current_digest,
@@ -47,6 +55,7 @@ PERSIST = {
     "dna_text": "p_dna_text",
     "dna_reference": "p_dna_reference",
     "topology": "p_topology",
+    "dna_source": "p_dna_source",
     "enzymes": TAB1_ENZYMES,
 }
 UPLOAD_RECORD = "p_upload_record"
@@ -153,7 +162,8 @@ def _load_demo() -> None:
     except DigestTwinError as exc:
         st.session_state["demo_error"] = str(exc)
         return
-    values = {"input_mode": INPUT_DEMO, "enzymes": demo.enzymes, "topology": TOPOLOGIES[1] if demo.circular else TOPOLOGIES[0]}
+    values = {"input_mode": INPUT_DEMO, "enzymes": demo.enzymes, "topology": TOPOLOGIES[1] if demo.circular else TOPOLOGIES[0],
+              "dna_source": DNA_SOURCE_UNKNOWN_SYNTHETIC}
     for key, value in values.items():
         st.session_state[key] = value
         _remember(key, value)
@@ -246,9 +256,17 @@ def render() -> None:
     topology = st.radio("Topoloji", TOPOLOGIES, horizontal=True, key="topology")
     _remember("topology", topology)
     circular = topology == "Halkasal"
-    # Published for other modules (02 reads DNA and topology from here).
+    demo_mode = st.session_state.get("input_mode") == INPUT_DEMO
+    sources = ([DNA_SOURCE_UNKNOWN_SYNTHETIC] if demo_mode else [DNA_SOURCE_UNKNOWN]) + [DNA_SOURCE_BACTERIAL, DNA_SOURCE_EUKARYOTIC]
+    _restore("dna_source", sources)
+    dna_source = st.radio("DNA kaynağı", sources, horizontal=True, key="dna_source", format_func=DNA_SOURCE_LABELS.get,
+                          help="Uzman sistem metilasyon açıklamaları için: Dam/Dcm bakteriyel metilasyondur; CpG metilasyonu "
+                               "ökaryotik DNA'da beklenir. Kesim hesabını değiştirmez.")
+    _remember("dna_source", dna_source)
+    # Published for other modules (02 reads DNA and topology from here; 05 reads the DNA source).
     st.session_state[DNA_RECORD] = record
     st.session_state[DNA_CIRCULAR] = circular
+    st.session_state[DNA_SOURCE] = dna_source
     invalidate_dna_dependents(st.session_state)  # a GA result for another DNA is no longer valid
     if record is not None:
         _show_dna(record)

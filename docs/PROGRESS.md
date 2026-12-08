@@ -327,17 +327,38 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
 
 - `config/expert_rules.yaml` (Merve, 2026-12-08; her kaynak Merve tarafından açılıp kontrol edildi): etkin K1 kısmi
   kesim, K2 yıldız aktivitesi, K3 enzimin DNA'ya bağlı kalması, K4 Dam/Dcm metilasyon engeli, K4b CpG notu, K5 kesim
-  gerçekleşmemiş, K6 plazmit formları, K9 kalibrasyon hatası (model kuralı, DigestTwin yöntemi). K7 (sistematik bp
-  sapması) ve K8 (birlikte göç) pasif: kaynak bekleniyor.
+  gerçekleşmemiş, K6 plazmit formları, K9 kalibrasyon hatası (model kuralı, DigestTwin yöntemi). (K7/K8: aşağıdaki
+  bölümde etkinleştirildi.)
 - Yeni sabit koşul fonksiyonları (`digesttwin/compare/expert.py`, eval yok): fazla bandın konumu (arada / altta /
   üstte), metilasyon örtüşmesi (diziden: `digesttwin/methylation.py`, GATC / CC(A/T)GG tanıma bölgesiyle en az bir
   baz paylaşıyor mu), CpG duyarlı kesici, kesilmemiş tek bant, halkasal + fazla bant.
 - `config/enzymes.yaml`: her enzime `metilasyon: {dam, dcm, cpg}` (NEB tablosu, erişim 2026-12-08). XhoI ve EcoRI'nin
-  dam/dcm değerleri verilmedi → TODO (bilinmiyor; K4 bu enzimlerde tetiklenmez).
+  dam/dcm değerleri sonradan girildi (aşağıya bakın).
 - 05 ekranında açıklamalar kaynak bağlantısıyla; HTML raporda bağlantılı; JSON özette sınırlılık ve pasif kurallar.
   "Kural tabanı bekleniyor" mesajı artık çıkmıyor (yalnız kural dosyası boşsa).
 - K1, K2, K3, K4b, K5 için sınırlılık verilmedi; yazılımın koşul tanımıyla ilgili "Yöntem sınırlılığı (DigestTwin)"
   metinleri eklendi (biyolojik iddia değil) — **Merve kontrol etmeli.**
 - K2 eşleşme oranı eşiği 0,8 (model tercihi, config'te).
 - Deney 5 sentetik örneği yeniden üretildi (rapor: "Hiçbir kural tetiklenmedi").
-- **Merve için:** XhoI ve EcoRI dam/dcm duyarlılığı; K7/K8 kaynakları; K1–K5 sınırlılık metinlerinin kontrolü.
+- **Merve için:** K1–K5 sınırlılık metinlerinin kontrolü.
+
+## Uzman sistem: DNA kaynağı, K7/K8 ve öncelik (2026-12-08)
+
+- Düzeltmeler (Merve): XhoI ve EcoRI dam = dcm = "duyarlı değil". EcoRI CpG "bazı çakışan kombinasyonlarda
+  engellenir (scol)" → **kısmi/belirsiz** sınıfı ("engellenir" ile aynı sayılmaz; açıklamada sınıf yazılır).
+- 01'e **DNA kaynağı**: bilinmiyor (varsayılan) / bakteri / plazmit / faj / ökaryotik; demo verisinde
+  "bilinmiyor (sentetik)". Oturumda tutulur, 05'in parmak izine girer (değişince uzman sistem sonucu yeniden
+  hesaplanır, eskisi kullanılmaz), 05 başlığında, HTML/Markdown raporda ve JSON özette görünür. Kesim hesabını değiştirmez.
+- Gösterim kural dosyasından (`dna_kaynagi`): K4 (Dam/Dcm) ökaryotik iken gizli, diğerlerinde tam; K4b ökaryotik
+  iken tam, bilinmiyor iken tek satır düşük öncelikli not, bakteri iken gizli.
+- K7 sistematik bp sapması (Thermo MAN0000898 kaynağı): eşleşmelerin ≥ %80'i aynı yönde VE medyan |% hata| > %5
+  (eşikler model tercihi, config'te). K8 birlikte göç (model kuralı): eksik bant başka bir beklenen parçayla
+  |Δlog10 bp| < gel.yaml eşiği (0,02). K8 bir eksik bant için tetiklenirse aynı bant için K4/K4b "daha düşük olasılık"
+  olarak sonra gösterilir (`oncelikli_oldugu`).
+- **Önemli (K8):** Modül 05, eşleştirmeden önce 0,02'den yakın parçaları zaten tek beklenen bant olarak birleştiriyor
+  (aynı gel.yaml eşiği). Bu yüzden varsayılan akışta K8 tetiklenemez; testlerde birleştirme kapatılarak doğrulandı
+  (`test_k8_cannot_fire_after_module05_grouping` durumu belgeler). Eşik kuralda parametre (`esik_log10`);
+  karar Merve/ekip: ör. eşleşme toleransına karşılık gelen log10(1 + tolerans) kullanılabilir.
+- Demo (GA önerisi + Şerit 2): K1 tam açıklama + "Not (K4b, düşük öncelik)". 01 + Şerit 2: hiçbir kural.
+- Testler: DNA kaynağının K4/K4b'yi açıp kapatması (4 durum), K7/K8 tetiklenme/tetiklenmeme, K8 → K4 önceliği,
+  01'de kaynak değişince 05 sonucunun yeniden hesaplanması.

@@ -55,9 +55,8 @@ def test_full_flow_and_report() -> None:
     assert float(metrics["Uyum puanı (0–100)"]) >= 85
     text = _text(at)
     assert SCORE_NOTE in text and "SENTETİK" in text
-    # rule base filled (Merve, 2026-12-08): no "waiting" message; perfect match fires no rule; K7/K8 passive note stays
-    assert "Kural tabanı bekleniyor" not in text and "Hiçbir kural tetiklenmedi" in text
-    assert "Pasif 2 kural" in text and "K7" in text and "K8" in text
+    # rule base filled (Merve, 2026-12-08), K7/K8 active too: no "waiting" or "passive" note; perfect match fires no rule
+    assert "Kural tabanı bekleniyor" not in text and "Hiçbir kural tetiklenmedi" in text and "Pasif" not in text
     assert {b.proto.label for b in at.get("download_button")} == {"Rapor (HTML)", "Rapor (Markdown)", "Sonuç özeti (JSON)"}
     assert float(metrics["Uyum puanı (0–100)"]) > 95  # rescaled: near-perfect synthetic match
     assert "Kapsama:" in text and "Ham ağırlık merkezi" in text
@@ -72,3 +71,18 @@ def test_changing_dna_removes_comparison() -> None:
     at = _goto(at, 4)
     assert not at.exception
     assert "Beklenen sonuç yok" in _text(at) and not any(m.label.startswith("Uyum") for m in at.metric)
+
+
+def test_dna_source_in_01_feeds_and_invalidates_the_expert_result() -> None:
+    at = _full_flow()
+    old = at.session_state["comparison_result"]
+    assert old.dna_source == "bilinmiyor" and "DNA kaynağı (01): bilinmiyor" in _text(at)
+    at = _goto(at, 0)
+    radio = at.radio(key="dna_source")
+    assert list(radio.options) == ["bilinmiyor", "bakteri / plazmit / faj", "ökaryotik"] and radio.value == "bilinmiyor"
+    radio.set_value("okaryotik").run(timeout=T)
+    at = _goto(at, 4)
+    assert not at.exception, [e.value for e in at.exception]
+    new = at.session_state["comparison_result"]
+    assert new is not old and new.dna_source == "okaryotik"  # recomputed for the new source, old result not reused
+    assert "DNA kaynağı (01): ökaryotik" in _text(at) and new.summary()["dna_kaynagi"] == "ökaryotik"

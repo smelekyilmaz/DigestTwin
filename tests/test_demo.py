@@ -84,6 +84,7 @@ def test_demo_ga_steps_with_ten_enzyme_catalog() -> None:
     """docs/DEMO.md steps 3, 4 and 10: GA on the demo DNA (seed 0, 10-enzyme catalogue), 03 from the sidebar, GA in 05."""
     at = AppTest.from_file(APP).run(timeout=60)
     at.button(key="load_demo").click().run(timeout=60)
+    assert at.radio(key="dna_source").value == "bilinmiyor_sentetik"  # demo data: source unknown (synthetic)
     at.button(key="run_digest").click().run(timeout=60)
     at.sidebar.radio(key="nav_module").set_value(MODULES[1]).run(timeout=60)
     assert any("Kombinasyon uzayı: **175**" in m.value for m in at.info)
@@ -108,7 +109,9 @@ def test_demo_ga_steps_with_ten_enzyme_catalog() -> None:
     # the HTML report carries the same explanations with clickable source links
     from digesttwin.compare.report import collect, to_html
     page = to_html(collect(analysis_id="t", record=None, circular=False, outcome=at.session_state["comparison_result"]))
-    assert "[K1] Kısmi kesim" in page and "[K4b]" in page and "Pasif kurallar" in page
+    # demo DNA source "bilinmiyor (sentetik)": K4b only as a one-line low-priority note
+    assert "[K1] Kısmi kesim" in page and "Not (K4b, düşük öncelik)" in page and "bilinmiyor (sentetik)" in page
+    assert "[K4b]" not in page and "Pasif kurallar" not in page
     assert '<a href="https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest">' in page
     at.selectbox(key="cmp_lane").set_value("Şerit 3").run(timeout=60)
     assert {m.label: m.value for m in at.metric}["Uyum puanı (0–100)"] == "100.0"

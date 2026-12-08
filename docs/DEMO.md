@@ -12,7 +12,7 @@ Başlatma: `calistir.bat` → tarayıcıda `http://localhost:8501`. Temiz başla
 ## 01 DNA ve Enzim Analizi
 
 1. **Demo verisini yükle** düğmesine tıklayın. Girdi yöntemi "Demo verisi (sentetik)" olur; enzimler XbaI + SmaI,
-   topoloji Doğrusal seçilir. Dizinin altında kaynak etiketi `sentetik` görünür.
+   topoloji Doğrusal, **DNA kaynağı "bilinmiyor (sentetik)"** seçilir. Dizinin altında kaynak etiketi `sentetik` görünür.
 2. **Kesim analizi yap** → kesimler 250, 702, 1400 (kesimden önceki son baz); parçalar **250 / 452 / 698 / 600 bp**
    (toplam 2 000 bp kontrolü "GEÇTİ"). Restriksiyon haritasını gösterin.
    - Anlatım: "Aynı dizinin parçalarını elle de hesaplayabiliriz: 250, 702−250 = 452, 1400−702 = 698, 2000−1400 = 600."
@@ -53,11 +53,14 @@ Başlatma: `calistir.bat` → tarayıcıda `http://localhost:8501`. Temiz başla
     2 eksik, 2 fazla, puan **17,8** (basit eşik 0). Elle: GA beklentisi 250/157/993/600, gözlenen 250/452/698/600 →
     250 ve 600 eşleşir. Anlatım: "Yanlış enzim varsayımı → eksik ve fazla bant → düşük uyum."
     Şeridi "Şerit 3" yaparsanız (GA şeridi) yine 100 olur.
-11. Uzman sistem bölümü (kural tabanı: Merve, 2026-12-08). 01 + Şerit 2'de "Hiçbir kural tetiklenmedi". GA önerisi +
-    Şerit 2'de **K1 Kısmi kesim** (fazla 698 ve 452 bp, beklenen 157–993 bp arasında) ve **K4b CpG metilasyonu notu**
-    (eksik bantlar EcoRI kesiminden; EcoRI CpG duyarlı) olası açıklama olarak, kaynak bağlantısıyla görünür.
-    Anlatım: "Bunlar olası açıklamalar; kural koşulları sabit fonksiyonlar, metinler ve kaynaklar YAML'da." K7/K8
-    pasif (kaynak bekleniyor). Rapor (HTML) indirmesini gösterin; açıklamalar ve bağlantılar raporda da var.
+11. Uzman sistem bölümü (kural tabanı: Merve, 2026-12-08; 10 kuralın hepsi etkin). 01 + Şerit 2'de "Hiçbir kural
+    tetiklenmedi". GA önerisi + Şerit 2'de **K1 Kısmi kesim** (fazla 698 ve 452 bp, beklenen 157–993 bp arasında)
+    olası açıklama olarak, kaynak bağlantısıyla görünür; altında tek satır **"Not (K4b, düşük öncelik): DNA ökaryotik
+    kaynaklıysa CpG metilasyonu da olası."** (DNA kaynağı bilinmiyor; EcoRI CpG değeri "(scol)" = kısmi/belirsiz).
+    Anlatım: "Bunlar olası açıklamalar; kural koşulları sabit fonksiyonlar, metinler ve kaynaklar YAML'da."
+    İsteğe bağlı: 01'de DNA kaynağını "ökaryotik" yapıp 05'e dönün → K4b tam açıklama olur (sonuç yeniden hesaplanır);
+    "bakteri / plazmit / faj" yapınca K4b hiç görünmez. Rapor (HTML) indirmesini gösterin; DNA kaynağı, açıklamalar ve
+    bağlantılar raporda da var.
 
 ## Sık sorunlar
 

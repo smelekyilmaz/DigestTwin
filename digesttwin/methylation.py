@@ -24,14 +24,27 @@ KINDS = (DAM, DCM, CPG)
 MOTIFS = {DAM: re.compile(r"(?=(GATC))"), DCM: re.compile(r"(?=(CC[AT]GG))")}
 MOTIF_TEXT = {DAM: "GATC (Dam)", DCM: "CC(A/T)GG (Dcm)"}
 NOT_SENSITIVE = "duyarlı değil"
+PARTIAL_MARK = "(scol)"  # NEB: blocked by some overlapping combinations -> partial / uncertain
+CLASS_SENSITIVE = "duyarlı"
+CLASS_PARTIAL = "kısmi/belirsiz"
+CLASS_NOT = "duyarlı değil"
 
 
-def is_sensitive(methylation: Mapping[str, str] | None, kind: str) -> bool | None:
-    """True / False from the catalogue text; None when the value is missing or TODO (unknown)."""
+def sensitivity_class(methylation: Mapping[str, str] | None, kind: str) -> str | None:
+    """CLASS_SENSITIVE / CLASS_PARTIAL / CLASS_NOT from the catalogue text; None when missing or TODO (unknown)."""
     value = (methylation or {}).get(kind)
     if value is None or not str(value).strip() or str(value).strip().upper().startswith("TODO"):
         return None
-    return str(value).strip() != NOT_SENSITIVE
+    text = str(value).strip()
+    if text == NOT_SENSITIVE:
+        return CLASS_NOT
+    return CLASS_PARTIAL if PARTIAL_MARK in text else CLASS_SENSITIVE
+
+
+def is_sensitive(methylation: Mapping[str, str] | None, kind: str) -> bool | None:
+    """True (sensitive or partial) / False; None when the value is missing or TODO (unknown)."""
+    cls = sensitivity_class(methylation, kind)
+    return None if cls is None else cls != CLASS_NOT
 
 
 def site_start(enzyme: str, cut_position: int, length: int, circular: bool) -> int:

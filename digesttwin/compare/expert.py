@@ -7,6 +7,13 @@ its source and explanation are filled and not TODO. Explanation texts come
 from the rule file (written from sources by Merve); this module never writes
 biological explanations itself, it only reports the observation (evidence)
 that made a condition true.
+
+Presentation, also from the rule file:
+* ``dna_kaynagi``: per DNA source class (bakteri / okaryotik / bilinmiyor) the
+  rule is shown in full ("tam"), as a one-line low-priority note ("not", text
+  ``not_metni``) or not at all ("gizli"). Default: "tam".
+* ``oncelikli_oldugu``: when this rule fires for a missing band, the listed
+  rules are shown for the same band later, as "daha düşük olasılık".
 """
 
 from __future__ import annotations
@@ -23,12 +30,28 @@ from digesttwin.compare.matching import ExpectedBand, MatchResult, ObservedBand
 from digesttwin.enzymes import resolve_enzyme
 from digesttwin.exceptions import ConfigError, DigestTwinError
 from digesttwin.image.calibration import Calibration
-from digesttwin.methylation import CPG, DAM, DCM, MOTIF_TEXT, is_sensitive, overlapping_motifs, site_start
-from digesttwin.models import CutSite, DigestResult
+from digesttwin.methylation import (
+    CPG,
+    DAM,
+    DCM,
+    MOTIF_TEXT,
+    is_sensitive,
+    overlapping_motifs,
+    sensitivity_class,
+    site_start,
+)
+from digesttwin.models import DNA_SOURCE_UNKNOWN, CutSite, DigestResult, dna_source_class
 
 DEFAULT_RULES = Path(__file__).resolve().parents[2] / "config" / "expert_rules.yaml"
+DEFAULT_GEL = Path(__file__).resolve().parents[2] / "config" / "gel.yaml"
 WAITING = "Kural tabanı bekleniyor (Merve)"
 NONE_FIRED = "Hiçbir kural tetiklenmedi."
+SHOW_FULL = "tam"
+SHOW_NOTE = "not"
+SHOW_HIDDEN = "gizli"
+LEVEL_FULL = "olası açıklama"
+LEVEL_LOWER = "daha düşük olasılık"
+LEVEL_NOTE = "düşük öncelikli not"
 
 
 @dataclass(frozen=True)
@@ -39,6 +62,7 @@ class Context:
     circular: bool = False
     digest: DigestResult | None = None  # digest behind the expected fragments (cut sites of each fragment)
     methylation: Mapping[str, Mapping[str, str]] = field(default_factory=dict)  # enzyme -> {dam, dcm, cpg}
+    dna_source: str = DNA_SOURCE_UNKNOWN  # Module 01 choice (models.DNA_SOURCE_*)
 
     @property
     def expected_all(self) -> list[ExpectedBand]:
@@ -67,7 +91,18 @@ class Context:
         return [out[k] for k in sorted(out)]
 
 
-ConditionFn = Callable[[Context, Mapping[str, Any]], str | None]  # evidence text when the condition holds
+@dataclass(frozen=True)
+class Evidence:
+    """Observation behind a fired condition, split per missing band where that matters (band bp or None)."""
+
+    parts: tuple[tuple[float | None, str], ...]
+
+    @property
+    def text(self) -> str:
+        return "; ".join(dict.fromkeys(t for _, t in self.parts))
+
+
+ConditionFn = Callable[[Context, Mapping[str, Any]], "str | Evidence | None"]  # evidence when the condition holds
 
 
 def _bp(x: float) -> str:
@@ -126,12 +161,12 @@ def extra_above(ctx: Context, p: Mapping[str, Any]) -> str | None:
     return None
 
 
-def methylation_block(ctx: Context, p: Mapping[str, Any]) -> str | None:
+def methylation_block(ctx: Context, p: Mapping[str, Any]) -> Evidence | None:
     """Missing band whose cut is made by a Dam/Dcm-sensitive enzyme whose site overlaps GATC / CC(A/T)GG in the sequence."""
     if not ctx.sequence or ctx.digest is None or not ctx.match.missing:
         return None
     kinds = [k for k in (p.get("turler") or (DAM, DCM)) if k in (DAM, DCM)]
-    notes = []
+    parts: list[tuple[float | None, str]] = []
     for band in ctx.match.missing:
         for cut in ctx.cuts_of_band(band):
             for enzyme in cut.enzymes:
@@ -145,23 +180,24 @@ def methylation_block(ctx: Context, p: Mapping[str, Any]) -> str | None:
                         continue
                     motifs = overlapping_motifs(ctx.sequence, ctx.circular, start, size, kind)
                     if motifs:
-                        notes.append(f"eksik {_bp(band.bp)} bp: {enzyme} kesimi (konum {cut.position}, tanıma bölgesi "
-                                     f"{start}–{start + size - 1}) {MOTIF_TEXT[kind]} ile örtüşüyor (motif başı "
-                                     f"{', '.join(map(str, motifs))}); {enzyme} {kind}: {ctx.methylation[enzyme][kind]}")
-    return "; ".join(dict.fromkeys(notes)) or None
+                        parts.append((band.bp, f"eksik {_bp(band.bp)} bp: {enzyme} kesimi (konum {cut.position}, tanıma "
+                                      f"bölgesi {start}–{start + size - 1}) {MOTIF_TEXT[kind]} ile örtüşüyor (motif başı "
+                                      f"{', '.join(map(str, motifs))}); {enzyme} {kind}: {ctx.methylation[enzyme][kind]} "
+                                      f"({sensitivity_class(ctx.methylation.get(enzyme), kind)})"))
+    return Evidence(tuple(parts)) if parts else None
 
 
-def cpg_sensitive_missing(ctx: Context, p: Mapping[str, Any]) -> str | None:
+def cpg_sensitive_missing(ctx: Context, p: Mapping[str, Any]) -> Evidence | None:
     if ctx.digest is None or not ctx.match.missing:
         return None
-    notes = []
+    parts: list[tuple[float | None, str]] = []
     for band in ctx.match.missing:
         for cut in ctx.cuts_of_band(band):
             for enzyme in cut.enzymes:
                 if is_sensitive(ctx.methylation.get(enzyme), CPG):
-                    notes.append(f"eksik {_bp(band.bp)} bp: {enzyme} kesimi (konum {cut.position}); {enzyme} CpG: "
-                                 f"{ctx.methylation[enzyme][CPG]}")
-    return "; ".join(dict.fromkeys(notes)) or None
+                    parts.append((band.bp, f"eksik {_bp(band.bp)} bp: {enzyme} kesimi (konum {cut.position}); {enzyme} "
+                                  f"CpG: {ctx.methylation[enzyme][CPG]} ({sensitivity_class(ctx.methylation.get(enzyme), CPG)})"))
+    return Evidence(tuple(parts)) if parts else None
 
 
 def uncut(ctx: Context, p: Mapping[str, Any]) -> str | None:
@@ -189,7 +225,26 @@ def circular_extra(ctx: Context, p: Mapping[str, Any]) -> str | None:
     return None
 
 
+def systematic_deviation(ctx: Context, p: Mapping[str, Any]) -> str | None:
+    """Most matched bands deviate in the same direction AND the median |% error| is above a threshold."""
+    errors = [pair.error_pct for pair in ctx.match.pairs]
+    if len(errors) < int(p.get("en_az_cift", 3)):
+        return None
+    share, limit = float(p.get("oran", 0.8)), float(p.get("en_az_medyan_yuzde", 5.0))
+    up, down = sum(e > 0 for e in errors), sum(e < 0 for e in errors)
+    same = max(up, down)
+    abs_sorted = sorted(abs(e) for e in errors)
+    k = len(abs_sorted)
+    median = abs_sorted[k // 2] if k % 2 else (abs_sorted[k // 2 - 1] + abs_sorted[k // 2]) / 2
+    if same / len(errors) >= share and median > limit:
+        direction = "büyük" if up >= down else "küçük"
+        return (f"{len(errors)} eşleşmenin {same} tanesinde gözlenen beklenenden {direction} (eşik %{share:.0%}); "
+                f"medyan |% hata| %{median:.1f} > %{limit:g}")
+    return None
+
+
 def systematic_shift(ctx: Context, p: Mapping[str, Any]) -> str | None:
+    """Older one-direction variant (kept for rule files that use it)."""
     errors = [pair.error_pct for pair in ctx.match.pairs]
     if len(errors) < int(p.get("en_az_cift", 3)):
         return None
@@ -201,7 +256,33 @@ def systematic_shift(ctx: Context, p: Mapping[str, Any]) -> str | None:
     return None
 
 
+def gel_comigration_threshold(path: Path = DEFAULT_GEL) -> float:
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError) as exc:
+        raise ConfigError(f"gel.yaml okunamadı: {exc}") from exc
+    for section in data.values():
+        if isinstance(section, dict) and "comigration_log10_threshold" in section:
+            return float(section["comigration_log10_threshold"])
+    raise ConfigError("gel.yaml: comigration_log10_threshold yok.")
+
+
+def comigration_missing(ctx: Context, p: Mapping[str, Any]) -> Evidence | None:
+    """A missing expected band within |Δlog10 bp| < threshold of another expected fragment (default: gel.yaml)."""
+    raw = p.get("esik_log10", "gel.yaml")
+    threshold = gel_comigration_threshold() if raw == "gel.yaml" else float(raw)
+    parts: list[tuple[float | None, str]] = []
+    for band in ctx.match.missing:
+        others = [m for e in ctx.expected_all if e is not band for m in e.members]
+        close = [m for m in others if abs(math.log10(band.bp) - math.log10(m)) < threshold]
+        if close:
+            parts.append((band.bp, f"eksik {_bp(band.bp)} bp, beklenen {', '.join(_bp(m) for m in close)} bp parçasına çok "
+                          f"yakın (|Δlog10| < {threshold:g})"))
+    return Evidence(tuple(parts)) if parts else None
+
+
 def comigration_candidate(ctx: Context, p: Mapping[str, Any]) -> str | None:
+    """Older variant (kept for rule files that use it)."""
     gap = float(p.get("en_fazla_log10_fark", 0.05))
     bands = [pr.expected for pr in ctx.match.pairs] + list(ctx.match.missing)
     merged = [b for b in bands if b.comigrating]
@@ -237,7 +318,9 @@ CONDITIONS: dict[str, ConditionFn] = {
     "cpg_duyarli_eksik": cpg_sensitive_missing,
     "kesilmemis_tek_bant": uncut,
     "halkasal_fazla_bant": circular_extra,
+    "sistematik_sapma": systematic_deviation,
     "sistematik_kayma": systematic_shift,
+    "eksik_bant_birlikte_goc": comigration_missing,
     "birlikte_goc_adayi": comigration_candidate,
     "kalibrasyon_hatasi_yuksek": high_calibration_error,
 }
@@ -253,6 +336,12 @@ class ExpertRule:
     limitation: str
     source: str
     kind: str = ""  # e.g. "model kuralı (DigestTwin yöntemi)"
+    show: tuple[tuple[str, str], ...] = ()  # (DNA source class, tam | not | gizli)
+    note_text: str = ""
+    precedes: tuple[str, ...] = ()  # rule ids shown later ("daha düşük olasılık") for the same missing band
+
+    def show_for(self, dna_source: str) -> str:
+        return dict(self.show).get(dna_source_class(dna_source), SHOW_FULL)
 
 
 @dataclass(frozen=True)
@@ -266,13 +355,24 @@ class RuleBase:
 class Finding:
     rule: ExpertRule
     evidence: str
+    level: str = LEVEL_FULL  # LEVEL_FULL / LEVEL_LOWER / LEVEL_NOTE
+    note: str = ""  # why the level is lower, or the one-line note text
 
 
 @dataclass(frozen=True)
 class ExpertResult:
-    findings: tuple[Finding, ...]
+    findings: tuple[Finding, ...]  # full explanations, then lower-probability ones, then notes
     message: str | None  # WAITING / NONE_FIRED / None
     inactive: tuple[tuple[str, str], ...] = field(default_factory=tuple)
+    dna_source: str = DNA_SOURCE_UNKNOWN
+
+    @property
+    def explanations(self) -> tuple[Finding, ...]:
+        return tuple(f for f in self.findings if f.level != LEVEL_NOTE)
+
+    @property
+    def notes(self) -> tuple[Finding, ...]:
+        return tuple(f for f in self.findings if f.level == LEVEL_NOTE)
 
 
 def _todo(value: object) -> bool:
@@ -290,25 +390,56 @@ def load_rules(path: str | Path = DEFAULT_RULES) -> RuleBase:
         rid = str(raw.get("id") or f"kural {i}")
         cond = raw.get("kosul") or {}
         fn = str(cond.get("fonksiyon") or "")
+        show = {str(k): str(v) for k, v in (raw.get("dna_kaynagi") or {}).items()}
         if fn not in CONDITIONS:
             inactive.append((rid, f"bilinmeyen koşul fonksiyonu: {fn!r}"))
         elif _todo(raw.get("kaynak")):
             inactive.append((rid, f"{raw.get('ad') or rid}: kaynak yok veya TODO, pasif"))
         elif _todo(raw.get("aciklama")):
             inactive.append((rid, f"{raw.get('ad') or rid}: açıklama yok veya TODO, pasif"))
+        elif any(v not in (SHOW_FULL, SHOW_NOTE, SHOW_HIDDEN) for v in show.values()):
+            inactive.append((rid, "dna_kaynagi değeri tam / not / gizli olmalı"))
+        elif SHOW_NOTE in show.values() and _todo(raw.get("not_metni")):
+            inactive.append((rid, "dna_kaynagi 'not' diyor ama not_metni yok"))
         else:
             active.append(ExpertRule(rid, str(raw.get("ad") or rid), fn, dict(cond.get("parametreler") or {}),
                                      str(raw["aciklama"]), str(raw.get("sinirlilik") or ""), str(raw["kaynak"]),
-                                     str(raw.get("tur") or "")))
+                                     str(raw.get("tur") or ""), tuple(show.items()), str(raw.get("not_metni") or ""),
+                                     tuple(str(x) for x in (raw.get("oncelikli_oldugu") or ()))))
     return RuleBase(tuple(active), tuple(inactive), str(data.get("source") or ""))
 
 
 def run_rules(rules: RuleBase, ctx: Context) -> ExpertResult:
     if not rules.active:
-        return ExpertResult((), WAITING, rules.inactive)
-    findings = []
+        return ExpertResult((), WAITING, rules.inactive, ctx.dna_source)
+    fired: list[tuple[ExpertRule, str, Evidence]] = []
     for rule in rules.active:
-        evidence = CONDITIONS[rule.function](ctx, rule.params)
-        if evidence:
-            findings.append(Finding(rule, evidence))
-    return ExpertResult(tuple(findings), None if findings else NONE_FIRED, rules.inactive)
+        show = rule.show_for(ctx.dna_source)
+        if show == SHOW_HIDDEN:
+            continue
+        ev = CONDITIONS[rule.function](ctx, rule.params)
+        if ev:
+            fired.append((rule, show, ev if isinstance(ev, Evidence) else Evidence(((None, ev),))))
+    # bands claimed by a higher-priority rule (e.g. K8 co-migration) for the rules it precedes (e.g. K4, K4b)
+    claimed: dict[str, dict[float, str]] = {}
+    for rule, _, ev in fired:
+        for target in rule.precedes:
+            for band, _text in ev.parts:
+                if band is not None:
+                    claimed.setdefault(target, {})[band] = rule.id
+    full, lower, notes = [], [], []
+    for rule, show, ev in fired:
+        if show == SHOW_NOTE:
+            notes.append(Finding(rule, ev.text, LEVEL_NOTE, rule.note_text))
+            continue
+        taken = claimed.get(rule.id, {})
+        keep = tuple(pt for pt in ev.parts if pt[0] not in taken)
+        moved = tuple(pt for pt in ev.parts if pt[0] in taken)
+        if keep:
+            full.append(Finding(rule, Evidence(keep).text))
+        if moved:
+            by = ", ".join(sorted({taken[b] for b, _ in moved}))
+            lower.append(Finding(rule, Evidence(moved).text, LEVEL_LOWER,
+                                 f"aynı eksik bant için {by} daha olası; bu açıklama daha düşük olasılıkla"))
+    findings = tuple(full + lower + notes)
+    return ExpertResult(findings, None if (full or lower) else NONE_FIRED, rules.inactive, ctx.dna_source)

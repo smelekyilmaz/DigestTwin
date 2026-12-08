@@ -18,6 +18,7 @@ from digesttwin.compare.matching import ExpectedBand, MatchResult, ObservedBand,
 from digesttwin.digest import digest as run_digest
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.image.analysis import RealGelAnalysis
+from digesttwin.models import DNA_SOURCE_LABELS, DNA_SOURCE_UNKNOWN
 
 STATUS_MATCHED = "eşleşti"
 STATUS_MISSING = "eksik"
@@ -40,6 +41,11 @@ class Outcome:
     tolerance_pct: float
     data_label: str
     min_coverage: float = 0.5
+    dna_source: str = DNA_SOURCE_UNKNOWN  # Module 01 "DNA kaynağı" (models.DNA_SOURCE_*)
+
+    @property
+    def dna_source_label(self) -> str:
+        return DNA_SOURCE_LABELS.get(self.dna_source, self.dna_source)
 
     @property
     def total_expected(self) -> int:
@@ -67,7 +73,7 @@ class Outcome:
         m = self.match
         return {
             "beklenen_kaynak": self.expected_source, "enzimler": list(self.enzymes), "gozlenen_serit": self.lane_name,
-            "veri_etiketi": self.data_label, "tolerans_yuzde": self.tolerance_pct,
+            "veri_etiketi": self.data_label, "tolerans_yuzde": self.tolerance_pct, "dna_kaynagi": self.dna_source_label,
             "kapsama": {"karsilastirilabilir": None if m is None else m.comparable_expected,
                         "toplam_beklenen": len(self.expected), "oran": self.coverage, "esik": self.min_coverage,
                         "uyari": self.coverage_warning},
@@ -81,7 +87,7 @@ class Outcome:
                 "mesaj": self.expert.message,
                 "bulgular": [{"id": fd.rule.id, "ad": fd.rule.name, "olasi_aciklama": fd.rule.explanation,
                               "gozlem": fd.evidence, "sinirlilik": fd.rule.limitation, "kaynak": fd.rule.source,
-                              "tur": fd.rule.kind} for fd in self.expert.findings],
+                              "tur": fd.rule.kind, "duzey": fd.level, "not": fd.note} for fd in self.expert.findings],
                 "pasif_kurallar": [{"id": rid, "neden": why} for rid, why in self.expert.inactive]},
         }
 
@@ -124,7 +130,7 @@ def observed_from(analysis: RealGelAnalysis, lane_index: int) -> list[ObservedBa
 def compare(*, fragments: Sequence[int], enzymes: Sequence[str], source: str, analysis: RealGelAnalysis,
             lane_index: int, fuzzy_cfg: FuzzyConfig, rules: RuleBase, comigration_threshold: float,
             tolerance_pct: float | None = None, sequence: str | None = None, circular: bool = False,
-            methylation: Mapping[str, Mapping[str, str]] | None = None) -> Outcome:
+            methylation: Mapping[str, Mapping[str, str]] | None = None, dna_source: str = DNA_SOURCE_UNKNOWN) -> Outcome:
     """``sequence``/``circular`` (the DNA behind the expected fragments) and ``methylation`` (enzyme -> dam/dcm/cpg
     from config/enzymes.yaml) are needed by the sequence-aware expert rules (methylation, uncut DNA)."""
     tol = fuzzy_cfg.tolerance_pct if tolerance_pct is None else float(tolerance_pct)
@@ -132,7 +138,7 @@ def compare(*, fragments: Sequence[int], enzymes: Sequence[str], source: str, an
     observed = observed_from(analysis, lane_index)
     base = dict(expected_source=source, enzymes=tuple(enzymes), fragments=tuple(int(f) for f in fragments),
                 expected=tuple(expected), lane_name=analysis.lanes[lane_index].name, observed=tuple(observed),
-                tolerance_pct=tol, data_label=analysis.data_label, min_coverage=fuzzy_cfg.min_coverage)
+                tolerance_pct=tol, data_label=analysis.data_label, min_coverage=fuzzy_cfg.min_coverage, dna_source=dna_source)
     cal = analysis.calibration
     if cal is None:
         return Outcome(match=None, fuzzy=no_score(f"Puan hesaplanamadı: kalibrasyon yok ({analysis.calibration_note})"),
@@ -156,6 +162,7 @@ def compare(*, fragments: Sequence[int], enzymes: Sequence[str], source: str, an
             dig = run_digest(sequence, list(enzymes), circular)
         except DigestTwinError:
             dig = None
-    ctx = Context(match, cal, sequence=sequence, circular=circular, digest=dig, methylation=dict(methylation or {}))
+    ctx = Context(match, cal, sequence=sequence, circular=circular, digest=dig, methylation=dict(methylation or {}),
+                  dna_source=dna_source)
     return Outcome(match=match, fuzzy=fuzzy_score(inputs, fuzzy_cfg), simple_score=simple_threshold_score(inputs, fuzzy_cfg),
                    expert=run_rules(rules, ctx), **base)

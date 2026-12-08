@@ -24,6 +24,20 @@ LABEL_REFERENCE = "referans"
 LABEL_SYNTHETIC = "sentetik"
 SOURCE_LABELS: frozenset[str] = frozenset({LABEL_USER, LABEL_REFERENCE, LABEL_SYNTHETIC})
 
+# DNA source (origin of the DNA; Module 01). Used by the expert rules (methylation explanations).
+DNA_SOURCE_BACTERIAL = "bakteri"
+DNA_SOURCE_EUKARYOTIC = "okaryotik"
+DNA_SOURCE_UNKNOWN = "bilinmiyor"
+DNA_SOURCE_UNKNOWN_SYNTHETIC = "bilinmiyor_sentetik"  # demo data
+DNA_SOURCE_LABELS = {DNA_SOURCE_UNKNOWN: "bilinmiyor", DNA_SOURCE_BACTERIAL: "bakteri / plazmit / faj",
+                     DNA_SOURCE_EUKARYOTIC: "ökaryotik", DNA_SOURCE_UNKNOWN_SYNTHETIC: "bilinmiyor (sentetik)"}
+
+
+def dna_source_class(source: str | None) -> str:
+    """bakteri | okaryotik | bilinmiyor (the synthetic demo counts as unknown)."""
+    return source if source in (DNA_SOURCE_BACTERIAL, DNA_SOURCE_EUKARYOTIC) else DNA_SOURCE_UNKNOWN
+
+
 # End types (UI text).
 END_BLUNT = "küt"
 END_5_OVERHANG = "5' çıkıntı"
