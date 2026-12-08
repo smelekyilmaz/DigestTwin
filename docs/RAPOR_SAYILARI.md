@@ -32,7 +32,10 @@ Kaynaklar:
 - **Toplam:** (0,4·count + 0,3·separation + 0,1·enzyme + 0,2·range) / (0,4 + 0,3 + 0,1 + 0,2).
 - **Kesim yoksa:** enzim kullanılmıyorsa veya DNA kesilmiyorsa toplam 0'dır (doğrusal DNA'da 0 kesim; halkasal DNA'da
   kesilmedi).
-- **Sabitler:** görünür aralık 100–10 000 bp (fitness.yaml notu: "VARSAYIMDIR", kaynak TODO: Merve). Hedef parça
+- **Sabitler:** görünür aralık 100–10 000 bp. Model tercihi: %0,8–2,0 agaroz jellerin etkin ayrım aralıklarının birleşimi ve NEB 1 kb
+  Plus merdiveninin (100–10 000 bp) aralığıyla uyumlu (fitness.yaml `visible_range.source`: Thermo Fisher, Invitrogen
+  School of Molecular Biology, "Nucleic acid electrophoresis workflow", Tablo 2 %0,8 agaroz 800–10 000 bp; Tablo 3
+  %2,0 agaroz 100–2 000 bp; erişim 2026-12-08). Hedef parça
   sayısı T = 4, ref_log_diff = 0,1, max_enzymes = 3.
 - **Gereksiz enzim:** hiç kesim eklemeyen enzimi içeren kombinasyon puanlanır ama önerilmez (fitness.py).
 - **Sıralama:** önce yüksek fitness, sonra az enzim, sonra ad (`sort_key`).
@@ -170,8 +173,11 @@ Kaynaklar: `config/fuzzy.yaml`, `digesttwin/compare/fuzzy.py`.
 ### 4.1 Çıkarım ve eşleşme
 
 - **Çıkarım:** Mamdani. VE = min, kurallar arası = max, netleştirme = ağırlık merkezi.
-- **Eşleşme:** Macar algoritması. Tolerans %10 (`matching.tolerance_pct`; fuzzy.yaml gerekçesi "varsayım, kaynak
-  bekliyor"). Tolerans dışındaki çiftler zorla eşlenmez.
+- **Eşleşme:** Macar algoritması. Tolerans %10 (`matching.tolerance_pct`). Gerekçe (model tercihi): yayımlanmış en büyük
+  yerel kalibrasyon hatasının (~%5) yaklaşık iki katı; fotoğraf tabanlı ölçümün ek hataları için bilinçli olarak geniş
+  tutuldu. Kaynak: Elder JK, Southern EM. Anal Biochem. 1983;128(1):227–231, doi:10.1016/0003-2697(83)90369-X,
+  PMID 6303153 (yerel tahminlerde en büyük hata "almost 5%"; λ restriksiyon parçalarında "up to 3%"). Tolerans
+  dışındaki çiftler zorla eşlenmez.
 - **Yeniden ölçekleme:** puan = 100 · (ham − c_min)/(c_max − c_min), [0, 100]'e kırpılır.
   - Türetildi (`load_fuzzy_config().centroid_bounds`): c_min = 17,9505, c_max = 92,5980.
 - **Kapsama:** karşılaştırılabilir beklenen bant / toplam beklenen bant.

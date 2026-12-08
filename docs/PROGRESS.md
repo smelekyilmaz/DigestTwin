@@ -619,3 +619,15 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   668 → 606 (ebc2779, aynı kod sürümüyle tek seferlik). Not `once_sonra.md` ve `tablo_deney2_gelgenie.md` altında
   (`experiments/exp2_gelgenie.py` `TEST_K0_NOTE`). Deney 3 makale notu 689 → 606'dan 668 → 606'ya düzeltildi.
   Yukarıdaki eski PROGRESS satırı ("FP 689 → 606") tarihsel kayıttır.
+
+## İki model tercihinin kaynağı (Merve, 2026-12-08; değerler değişmedi)
+
+- `config/fitness.yaml` görünür aralık 100–10 000 bp: kaynak Thermo Fisher, Invitrogen School of Molecular Biology,
+  "Nucleic acid electrophoresis workflow", Tablo 2 (%0,8 agaroz 800–10 000 bp) ve Tablo 3 (%2,0 agaroz
+  100–2 000 bp). Gerekçe: %0,8–2,0 agaroz ayrım aralıklarının birleşimi, NEB 1 kb Plus (100–10 000 bp) ile uyumlu;
+  model tercihi. "VARSAYIMDIR / kaynak TODO" notu kaldırıldı.
+- `config/fuzzy.yaml` eşleşme toleransı %10: kaynak Elder & Southern 1983 (Anal Biochem 128:227–231, PMID 6303153;
+  yerel tahminde en büyük hata "almost 5%", λ parçalarında "up to 3%"). Gerekçe: ~%5'in yaklaşık iki katı, fotoğraf
+  tabanlı ölçüm için bilinçli geniş tutulmuş model tercihi.
+- Güncellenen notlar: 02 yöntem metni (`ui/tab2.py`), 03 ölçek kaynağı (`ui/tab3.py`), `docs/RAPOR_SAYILARI.md`.
+  Yeni test: `tests/test_config_sources.py` (değerler aynı, kaynaklar yazılı).

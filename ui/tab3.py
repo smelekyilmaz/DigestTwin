@@ -27,7 +27,8 @@ from ui.session import GEL, current_result, gel_fingerprint, invalidate_result, 
 
 NO_LADDER = "Merdiven yok"
 META_KEY = "p_gel_meta"  # {lane id: {"Sıra": int, "Şerit adı": str}}
-RANGE_SOURCE = "config/fitness.yaml visible_range, temel değer; varsayım, kaynak bekliyor"
+RANGE_SOURCE = ("config/fitness.yaml visible_range, temel değer; model tercihi (%0,8–2,0 agaroz ayrım aralıklarının "
+                "birleşimi; Thermo Fisher Invitrogen School of Molecular Biology, Tablo 2–3)")
 
 
 def order_lanes(ids: list[str], meta: dict[str, dict]) -> list[str]:

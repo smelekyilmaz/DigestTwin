@@ -54,7 +54,10 @@ Hiç kesim yoksa (halkasal DNA kesilmediyse) toplam = 0 (en düşük puan).
 yeni kesim katmaz. Böyle bir kombinasyon, o enzim çıkarılmış hâlinden daha yüksek puan alamaz; önerilmez ve
 "alternatif en iyi 5" listesinde gösterilmez (GA, rastgele arama ve tam arama için aynı kural).
 Ağırlıklar ve aralıklar **ayarlanabilir model tercihleridir**, doğrulanmış bilimsel eşik değildir.
-Görünür aralık varsayımdır (ayrılabilir aralık agaroz yüzdesine bağlıdır; kaynak bekliyor).
+Görünür aralık (100–10 000 bp) tek bir jelin aralığı değil, **model tercihidir**: %0,8–2,0 agaroz jellerin etkin
+ayrım aralıklarının birleşimi (Thermo Fisher, Invitrogen School of Molecular Biology, "Nucleic acid electrophoresis
+workflow", Tablo 2: %0,8 agaroz 800–10 000 bp; Tablo 3: %2,0 agaroz 100–2 000 bp) ve NEB 1 kb Plus merdiveninin
+(100–10 000 bp) aralığıyla uyumlu. Kaynak: config/fitness.yaml.
 """
 
 SCALE_NOTE = (

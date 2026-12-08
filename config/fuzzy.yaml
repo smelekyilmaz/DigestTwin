@@ -5,8 +5,11 @@ source: "Model tercihi — doğrulanmış eşik değil"
 
 matching:
   # Gözlenen bp, beklenen bp'den en çok bu yüzde kadar sapıyorsa eşleşebilir.
-  # Gerekçe: agaroz jelde merdivenle boy tahmininde ~%5–10 sapma sık görülür (varsayım, kaynak bekliyor);
-  # %10 bu aralığın üst ucu. Tolerans dışı çiftler zorla eşlenmez.
+  # Gerekçe (model tercihi): yayımlanmış en büyük yerel kalibrasyon hatasının (~%5) yaklaşık iki katı; fotoğraf
+  # tabanlı ölçümün ek hataları için bilinçli olarak geniş tutulmuş model tercihi. Tolerans dışı çiftler zorla eşlenmez.
+  # Kaynak: Elder JK, Southern EM. Anal Biochem. 1983;128(1):227–231. doi:10.1016/0003-2697(83)90369-X. PMID 6303153.
+  #   Özetten: yarı-logaritmik ilişkide yerel tahminlerde en büyük hata "almost 5%"; lambda restriksiyon parçalarında
+  #   "up to 3%" (baz bileşimi ve dizinin göç hızına etkisi). Kontrol: Merve, 2026-12-08.
   tolerance_pct: 10.0
 
 # Üyelik fonksiyonları: tri = [a, b, c] (üçgen), trap = [a, b, c, d] (yamuk).

@@ -7,8 +7,12 @@ visible_range:
   min_bp: 100
   max_bp: 10000
   note: >-
-    TODO: Merve jel aralığı için kaynak. Çalışan varsayılan değerdir, VARSAYIMDIR.
-    Ayrılabilir aralık agaroz yüzdesine bağlıdır; varsayım, kaynak bekliyor.
+    Model tercihi. Tek bir jel aralığı değildir; %0,8–2,0 agaroz jellerin etkin ayrım aralıklarının
+    birleşimi ve NEB 1 kb Plus merdiveninin (100–10 000 bp) aralığıyla uyumlu bir model tercihidir.
+  source: >-
+    Thermo Fisher, Invitrogen School of Molecular Biology, "Nucleic acid electrophoresis workflow",
+    Tablo 2 (%0,8 agaroz: 800–10 000 bp) ve Tablo 3 (%2,0 agaroz: 100–2 000 bp),
+    https://www.thermofisher.com/kr/en/home/life-science/cloning/cloning-learning-center/invitrogen-school-of-molecular-biology/na-electrophoresis-education/na-electrophoresis-workflow.html (erişim 2026-12-08, kontrol: Merve)
 
 # Hedef görünür parça sayısı.
 target_fragments: 4
