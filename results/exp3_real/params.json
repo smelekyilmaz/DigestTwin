@@ -77,6 +77,7 @@
     "Yerel interpolasyon merdiven noktalarından geçer: R² tanımsız; LOO yalnız iç bantlarda.",
     "Yerel ters ilişki (Southern) yöntemi literatüre (Elder ve Southern 1983) dayanarak seçildi; görüntüler daha önce diğer yöntemlerin değerlendirmesinde kullanıldı; varsayılan yöntem değiştirilmedi.",
     "Yerel ters ilişki (Southern 1979; yerel uyum: Elder ve Southern 1983): (L − L0)(m − m0) = c. Her bant için çevreleyen iki merdiven bandı ve her iki yanda birer komşu (4 nokta) ile doğrusallaştırılmış en küçük kareler (L·m = m0·L + L0·m + k); kenarda çevreleyen iki bant + iç taraftaki komşu (3 nokta, tam çözüm). m yerine y (px) kullanılır (kayma m0'a katılır). Uyum kararsızsa bant için tahmin verilmez.",
+    "Elder ve Southern (1983) bulgusu bu küçük, yalnız merdivenden oluşan veri kümesinde tekrarlanmadı. Olası nedenler (hipotez, test edilmedi): piksel tabanlı konum ölçümünün gürültüsüne 4 noktalı uyumun duyarlılığı; kullanılan merdivenlerin sık bant yapısında yerel yarı logaritmik interpolasyonun yeterli olması.",
     "Southern uyumu kararsız olan bantlar 'tahmin yok (Southern uyumu başarısız)' olarak sayılır (uyum_basarisiz), puanlanmaz.",
     "Test kümesinden 2 görüntü (1_Thermo, 25_NEB) daha önce Modül 04 tanı adımında görsel incelendi (docs/RUN_REPORT_2026-12-07c.md); kalibrasyon için ayar yapılmadı."
   ],

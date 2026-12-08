@@ -297,6 +297,10 @@ def main(argv: list[str] | None = None) -> int:
                "görüntüler daha önce diğer yöntemlerin değerlendirmesinde kullanıldı; varsayılan yöntem "
                "değiştirilmedi.",
                SOUTHERN_NOTE,
+               "Elder ve Southern (1983) bulgusu bu küçük, yalnız merdivenden oluşan veri kümesinde tekrarlanmadı. "
+               "Olası nedenler (hipotez, test edilmedi): piksel tabanlı konum ölçümünün gürültüsüne 4 noktalı uyumun "
+               "duyarlılığı; kullanılan merdivenlerin sık bant yapısında yerel yarı logaritmik interpolasyonun "
+               "yeterli olması.",
                "Southern uyumu kararsız olan bantlar 'tahmin yok (Southern uyumu başarısız)' olarak sayılır "
                "(uyum_basarisiz), puanlanmaz.",
                "Test kümesinden 2 görüntü (1_Thermo, 25_NEB) daha önce Modül 04 tanı adımında görsel incelendi "

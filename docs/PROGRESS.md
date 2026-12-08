@@ -410,9 +410,9 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
   verdiği aynı bantlarda medyan |% hata| a) 215 bant: yerel interp. 1,62, Southern 1,62, doğrusal 12,12, 2. derece
   11,27; b) 78 bant: yerel interp. 1,42, Southern 1,72, doğrusal 13,53, 2. derece 14,27.
 - Ret nedenleri: a) 9 "tahmin çevreleyen bantlar arasında değil", 7 "m0 pencerenin üstünde değil"; b) 19 m0, 10
-  arada değil. b)'deki retlerin 21'i 10_Thermo (12) ve 4_Thermo (9) görüntülerinden (yanlış eşleme / gürültülü
-  konumlar yerel hiperbolü bozuyor). Yorum: bu veride Southern, yerel interpolasyondan daha doğru değil; Elder ve
-  Southern'in (1983) "ters ilişki en doğru" bulgusu bu küçük, merdivene karşı merdiven kümesinde yinelenmedi.
+  arada değil. b)'deki retlerin 21'i 10_Thermo (12) ve 4_Thermo (9) görüntülerinden. Bu veride Southern, yerel
+  interpolasyondan daha doğru değil.
+- **Rapor notu:** "Elder ve Southern (1983) bulgusu bu küçük, yalnız merdivenden oluşan veri kümesinde tekrarlanmadı. Olası nedenler (hipotez, test edilmedi): piksel tabanlı konum ölçümünün gürültüsüne 4 noktalı uyumun duyarlılığı; kullanılan merdivenlerin sık bant yapısında yerel yarı logaritmik interpolasyonun yeterli olması."
 - **Yöntem kaynakları** (Merve, PubMed'den doğrulandı, 2026-12-08):
   - Southern EM. Measurement of DNA length by gel electrophoresis. Anal Biochem. 1979;100(2):319–323.
     doi:10.1016/0003-2697(79)90235-5. PMID 525781.
@@ -420,5 +420,6 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
     (Southern ilişkisinin en küçük kareler uygulaması).
   - Elder JK, Southern EM. Measurement of DNA length by gel electrophoresis II. Anal Biochem. 1983;128(1):227–231.
     doi:10.1016/0003-2697(83)90369-X. PMID 6303153 (yerel tahminler küresel tahminlerden daha doğru).
-  - Raghava 1994. BioTechniques 17(1):100–104. PMID 7946291 (ayrıntılar: TODO: Merve kaynaktan dolduracak).
+  - Raghava GP. Improved estimation of DNA fragment length from gel electrophoresis data using a graphical method.
+    BioTechniques. 1994;17(1):100–104. PMID 7946291.
 - K8a metni (Merve onayı): "...jelde tek bant görünebilir (model varsayımı)."
