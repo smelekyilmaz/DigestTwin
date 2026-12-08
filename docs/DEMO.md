@@ -32,8 +32,9 @@ Başlatma: `calistir.bat` → tarayıcıda `http://localhost:8501`. Temiz başla
 4. Kenar çubuğundan **03**'ü seçin: şeritler listesinde "01: XbaI + SmaI" ve (02 çalıştıysa) "GA: XbaI + EcoRI"
    seçili gelir; jel otomatik çizilir. (01'deki **Sanal jel oluştur** düğmesi yalnız 01 şeridini ekler; bu yoldan
    gidilirse GA şeridi 03'te elle seçilmelidir, yoksa 10. adımda "Şerit 3" olmaz.)
-5. Göç modelini (d = a − b·log10 bp) ve sarı kutudaki model sınırlılığı notunu gösterin. Merdiven verisi henüz yok
-   (Merve) → jel merdivensiz, ölçek görünür aralık varsayımından.
+5. Göç modelini (d = a − b·log10 bp) ve sarı kutudaki model sınırlılığı notunu gösterin. İsterseniz **Merdiven**
+   kutusundan NEB N0550 veya Thermo 10787018'i seçin (bp değerleri üretici belgelerinden): merdiven ilk şerit olarak
+   çizilir. 04/05 adımlarını değiştirmez (04'teki sentetik görüntü yine TEST MERDİVENİ kullanır).
 
 ## 04 Gerçek Jel Analizi
 

@@ -2,8 +2,8 @@
 
 Restriksiyon enzimleriyle DNA kesimini simüle eden, genetik algoritmayla enzim kombinasyonu arayan, sanal jel çizen, gerçek jel fotoğrafını analiz eden ve beklenen ile gözlenen bantları bulanık mantık ve uzman sistemle karşılaştıran, çevrimdışı çalışan bir Streamlit uygulaması.
 
-Durum: **Aşama 8 (sergi hazırlığı)** — beş bilimsel modül (01–05), deneyler ve demo verisi hazır. Gerçek jel ve
-merdiven verisi, kural tabanı bekleniyor. Ayrıntı: [docs/PROGRESS.md](docs/PROGRESS.md),
+Durum: **Aşama 8 (sergi hazırlığı)** — beş bilimsel modül (01–05), deneyler ve demo verisi hazır. İki gerçek merdiven
+(NEB N0550, Thermo 10787018) `config/ladders.yaml`'da; kural tabanı ve bp'si bilinen sindirim jelleri bekleniyor. Ayrıntı: [docs/PROGRESS.md](docs/PROGRESS.md),
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), demo akışı: [docs/DEMO.md](docs/DEMO.md).
 
 ## Başka bir bilgisayarda kurulum ve çalıştırma (Windows, 5 adım)
@@ -68,6 +68,7 @@ Her betik tek komutla çalışır, `--seed` alır (varsayılan 0), sonuçları `
 .\.venv\Scripts\python.exe -m experiments.exp4_ga_scaling --seed 0       # Deney 4: GA ölçeklenmesi (~16 dk)
 .\.venv\Scripts\python.exe -m experiments.exp23_gel_detection --seed 0   # Deney 2–3: bant tespiti + kalibrasyon (~15 sn)
 .\.venv\Scripts\python.exe -m experiments.ablation --seed 0              # Ablasyon: bulanık/eşik, kalibrasyonlu/kalibrasyonsuz
+.\.venv\Scripts\python.exe -m experiments.exp3_real_calibration          # Deney 3 (gerçek): GelGenie merdivene karşı merdiven
 .\.venv\Scripts\python.exe -m experiments.exp1_nebcutter                 # Deney 1: data/exp1_scenarios.csv
 .\.venv\Scripts\python.exe -m experiments.exp5_end_to_end --seed 0       # Deney 5: data/exp5_cases.csv
 .\.venv\Scripts\python.exe -m experiments.make_figures                   # makale tabloları/şekilleri -> results/paper

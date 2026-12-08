@@ -281,3 +281,19 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
   önerisi + Şerit 2 → 2/2/2, uyum puanı 17,8 (basit eşik 0). Eski değerler (XbaI, 0,90; 42,9) 2 enzimlik katalogdandı.
   Yeni test: `test_demo.py::test_demo_ga_steps_with_ten_enzyme_catalog`.
 - DEMO.md 4. adım düzeltildi: GA şeridi 03'e yalnız kenar çubuğundan açılınca varsayılan seçili gelir.
+
+## Gerçek merdivenler ve Deney 3 (gerçek) kalibrasyon ölçümü (2026-12-08)
+
+- `config/ladders.yaml`: NEB Quick-Load Purple 1 kb Plus (N0550, 19 bant) ve Invitrogen 1 Kb Plus (10787018,
+  18 bant, 2017 sonrası); bp değerleri üretici belgelerinden, Merve 2026-12-08 kontrol etti. 03 ve 04'te seçilebilir.
+- `experiments/exp3_real_calibration.py` → `results/exp3_real/` (etiket: gerçek veri (GelGenie, CC BY 4.0)).
+  Test kümesi (`quantitation_ladder_gels`): yalnız ölçüm, ayar yok; koşular `test_kumesi_kosulari.log`'da.
+  Seçim kuralı (önceden): her üreticinin en küçük numaralı görüntüsü (0_Thermo, 13_NEB).
+- 0_Thermo (doğrusal, birincil): 11 şeridin 9'unda 18 bant; kalibrasyon R² 0,983, LOO ort. %18,0; başka merdiven
+  şeridi "bilinmeyen" ölçülünce 17 bant: ort. |hata| %13,1, medyan %12,7, maks. %31,8 (15 000 bp); 100 bp
+  kalibrasyon dışı. Hata sistematik (S biçimi): tek doğrusal log–y modeli 100–15 000 bp'yi kapsamıyor.
+  2. derece (ikincil, sonradan eklendi): ort. %13,3, medyan %14,3 — iyileşme yok.
+- 13_NEB: 4 şeridin hepsinde 14 bant (merdivende 19) → eşleme yapılmadı, sayı raporlanmadı. GelGenie maskesinde
+  de şerit başına 18–19 bant var; yani kayıp bizim bant tespitimizde (birleşen/kaçan bantlar).
+- Sınırlılık: merdivene karşı merdiven en iyi durumdur; sindirim örneği başarısını göstermez. İki görüntü, genelleme
+  için yetersiz. Merdiven ürünü makale + dosya adından çıkarıldı.

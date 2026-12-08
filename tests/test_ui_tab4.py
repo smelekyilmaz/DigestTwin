@@ -82,10 +82,11 @@ def test_test_ladder_not_offered_for_real_labelled_image() -> None:
     at = _with_image(real)
     assert not at.exception, [e.value for e in at.exception]
     options = at.selectbox(key="gel4_ladder").options
-    assert TEST_LADDER_NAME not in options and options == [NO_LADDER]
-    assert "Merdiven verisi bekleniyor (Merve)" in _text(at)
+    # only sourced ladders from config/ladders.yaml, never the synthetic test ladder
+    assert TEST_LADDER_NAME not in options and options[0] == NO_LADDER
+    assert [o for o in options[1:] if "N0550" in o or "10787018" in o] == options[1:] and len(options) == 3
     table = _result_table(at)
-    assert table is not None and table["Tahmini bp"].isna().all()  # no calibration -> no bp
+    assert table is not None and table["Tahmini bp"].isna().all()  # no ladder chosen -> no bp
     assert "SENTETİK görüntü" not in _text(at)
 
 

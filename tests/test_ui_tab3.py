@@ -40,7 +40,10 @@ def test_empty_gel_screen() -> None:
     at = _goto(AppTest.from_file(APP).run(timeout=T), 2)
     assert not at.exception, [e.value for e in at.exception]
     assert any(w.value == LIMITATION_NOTE for w in at.warning)
-    assert "Merdiven verisi bekleniyor (Merve)" in _text(at)
+    # config/ladders.yaml holds two sourced ladders (NEB N0550, Thermo 10787018; 2026-12-08)
+    options = at.selectbox(key="gel_ladder").options
+    assert any("N0550" in o for o in options) and any("10787018" in o for o in options)
+    assert "Merdiven verisi bekleniyor (Merve)" not in _text(at)
     assert "Henüz hesaplanmadı" in _text(at)
 
 

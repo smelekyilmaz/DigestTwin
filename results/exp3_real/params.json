@@ -1,0 +1,40 @@
+{
+  "deney": "Deney 3 (gerçek) — merdivenle kalibrasyon",
+  "durum": "tamamlandı",
+  "veri_etiketi": "gerçek veri (GelGenie, CC BY 4.0)",
+  "parametreler": {
+    "kume": "quantitation_ladder_gels (TEST kümesi; ayar yapılmadı)",
+    "goruntuler": {
+      "0_Thermo.tif": "Invitrogen (Thermo Fisher) 1 Kb Plus DNA Ladder (10787018)",
+      "13_NEB.tif": "NEB Quick-Load Purple 1 kb Plus DNA Ladder (N0550)"
+    },
+    "secim_kurali": "her üreticinin en küçük numaralı görüntüsü (sonuçlara bakmadan sabitlendi)",
+    "serit_kurali": "bant sayısı merdivenle eşleşen en soldaki şerit = kalibrasyon, sonraki = bilinmeyen",
+    "kalibrasyon": "birincil: doğrusal log10(bp)–y; ikincil (sonradan eklendi): 2. derece; üstten alta otomatik eşleme yalnız sayılar eşitse",
+    "ayarlar": "config/image.yaml varsayılanları",
+    "kod_durumu": "ef9186d + kaydedilmemiş değişiklik",
+    "kaynak": "GelGenie (Aquilina vd., 2025), CC BY 4.0, Zenodo DOI 10.5281/zenodo.14641949"
+  },
+  "notlar": [
+    "Merdivene karşı merdiven ölçümü: bilinmeyen örnek de bir merdivendir (en iyi durum); sindirim örneklerindeki başarıyı göstermez.",
+    "Merdiven ürünü GelGenie makalesindeki bilgiden ve dosya adından (NEB/Thermo) çıkarıldı; görüntü başına ayrıca doğrulanmadı."
+  ],
+  "ortam": {
+    "tarih": "2026-12-08T11:09:06",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git_commit": "ef9186d",
+    "paketler": {
+      "biopython": "1.88",
+      "deap": "1.4.4",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "2.2.3",
+      "matplotlib": "3.11.2",
+      "opencv-python-headless": "5.1.0.95",
+      "scikit-image": "0.26.0",
+      "pyyaml": "6.0.4",
+      "streamlit": "1.68.0"
+    }
+  }
+}

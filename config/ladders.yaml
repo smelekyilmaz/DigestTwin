@@ -1,7 +1,15 @@
 # DNA merdivenleri. Her merdivenin bp değerleri üretici belgesinden alınmalıdır.
-source: "TODO: Merve kaynaktan dolduracak"
-ladders: []
-# Beklenen kayıt biçimi (örnek DEĞER içermez):
+source: "Her merdivenin kaynağı kendi kaydında (üretici belgeleri; Merve 2026-12-08 kontrol etti)"
+ladders:
+  - name: "NEB Quick-Load Purple 1 kb Plus DNA Ladder (N0550)"
+    source: "NEB ürün sayfası, https://www.neb.com/en/products/n0550-quick-load-purple-1-kb-plus-dna-ladder (görsel: %1,0 TBE agaroz, 1 µg/şerit); erişim 2026-12-08"
+    bands_bp: [10000, 8000, 6000, 5000, 4000, 3000, 2000, 1500, 1200, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
+    notes: "19 bant; referans bantlar 3000, 1000, 500"
+  - name: "Invitrogen (Thermo Fisher) 1 Kb Plus DNA Ladder (10787018)"
+    source: "Thermo Fisher Product Information Sheet MAN0000898 Rev. A.0 (3 Eylül 2017), https://assets.thermofisher.com/TFS-Assets/LSG/manuals/1Kb_Plus_DNA_ladder_man.pdf; erişim 2026-12-08"
+    bands_bp: [15000, 10000, 8000, 7000, 6000, 5000, 4000, 3000, 2000, 1500, 1000, 850, 650, 500, 400, 300, 200, 100]
+    notes: "18 bant; referans bant 1500; 2017 sonrası sürüm"
+# Kayıt biçimi:
 #   - name: "<merdiven adı>"
 #     source: "<üretici belgesi / katalog no>"
 #     bands_bp: [<bp>, <bp>, ...]

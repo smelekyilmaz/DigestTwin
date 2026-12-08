@@ -114,3 +114,13 @@ def test_make_figures(tmp_path: Path) -> None:
     assert (out / "tablo_ablasyon_bulanik.md").is_file() and (out / "sekil_ablasyon_ayirt_edicilik.png").is_file()
     missing = json.loads((out / "params.json").read_text(encoding="utf-8"))["parametreler"]["eksik"]
     assert "exp4/summary.csv" in missing  # absent inputs are listed, not invented
+
+
+def test_exp3_real_waits_without_gelgenie_images(tmp_path: Path, monkeypatch) -> None:
+    from experiments import exp3_real_calibration as exp3r
+    monkeypatch.setattr(exp3r, "SET_DIR", tmp_path / "yok")
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "summary.csv").write_text("eski", encoding="utf-8")  # stale result must not look current
+    assert exp3r.main(["--out", str(tmp_path / "out")]) == 0
+    assert "veri bekleniyor" in (tmp_path / "out" / "DURUM.md").read_text(encoding="utf-8")
+    assert not (tmp_path / "out" / "summary.csv").exists()
