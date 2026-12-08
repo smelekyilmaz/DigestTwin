@@ -100,6 +100,8 @@ class RegisteredSequence:
     accession: str
     download_date: str
     source: str
+    info_note: str = ""  # optional "bilgi_notu" shown in Module 01 (e.g. wild type vs commercial strain)
+    info_source: str = ""  # its source ("bilgi_notu_kaynagi")
 
 
 def _is_todo(value: object) -> bool:
@@ -131,6 +133,8 @@ def load_sequence_registry(registry_path: str | Path) -> list[RegisteredSequence
                 accession=str(entry["accession"]),
                 download_date=str(entry.get("download_date", "")),
                 source=str(entry.get("source", "")),
+                info_note=str(entry.get("bilgi_notu") or ""),
+                info_source=str(entry.get("bilgi_notu_kaynagi") or ""),
             )
         )
     return usable

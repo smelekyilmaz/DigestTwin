@@ -21,6 +21,15 @@ figur_aciklamasi:
     M2: HindIII ile kesilmiş lambda DNA
     M3: HindIII + EcoRI ile kesilmiş lambda DNA
 lane_assignment: Merve onayladı (2026-12-08); M2 elle (yarı-manuel), kontrol görseli onaylandı
+lambda_suj_notu:
+  aciklama: "Jeldeki M2/M3 büyük olasılıkla ticari markerdır (λ cI857ind1 Sam7; ind1 mutasyonu 37584'te ek HindIII
+    kesimi). Beklenen bantlar yabani tip NC_001416.1'den hesaplandı. Fark: M2'de 6682 ↔ 6557 + 125 (M3'te aynı
+    kesim 1709 ↔ 1584 + 125); log10(6682/6557) ≈ 0,008, birlikte göç eşiğinin (0,02) altında; 125 bp bu jelde
+    görünmüyor. Resmi sonuç değiştirilmedi."
+  kaynak: "NEB, Lambda haritası (Technical Reference Appendix), https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf"
+  alinti: "Many laboratory strains of lambda are derivatives of the strain λ cI857ind1 Sam7, which contains four point mutations relative to the wild type strain. The ind1 mutation in the cI gene creates a new HindIII site at 37584 not present in the wild type. All lambda products sold by NEB are λ cI857ind1 Sam7."
+  dogrulama: "digesttwin 01, NC_001416.1: 6682 bp parça 37460–44141; 37584 içinde; 37460–37584 = 125 bp (tests/test_lambda_strain_note.py)"
+  ekleyen: "Merve, 2026-12-08"
 beklenen_bantlar:
   M2:
     enzimler:

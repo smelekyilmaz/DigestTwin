@@ -16,3 +16,6 @@ sequences:
     download_date: "2026-12-07"
     source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/NC_001416.1"
     topology_note: "doğrusal kabul edildi (kayıtlı dizi uç uca 48 502 bp; topoloji FASTA'dan okunmaz, uygulamada seçilir)"
+    # Merve, 2026-12-08: NC_001416.1 yabani tip; ticari λ ürünleri cI857ind1 Sam7 (37584'te ek HindIII kesimi)
+    bilgi_notu: "NC_001416.1 yabani tiptir. Ticari λ/HindIII markerları cI857ind1 Sam7 türünden yapılır ve 37584'te ek bir HindIII kesimi içerir (8 parça; 6557 + 125). Kaynak: NEB lambda haritası."
+    bilgi_notu_kaynagi: "NEB, Lambda haritası (Technical Reference Appendix), https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf"

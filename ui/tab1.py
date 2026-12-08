@@ -149,7 +149,10 @@ def _read_input() -> SequenceRecord | None:
         _restore("dna_reference", names)
         chosen = st.selectbox("Referans dizi", names, key="dna_reference")
         _remember("dna_reference", chosen)
-        return load_registered(registry[names.index(chosen)])
+        entry = registry[names.index(chosen)]
+        if entry.info_note:
+            st.info(entry.info_note + (f" ({entry.info_source})" if entry.info_source else ""))
+        return load_registered(entry)
     except DigestTwinError as exc:
         st.error(str(exc))
         return None

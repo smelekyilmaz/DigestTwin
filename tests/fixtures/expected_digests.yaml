@@ -7,6 +7,12 @@ cases:
     circular: false
     expected_fragments: [23130, 2027, 2322, 9416, 564, 6682, 4361]
     source: "NEBcutter V3 v3.0.23, erişim 2026-12-07 (bağımsız yazılım; ıslak laboratuvar değeri değil)"
+    # 7 / 8 parça farkı (Merve, 2026-12-08, kaynaklı): NC_001416.1 yabani tiptir -> 6 HindIII kesimi, 7 parça.
+    # Ticari λ/HindIII markerları λ cI857ind1 Sam7'den yapılır; ind1 mutasyonu 37584'te yeni bir HindIII bölgesi
+    # oluşturur -> 6682 = 125 + 6557, 8 parça. Kodla doğrulandı (tests/test_lambda_strain_note.py): 6682'lik parça
+    # 37460–44141, 37584 içinde, 37460–37584 = 125 bp. Beklenen değerler yabani tip dizisi içindir (değişmedi).
+    not: "NC_001416.1 yabani tip (7 parça). Ticari λ/HindIII (cI857ind1 Sam7) 37584'te ek HindIII kesimi: 6682 = 6557 + 125, 8 parça."
+    not_kaynagi: "NEB, Lambda haritası (Technical Reference Appendix), https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf"
   - name: "pUC19"
     sequence_file: "TODO: Merve kaynaktan dolduracak"
     enzymes: "TODO: Merve kaynaktan dolduracak"

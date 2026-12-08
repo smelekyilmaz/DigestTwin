@@ -270,7 +270,7 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
   laboratuvar değeri değil). pUC19 kaydı TODO; test atlanıyor.
 - exp1: veri gelince eski "veri bekleniyor" DURUM.md silinir; veri yoksa eski comparison.csv silinir.
 - **Not:** NC_001416.1'de HindIII 6 kesim/7 parça verir; ticari λ/HindIII belgelerinde 8 bant listelenir
-  (6682 bp ≈ 6557 + 125). Fark açıklaması ve kaynağı Merve'den bekleniyor.
+  (6682 bp ≈ 6557 + 125). ~~Fark açıklaması ve kaynağı Merve'den bekleniyor.~~ Çözüldü (2026-12-08, aşağıda).
 
 ## Enzim kataloğu 10 enzime tamamlandı (2026-12-08)
 
@@ -434,7 +434,7 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
 - Beklenen bantlar 01 ile (`experiments/exp3_literature.py`, kaynak "digesttwin 01 + NC_001416.1", doğrusal):
   M2 λ/HindIII 7 parça (23130, 9416, 6682, 4361, 2322, 2027, 564); M3 λ/HindIII+EcoRI 12 parça (21226, 5148, 4973,
   4268, 3530, 2027, 1904, 1709, 1375, 947, 831, 564). Ticari belgelerdeki 125 bp ve 6557 / 1584 bp yerine bu dizide
-  6682 / 1709 bp çıkıyor (yukarıdaki λ/HindIII notu; açıklama ve kaynak Merve'den bekleniyor).
+  6682 / 1709 bp çıkıyor (yukarıdaki λ/HindIII notu; çözüldü 2026-12-08, aşağıda).
 - 04 kuyu tespiti, mevcut ayarlar: kırpmasız görüntüde **0 şerit** ("Şerit bulunamadı"; cetvel/yazı). İzin verilen
   tek değişiklik olarak jel alanına kırpıldı (x 30–436, y 25–516; satır/sütun ortalama parlaklığından, cetvel ve
   yazı dışarıda): **9 şerit** bulundu, figürde 26 kuyu var (her yarıda 13). Tespit kısmi; parametre değiştirilmedi.
@@ -533,3 +533,24 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   10_Thermo'dan (zaten hatalı: %24,81 → %35,12; şerit çifti 7/8 → 8/11).
 - Makale notu `tablo_deney3_gercek.md` ve görüntü tablosunun altında (ödünleşim; etkinin bant sayısına dayanan
   otomatik şerit seçimiyle büyüdüğü; maske seviyesinin etkilenmediği).
+
+## λ/HindIII 7 / 8 parça farkı çözüldü (Merve, kaynaklı, 2026-12-08)
+
+- Kaynak: NEB, Lambda haritası (Technical Reference Appendix),
+  https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf
+  ("…The ind1 mutation in the cI gene creates a new HindIII site at 37584 not present in the wild type. All lambda
+  products sold by NEB are λ cI857ind1 Sam7."). Harita GenBank NC_001416 numaralamasını kullanır; koordinatlar üst
+  iplikteki kesim yeri (bizim "kesimden önceki son baz" kuralımızla aynı).
+- Açıklama: NC_001416.1 yabani tip → 6 HindIII kesimi, 7 parça. Ticari λ/HindIII (cI857ind1 Sam7) → 37584'te ek
+  kesim → 6682 = 125 + 6557, 8 parça.
+- Kodla doğrulandı (01, dizi değiştirilmedi, mutant dizi üretilmedi; `tests/test_lambda_strain_note.py`): kesimler
+  23130, 25157, 27479, 36895, 37459, 44141; 6682 bp parça 37460–44141; 37584 içinde; 37460–37584 = 125 bp,
+  37585–44141 = 6557 bp. Ek gözlem: dizide 37584–37589 = AAGCTC (HindIII AAGCTT'den tek baz farklı) — kaynakla
+  tutarlı görünüyor, ancak hangi bazın değiştiği kaynakta yazmıyor (çıkarım).
+- Yazıldığı yerler: `tests/fixtures/expected_digests.yaml` (not + kaynak; beklenen değerler yabani tip için,
+  değişmedi), `data/gels/literature/dibartolomeis2011_fig3.yaml` (`lambda_suj_notu`: jeldeki M2/M3 büyük olasılıkla
+  ticari marker; fark 6682 ↔ 6557 + 125, M3'te 1709 ↔ 1584 + 125; Δlog10 ≈ 0,008 < 0,02; 125 bp bu jelde görünmüyor;
+  resmi sonuç değişmedi), `data/sequences/sequences.yaml` (`bilgi_notu`).
+- 01: kayıtlı referans dizi olarak λ seçilince bilgi notu gösterilir (kaynak bağlantısıyla).
+- Not: `results/exp3_literature/ozet.md` (resmi çıktı) içindeki "açıklama ve kaynak Merve'den bekleniyor" satırı
+  resmi koşunun metnidir; resmi sonuca dokunulmadığı için değiştirilmedi.
