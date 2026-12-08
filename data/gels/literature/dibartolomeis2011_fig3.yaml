@@ -20,7 +20,7 @@ figur_aciklamasi:
     M1: Promega PCR standardı — bant boyutları kaynakta yok, KULLANILMAZ (boyut uydurulmaz)
     M2: HindIII ile kesilmiş lambda DNA
     M3: HindIII + EcoRI ile kesilmiş lambda DNA
-lane_assignment: Merve tarafından onaylanacak
+lane_assignment: Merve onayladı (2026-12-08); M2 elle (yarı-manuel), görsel onayı bekleniyor
 beklenen_bantlar:
   M2:
     enzimler:
@@ -86,3 +86,38 @@ kuyu_tespiti:
   - - 425
     - 436
   uyarilar: []
+kuyu_atamasi:
+  onay: Merve, 2026-12-08 (bant desenine göre; etiketler kuyulara göre kayık)
+  otomatik:
+    M3 sol (Orientation A):
+      serit_no: 5
+      x_px:
+      - 226
+      - 235
+    M3 sağ (Orientation B):
+      serit_no: 9
+      x_px:
+      - 425
+      - 435
+  elle_yari_manuel:
+    M2 sol (Orientation A):
+      merve_araligi_px:
+      - 57
+      - 69
+      hizalanmis_aralik_px:
+      - 56
+      - 68
+      hizalama: profil tepesi x=62; aralık -1 px kaydırıldı (57–69 → 56–68)
+    M2 sağ (Orientation B):
+      merve_araligi_px:
+      - 255
+      - 268
+      hizalanmis_aralik_px:
+      - 253
+      - 266
+      hizalama: profil tepesi x=259; aralık -2 px kaydırıldı (255–268 → 253–266)
+  otomatik_bulunamayan:
+    M2 sol (Orientation A): 'şerit sınırı hatası: otomatik şerit 1 iki kuyuyu birden kapsıyor (sol kenardaki ince
+      bantlar M2, sağdaki iki kalın bant komşu plazmit kuyusu R)'
+    M2 sağ (Orientation B): şerit 5 ile 6 arasındaki kuyu (üstünde 'M1' etiketi) otomatik bulunamadı
+  durum: manuel kontrol görseli Merve onayı bekliyor
