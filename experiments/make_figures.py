@@ -60,10 +60,49 @@ def _read(path: Path) -> pd.DataFrame | None:
     return pd.read_csv(path, encoding="utf-8-sig") if path.is_file() else None
 
 
-def table(df: pd.DataFrame, name: str, title: str, folder: Path, made: list[str]) -> None:
+def table(df: pd.DataFrame, name: str, title: str, folder: Path, made: list[str], note: str = "") -> None:
     df.to_csv(folder / f"{name}.csv", index=False, encoding="utf-8-sig")
-    (folder / f"{name}.md").write_text(f"### {title}\n\n{md_table(df)}\n", encoding="utf-8")
+    (folder / f"{name}.md").write_text(f"### {title}\n\n{md_table(df)}\n" + (f"\n{note}\n" if note else ""), encoding="utf-8")
     made.append(f"{name}.md/.csv")
+
+
+def _bands_total(counts: object) -> int | None:
+    """Sum of 'serit_bant_sayilari' ("18;18;19") = bands detected in all lanes of the image."""
+    return sum(int(x) for x in str(counts).split(";")) if isinstance(counts, str) and counts else None
+
+
+def exp3_per_image(new: pd.DataFrame, old: pd.DataFrame) -> pd.DataFrame:
+    """Deney 3 (gerçek), evaluation, end to end, local interpolation: per image, k = 0 vs final k.
+
+    Images measured with either setting; 'kaybolan_bant' = bands detected in all lanes at k = 0 minus at final k."""
+    def pick(d: pd.DataFrame) -> pd.DataFrame:
+        return d[(d["asama"] == "değerlendirme") & d["seviye"].str.startswith("b)") & d["yontem"].str.startswith("yerel interp")]
+    k = load_image_config().bands.edge_margin_px
+    m = pick(old).merge(pick(new), on="goruntu", suffixes=("_0", "_k"))
+    m = m[(m["durum_0"] == "ölçüldü") | (m["durum_k"] == "ölçüldü")]
+    out = pd.DataFrame({
+        "veri_etiketi": m["veri_etiketi_k"] if "veri_etiketi_k" in m else "gerçek veri (GelGenie, CC BY 4.0)",
+        "goruntu": m["goruntu"],
+        "k0_medyan_mutlak_yuzde": m["hata_medyan_mutlak_yuzde_0"], "k0_ort_mutlak_yuzde": m["hata_ort_mutlak_yuzde_0"],
+        f"k{k}_medyan_mutlak_yuzde": m["hata_medyan_mutlak_yuzde_k"], f"k{k}_ort_mutlak_yuzde": m["hata_ort_mutlak_yuzde_k"],
+        "kaybolan_bant": m["serit_bant_sayilari_0"].map(_bands_total) - m["serit_bant_sayilari_k"].map(_bands_total),
+        "k0_olculen_bant": m["olculen_bant_0"], f"k{k}_olculen_bant": m["olculen_bant_k"],
+        "k0_seritler (kal./bilinmeyen)": m["kalibrasyon_seridi_0"].astype("Int64").astype(str) + "/" + m["bilinmeyen_serit_0"].astype("Int64").astype(str),
+        f"k{k}_seritler (kal./bilinmeyen)": m["kalibrasyon_seridi_k"].astype("Int64").astype(str) + "/" + m["bilinmeyen_serit_k"].astype("Int64").astype(str),
+    })
+    out["medyan_fark_puan"] = (out[f"k{k}_medyan_mutlak_yuzde"] - out["k0_medyan_mutlak_yuzde"]).round(2)
+    return out.reset_index(drop=True)
+
+
+EXP3_NOTE = (
+    "**Not (makale için):** Kenar kuralı (k = 30 px) yanlış pozitif bantları azalttı (Deney 2 test kümesi: "
+    "689 → 606 FP; doğru tespit 3 788 → 3 781). Deney 3'te (gerçek, uçtan uca, yerel interpolasyon) ölçülen 6 "
+    "görüntünün 4'ünde sonuç değişmedi; kötüleşme iki görüntüden geldi. 4_Thermo'da kural jel kenarına 30 px'ten "
+    "yakın 13 merdiven bandını eledi; şeritlerdeki bant sayısı değişince otomatik olarak seçilen kalibrasyon/bilinmeyen "
+    "şerit çifti değişti ve medyan |% hata| %0,17'den %21,92'ye çıktı. k = 0'da zaten hatalı eşlenmiş olan "
+    "10_Thermo'da (%24,81) hata %35,12'ye yükseldi. Yani kural, merdiven bantları jel kenarına yakın olan "
+    "görüntülerde kalibrasyonu bozabildi (ödünleşim); bu etki, bant sayısına dayanan otomatik şerit seçimiyle "
+    "büyüdü. Maske konumlarıyla yapılan ölçüm (seviye a) kuraldan etkilenmedi.")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -155,7 +194,15 @@ def main(argv: list[str] | None = None) -> int:
                              "uyum_basarisiz_bant", "hata_ort_mutlak_yuzde", "hata_medyan_mutlak_yuzde", "hata_maks_mutlak_yuzde")
                  if c in e3.columns]
         table(with_k0(e3[cols3], _read(res / "exp3_real" / K0_DIR / "summary.csv")), "tablo_deney3_gercek",
-              "Deney 3 (gerçek, GelGenie): merdivene karşı merdiven kalibrasyonu", folder, made)
+              "Deney 3 (gerçek, GelGenie): merdivene karşı merdiven kalibrasyonu", folder, made, note=EXP3_NOTE)
+        p3, p3_k0 = _read(res / "exp3_real" / "per_image.csv"), _read(res / "exp3_real" / K0_DIR / "per_image.csv")
+        if p3 is not None and p3_k0 is not None:
+            table(exp3_per_image(p3, p3_k0), "tablo_deney3_gercek_goruntu",
+                  "Deney 3 (gerçek): görüntü başına, uçtan uca, yerel interpolasyon — kenar kuralı öncesi (k=0) / nihai",
+                  folder, made, note="Kaybolan bant: görüntünün tüm şeritlerinde k = 0'da bulunan bant sayısı eksi nihai "
+                                     "ayarda bulunan. Yalnız bir ayarda bile ölçülen görüntüler listelenir.\n\n" + EXP3_NOTE)
+        else:
+            missing.append("exp3_real/per_image.csv veya k0_kenar_oncesi/per_image.csv")
     else:
         missing.append("exp3_real/summary.csv")
     e1, e5 = _read(res / "exp1" / "comparison.csv"), _read(res / "exp5" / "cases.csv")

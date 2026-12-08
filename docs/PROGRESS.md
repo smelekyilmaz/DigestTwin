@@ -507,8 +507,8 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Deney 2–3 (sentetik, 125 görüntü): 25 hücreden 8'i değişti (yüksek gürültü); TP 2425 aynı, FP 321 → 283,
   ortalama F1 0,951 → 0,955; bp hatası değişmedi.
 - **Deney 3 (gerçek) — kötüleşme:** maske seviyesi (a) aynı. Uçtan uca (b), yerel interpolasyon medyan |% hata|
-  1,41 → 1,86, ortalama 6,22 → 11,78 (104 bant). Neden: 4_Thermo'da kenar kuralı şerit başına bir bant düşürdü
-  (18 → 17; k = 0'da bu görüntünün medyanı %0,17 idi → düşen bantlar büyük olasılıkla gerçek merdiven bantları);
+  1,41 → 1,86, ortalama 6,22 → 11,78 (104 bant). Neden: 4_Thermo'da kenar kuralı 8 şeritten toplam 13 bant
+  düşürdü (şerit başına 1–3; düzeltme: önceki raporda "şerit başına bir" yazıyordu; k = 0'da bu görüntünün medyanı %0,17 idi → düşen bantlar büyük olasılıkla gerçek merdiven bantları);
   bant sayısı eşleşen şeritler değişti, üstten alta eşleme kaydı (medyan %21,9). 10_Thermo'da da şerit seçimi
   değişti (%24,8 → %35,1). Parametre değiştirilmedi; sonuç olduğu gibi raporlandı.
 - Ablasyon (kalibrasyon) ve Deney 5 (sentetik örnek): sayılar k = 0 ile aynı.
@@ -524,3 +524,12 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 2. k ızgarası üst sınırda (30) bitti; daha geniş ızgara YENİ bir geliştirme kümesiyle denenmeli (mevcut kümede
    genişletmek sonradan ayar olur). Deney 3'teki 4_Thermo durumu (kenara yakın gerçek bantların düşmesi) bu
    denemede ölçüt olarak izlenmeli.
+
+## Deney 3 (gerçek) görüntü başına döküm (2026-12-08; yeni koşu yok)
+
+- Karar: kenar kuralı (k = 30) korunuyor. `results/paper/tablo_deney3_gercek_goruntu` (uçtan uca, yerel
+  interpolasyon; k = 0 / k = 30 medyan ve ortalama |% hata|, kaybolan bant, seçilen şerit çifti). Ölçülen 6
+  görüntünün 4'ü değişmedi; kötüleşme 4_Thermo (%0,17 → %21,92; 13 bant kayboldu; şerit çifti 2/3 → 4/6) ve
+  10_Thermo'dan (zaten hatalı: %24,81 → %35,12; şerit çifti 7/8 → 8/11).
+- Makale notu `tablo_deney3_gercek.md` ve görüntü tablosunun altında (ödünleşim; etkinin bant sayısına dayanan
+  otomatik şerit seçimiyle büyüdüğü; maske seviyesinin etkilenmediği).
