@@ -144,8 +144,10 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
                 f"{fd.rule.explanation} (Gözlem: {fd.evidence}; sınırlılık: {fd.rule.limitation}; kaynak: {fd.rule.source})"
                 for fd in ex.explanations)
             notes = tuple(f"Not ({fd.rule.id}, düşük öncelik): {fd.note} Kaynak: {fd.rule.source}" for fd in ex.notes)
+            info = tuple(f"Bilgi notu ({fd.rule.id}, {fd.rule.name}): {fd.evidence} Sınırlılık: {fd.rule.limitation} "
+                         f"Kaynak: {fd.rule.source}" for fd in ex.info)
             s.append(Section("Uzman sistem açıklamaları",
-                             head + ((ex.message,) if ex.message else ()) + findings + notes + passive))
+                             head + ((ex.message,) if ex.message else ()) + findings + notes + info + passive))
     else:
         s.append(Section("Uyum puanı"))
         s.append(Section("Uzman sistem açıklamaları"))

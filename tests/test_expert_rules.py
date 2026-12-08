@@ -7,7 +7,16 @@ import pytest
 from Bio import Restriction
 from Bio.Seq import Seq
 
-from digesttwin.compare.expert import LEVEL_FULL, LEVEL_LOWER, LEVEL_NOTE, Context, load_rules, run_rules
+from digesttwin.compare.expert import (
+    LEVEL_FULL,
+    LEVEL_INFO,
+    LEVEL_LOWER,
+    LEVEL_NOTE,
+    NONE_FIRED,
+    Context,
+    load_rules,
+    run_rules,
+)
 from digesttwin.compare.matching import ObservedBand, expected_bands, match_bands
 from digesttwin.digest import digest
 from digesttwin.enzymes import load_catalog
@@ -179,7 +188,7 @@ def test_k9_model_rule_on_calibration_error() -> None:
     assert next(r for r in RULES.active if r.id == "K9").kind == "model kuralı (DigestTwin yöntemi)"
 
 
-# --- K7 / K8 and priority ----------------------------------------------------------------------------------------
+# --- K7 / K8a / K8b and priority ----------------------------------------------------------------------------------------
 
 def test_k7_systematic_deviation() -> None:
     assert "medyan |% hata| %8" in _fired([3240, 2160, 1080])["K7"]  # all +8 %
@@ -188,34 +197,40 @@ def test_k7_systematic_deviation() -> None:
     assert "K7" not in _fired([3240, 2160])  # fewer than 3 pairs
 
 
-def test_k8_missing_band_next_to_close_fragment() -> None:
-    # 1000 and 1020 bp: |Δlog10| = 0.0086 < 0.02 (gel.yaml). Kept as separate expected bands (grouping 0),
-    # one observed band at 1010 -> one of them is missing.
-    fired = _fired([3000, 1010], expected=[3000, 1020, 1000], grouping=0.0)
-    assert "K8" in fired and "|Δlog10| < 0.02" in fired["K8"]
-    assert "K8" not in _fired([3000, 1240], expected=[3000, 1250, 1000], grouping=0.0)  # 1000 vs 1250: far apart
+def test_k8a_merged_expected_band_is_information_not_explanation() -> None:
+    # 1000 and 1020 bp: |Δlog10| = 0.0086 < 0.02 (gel.yaml) -> one expected band in Module 05
+    res = _result([3000, 1010], expected=[3000, 1020, 1000])
+    info = [f for f in res.info if f.rule.id == "K8a"]
+    assert info and info[0].level == LEVEL_INFO
+    digits = "".join(c for c in info[0].evidence if c.isdigit() or c.isalpha() or c == " ").replace(" ", "")
+    assert "10201000bp" in digits.replace("ve", "") and "birleşmesidir" in info[0].evidence  # "1 020 ve 1 000 bp"
+    assert all(f.rule.id != "K8a" for f in res.explanations) and res.message == NONE_FIRED  # info does not count
+    assert not _result([3000, 1000], expected=[3000, 1000]).info  # nothing merged -> no note
 
 
-def test_k8_cannot_fire_after_module05_grouping() -> None:
-    # Module 05 already merges fragments closer than the same gel.yaml threshold into one expected band,
-    # so with the default pipeline the merged band is matched, not missing: K8 has nothing to explain.
-    assert "K8" not in _fired([3000, 1010], expected=[3000, 1020, 1000], grouping=0.02)
+def test_k8b_missing_band_next_to_near_fragment_with_grouping_on() -> None:
+    # 1000 and 1060 bp: |Δlog10| = 0.0253 -> 0.02 <= Δ < log10(1.10) = 0.0414 (tolerance 10 %);
+    # not merged by Module 05 (grouping 0.02 on), one observed band at 1030 -> one of them is missing.
+    fired = _fired([3000, 1030], expected=[3000, 1060, 1000])
+    assert "K8b" in fired and "0.02 ≤ |Δlog10| < 0.0414" in fired["K8b"]
+    assert "K8b" not in _fired([3000, 1240], expected=[3000, 1250, 1000])  # Δ = 0.097: far apart
+    assert "K8b" not in _fired([3000, 1030], expected=[3000, 1060, 1000], tol=5)  # upper log10(1.05) = 0.0212 < 0.0253
 
 
-def test_k8_takes_priority_over_k4_for_the_same_missing_band() -> None:
-    # fragments 1000 | 1020 | 3000; the cut at 1000 is an XbaI site overlapping GATC (K4)
-    seq = _fill(999) + "TCTAGATC" + _fill(1012) + "TCTAGAAA" + _fill(2993)
+def test_k8b_takes_priority_over_k4_for_the_same_missing_band() -> None:
+    # fragments 1000 | 1060 | 3000; the cut at 1000 is an XbaI site overlapping GATC (K4)
+    seq = _fill(999) + "TCTAGATC" + _fill(1052) + "TCTAGAAA" + _fill(2993)
     d = digest(seq, ["XbaI"], False)
-    assert sorted(d.fragment_lengths) == [1000, 1020, 3000]
-    res = _result([3000, 1010], expected=d.fragment_lengths, grouping=0.0, sequence=seq, digest=d, methylation=METH,
+    assert sorted(d.fragment_lengths) == [1000, 1060, 3000]
+    res = _result([3000, 1030], expected=d.fragment_lengths, sequence=seq, digest=d, methylation=METH,
                   dna_source=DNA_SOURCE_BACTERIAL)
     order = [(f.rule.id, f.level) for f in res.findings]
-    assert ("K8", LEVEL_FULL) in order and ("K4", LEVEL_LOWER) in order and ("K4", LEVEL_FULL) not in order
-    assert order.index(("K8", LEVEL_FULL)) < order.index(("K4", LEVEL_LOWER))  # shown later
-    assert "K8 daha olası" in next(f.note for f in res.findings if f.rule.id == "K4")
-    # without K8 (bands far apart) K4 is a full explanation
+    assert ("K8b", LEVEL_FULL) in order and ("K4", LEVEL_LOWER) in order and ("K4", LEVEL_FULL) not in order
+    assert order.index(("K8b", LEVEL_FULL)) < order.index(("K4", LEVEL_LOWER))  # shown later
+    assert "K8b daha olası" in next(f.note for f in res.findings if f.rule.id == "K4")
+    # without K8b (bands far apart) K4 is a full explanation
     seq2 = _fill(999) + "TCTAGATC" + _fill(1492) + "TCTAGAAA" + _fill(2993)
     d2 = digest(seq2, ["XbaI"], False)
-    res2 = _result([3000, 1500], expected=d2.fragment_lengths, grouping=0.0, sequence=seq2, digest=d2, methylation=METH,
+    res2 = _result([3000, 1500], expected=d2.fragment_lengths, sequence=seq2, digest=d2, methylation=METH,
                    dna_source=DNA_SOURCE_BACTERIAL)
     assert ("K4", LEVEL_FULL) in [(f.rule.id, f.level) for f in res2.findings]

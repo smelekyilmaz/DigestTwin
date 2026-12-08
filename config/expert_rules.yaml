@@ -16,8 +16,12 @@
 #   halkasal_fazla_bant                       DNA halkasal ve fazla bant var; en_az (1)
 #   sistematik_sapma                          eşleşmelerin en az "oran"ı aynı yönde VE medyan |% hata| > en_az_medyan_yuzde;
 #                                             en_az_cift (3)
-#   eksik_bant_birlikte_goc                   eksik bant, başka bir beklenen parçayla |Δlog10 bp| < esik_log10
-#                                             ("gel.yaml" = config/gel.yaml birlikte göç eşiği)
+#   birlesmis_beklenen_bant                   beklenen bant, birlikte göç eşiği (gel.yaml) nedeniyle iki ya da daha
+#                                             fazla parçanın birleşmesi (bilgi notu)
+#   eksik_bant_yakin_parca                    eksik bant, başka bir beklenen parçayla alt_esik <= |Δlog10 bp| < ust_esik
+#                                             ("gel.yaml" = config/gel.yaml birlikte göç eşiği;
+#                                              "tolerans" = log10(1 + eşleşme toleransı %))
+#   kalibrasyon_hatasi_yuksek                 en_fazla_loo_yuzde (5.0), en_az_r2 (0.98)
 #   (eski: sistematik_kayma, birlikte_goc_adayi — kullanılmıyor)
 #
 # Gösterim (isteğe bağlı alanlar):
@@ -25,7 +29,7 @@
 #   not_metni: "not" gösteriminde tek satırlık düşük öncelikli metin
 #   oncelikli_oldugu: [kural id]   bu kural bir eksik bant için tetiklenirse, listelenen kurallar aynı bant için
 #                                  "daha düşük olasılık" olarak sonra gösterilir
-#   kalibrasyon_hatasi_yuksek                 en_fazla_loo_yuzde (5.0), en_az_r2 (0.98)
+#   gosterim: bilgi   bilgi notu; uyumsuzluk açıklaması sayılmaz ("Hiçbir kural tetiklenmedi" mesajını değiştirmez)
 # Eşik değerleri ayarlanabilir model tercihleridir; doğrulanmış bilimsel eşik değildir.
 source: "Merve, 2026-12-08; her kuralın kaynağı kendi kaydında (erişim 2026-12-08, kontrol: Merve)"
 
@@ -46,7 +50,7 @@ rules:
     ad: "Enzimin DNA'ya bağlı kalması"
     kosul: {fonksiyon: fazla_bant_ustte, parametreler: {}}
     aciklama: "Enzim DNA'ya bağlı kalmış olabilir; bantlar beklenenden büyük görünür."
-    sinirlilik: "Yöntem sınırlılığı (DigestTwin): koşul yalnız fazla bandın boyuna bakar; kesilmemiş DNA da beklenen en büyük banttan büyük görünür (bkz. K5)."
+    sinirlilik: "Yöntem sınırlılığı (DigestTwin): koşul yalnız fazla bandın boyuna bakar; kesilmemiş doğrusal DNA da beklenen en büyük banttan büyük görünür (bkz. K5). Halkasal DNA'nın formları farklı göç eder (bkz. K6)."
     kaynak: "https://www.neb.com/en/tools-and-resources/troubleshooting-guides/restriction-enzyme-troubleshooting-guide (erişim 2026-12-08, kontrol: Merve)"
   - id: K4
     ad: "Dam/Dcm metilasyon engeli"
@@ -67,7 +71,7 @@ rules:
     ad: "Kesim gerçekleşmemiş"
     kosul: {fonksiyon: kesilmemis_tek_bant, parametreler: {}}
     aciklama: "DNA'daki bir kirletici (inhibitör) enzimi engellemiş olabilir; metilasyon da olası."
-    sinirlilik: "Yöntem sınırlılığı (DigestTwin): kesilmemiş boy kalibrasyon aralığı dışındaysa bandın bp'si yoktur ve kural tetiklenemez; halkasal DNA kesilmemiş boyunda göç etmez."
+    sinirlilik: "Yöntem sınırlılığı (DigestTwin): kesilmemiş boy kalibrasyon aralığı dışındaysa bandın bp'si yoktur ve kural tetiklenemez; halkasal DNA'nın kesilmemiş formları doğrusal boyuna karşılık gelen konumda göç etmeyebilir (kaynak: https://www.neb.com/en/faqs/what-are-the-additional-bands-i-see-on-the-gel)."
     kaynak: "https://www.neb.com/en/tools-and-resources/troubleshooting-guides/restriction-enzyme-troubleshooting-guide (erişim 2026-12-08, kontrol: Merve)"
   - id: K6
     ad: "Plazmit formları"
@@ -82,13 +86,22 @@ rules:
     aciklama: "Sapma biyolojik değil ölçüm kaynaklı olabilir: yanlış merdiven seçimi ya da jelin agaroz yüzdesi bu boy aralığına uygun değil. Önce merdiven ve jel koşullarını kontrol edin."
     sinirlilik: "Eşikler (aynı yönde en az %80, medyan |% hata| > %5) model tercihidir."
     kaynak: "Thermo Fisher 1 Kb Plus DNA Ladder Product Information Sheet MAN0000898 Rev. A.0 (agaroz yüzdesi–parça boyu tablosu), https://assets.thermofisher.com/TFS-Assets/LSG/manuals/1Kb_Plus_DNA_ladder_man.pdf (erişim 2026-12-08, kontrol: Merve)"
-  - id: K8
-    ad: "Birlikte göç"
+  - id: K8a
+    ad: "Birleşmiş beklenen bant"
     tur: "model kuralı"
-    kosul: {fonksiyon: eksik_bant_birlikte_goc, parametreler: {esik_log10: "gel.yaml"}}
-    aciklama: "Bu iki parçanın boyu çok yakın; jelde ayrılmadan tek bant görünmüş olabilir. Eksik bant gerçek bir kayıp değil, birleşme olabilir."
-    sinirlilik: "Eşik, config/gel.yaml'daki birlikte göç eşiğidir (görselleştirme varsayımı; doğrulanmış jel çözünürlüğü değil)."
+    gosterim: bilgi  # bilgi notu; uyumsuzluk açıklaması değil
+    kosul: {fonksiyon: birlesmis_beklenen_bant, parametreler: {}}
+    aciklama: "Beklenen bant, birlikte göç eşiği (config/gel.yaml, 0,02) nedeniyle birden fazla parçanın birleşmesidir; jelde tek bant görünmesi beklenir."
+    sinirlilik: "Eşik model tercihidir (görselleştirme varsayımı); doğrulanmış jel çözünürlüğü değildir."
     kaynak: "Model kuralı (DigestTwin sanal jel birlikte göç eşiği; görselleştirme varsayımı)"
+  - id: K8b
+    ad: "Eksik bant – yakın parça"
+    tur: "model kuralı"
+    # 0,02 (gel.yaml) <= |Δlog10 bp| < log10(1 + % tolerans): birleşmeyecek kadar uzak, eşleşmenin ayıramayacağı kadar yakın
+    kosul: {fonksiyon: eksik_bant_yakin_parca, parametreler: {alt_esik: "gel.yaml", ust_esik: "tolerans"}}
+    aciklama: "Bu iki parçanın boyu yakın; jelde ayrılamamış ve tek bant görünmüş olabilir."
+    sinirlilik: "Eşikler model tercihidir; doğrulanmış jel çözünürlüğü değildir."
+    kaynak: "Model kuralı (DigestTwin birlikte göç eşiği ve eşleşme toleransı)"
     oncelikli_oldugu: [K4, K4b]
   - id: K9
     ad: "Kalibrasyon hatası yüksek"

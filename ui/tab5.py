@@ -237,6 +237,9 @@ def _expert_section(outcome: Outcome) -> None:
                 f"Sınırlılık: {r.limitation}\n\nKaynak: {source_markdown(r.source)}")
     for finding in ex.notes:
         st.caption(f"Not ({finding.rule.id}, düşük öncelik): {finding.note} Kaynak: {source_markdown(finding.rule.source)}")
+    for finding in ex.info:
+        st.caption(f"Bilgi notu ({finding.rule.id}, {finding.rule.name}): {finding.evidence} "
+                   f"Sınırlılık: {finding.rule.limitation} Kaynak: {source_markdown(finding.rule.source)}")
     if ex.inactive:
         st.caption(f"Pasif {len(ex.inactive)} kural (kaynak bekleniyor): " + "; ".join(f"{rid} — {why}" for rid, why in ex.inactive))
     st.caption("Açıklamalar olası açıklamalardır, kesin neden değildir.")

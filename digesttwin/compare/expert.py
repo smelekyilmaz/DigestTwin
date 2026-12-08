@@ -14,6 +14,8 @@ Presentation, also from the rule file:
   ``not_metni``) or not at all ("gizli"). Default: "tam".
 * ``oncelikli_oldugu``: when this rule fires for a missing band, the listed
   rules are shown for the same band later, as "daha düşük olasılık".
+* ``gosterim: bilgi``: an information note, not an explanation of a mismatch
+  (e.g. an expected band that is two merged fragments).
 """
 
 from __future__ import annotations
@@ -52,6 +54,8 @@ SHOW_HIDDEN = "gizli"
 LEVEL_FULL = "olası açıklama"
 LEVEL_LOWER = "daha düşük olasılık"
 LEVEL_NOTE = "düşük öncelikli not"
+LEVEL_INFO = "bilgi notu"
+DISPLAY_INFO = "bilgi"
 
 
 @dataclass(frozen=True)
@@ -267,17 +271,39 @@ def gel_comigration_threshold(path: Path = DEFAULT_GEL) -> float:
     raise ConfigError("gel.yaml: comigration_log10_threshold yok.")
 
 
-def comigration_missing(ctx: Context, p: Mapping[str, Any]) -> Evidence | None:
-    """A missing expected band within |Δlog10 bp| < threshold of another expected fragment (default: gel.yaml)."""
-    raw = p.get("esik_log10", "gel.yaml")
-    threshold = gel_comigration_threshold() if raw == "gel.yaml" else float(raw)
+def merged_expected_band(ctx: Context, p: Mapping[str, Any]) -> Evidence | None:
+    """Information: an expected band made of two or more fragments merged by the co-migration threshold."""
+    parts: list[tuple[float | None, str]] = []
+    for band in ctx.expected_all:
+        if band.comigrating:
+            sizes = [_bp(m) for m in band.members]
+            joined = ", ".join(sizes[:-1]) + " ve " + sizes[-1]
+            parts.append((None, f"Bu beklenen bant ({_bp(band.bp)} bp) {joined} bp'lik parçaların birleşmesidir; jelde tek "
+                                "bant görünmesi beklenir."))
+    return Evidence(tuple(parts)) if parts else None
+
+
+def _threshold(raw: object, ctx: Context) -> float:
+    if raw == "gel.yaml":
+        return gel_comigration_threshold()
+    if raw == "tolerans":  # log10 distance that corresponds to the matching tolerance (% bp)
+        return math.log10(1.0 + ctx.match.tolerance_pct / 100.0)
+    return float(raw)  # type: ignore[arg-type]
+
+
+def missing_near_fragment(ctx: Context, p: Mapping[str, Any]) -> Evidence | None:
+    """A missing expected band whose distance to another expected fragment is alt <= |Δlog10 bp| < ust.
+
+    Defaults: alt = gel.yaml co-migration threshold (closer fragments are already one expected band),
+    ust = log10(1 + matching tolerance %) (closer than what the matching can tell apart)."""
+    lo, hi = _threshold(p.get("alt_esik", "gel.yaml"), ctx), _threshold(p.get("ust_esik", "tolerans"), ctx)
     parts: list[tuple[float | None, str]] = []
     for band in ctx.match.missing:
         others = [m for e in ctx.expected_all if e is not band for m in e.members]
-        close = [m for m in others if abs(math.log10(band.bp) - math.log10(m)) < threshold]
+        close = [m for m in others if lo <= abs(math.log10(band.bp) - math.log10(m)) < hi]
         if close:
-            parts.append((band.bp, f"eksik {_bp(band.bp)} bp, beklenen {', '.join(_bp(m) for m in close)} bp parçasına çok "
-                          f"yakın (|Δlog10| < {threshold:g})"))
+            parts.append((band.bp, f"eksik {_bp(band.bp)} bp, beklenen {', '.join(_bp(m) for m in close)} bp parçasına yakın "
+                          f"({lo:.3g} ≤ |Δlog10| < {hi:.3g})"))
     return Evidence(tuple(parts)) if parts else None
 
 
@@ -320,7 +346,8 @@ CONDITIONS: dict[str, ConditionFn] = {
     "halkasal_fazla_bant": circular_extra,
     "sistematik_sapma": systematic_deviation,
     "sistematik_kayma": systematic_shift,
-    "eksik_bant_birlikte_goc": comigration_missing,
+    "birlesmis_beklenen_bant": merged_expected_band,
+    "eksik_bant_yakin_parca": missing_near_fragment,
     "birlikte_goc_adayi": comigration_candidate,
     "kalibrasyon_hatasi_yuksek": high_calibration_error,
 }
@@ -339,6 +366,7 @@ class ExpertRule:
     show: tuple[tuple[str, str], ...] = ()  # (DNA source class, tam | not | gizli)
     note_text: str = ""
     precedes: tuple[str, ...] = ()  # rule ids shown later ("daha düşük olasılık") for the same missing band
+    display: str = ""  # "bilgi": information note, not an explanation of a mismatch
 
     def show_for(self, dna_source: str) -> str:
         return dict(self.show).get(dna_source_class(dna_source), SHOW_FULL)
@@ -355,20 +383,24 @@ class RuleBase:
 class Finding:
     rule: ExpertRule
     evidence: str
-    level: str = LEVEL_FULL  # LEVEL_FULL / LEVEL_LOWER / LEVEL_NOTE
+    level: str = LEVEL_FULL  # LEVEL_FULL / LEVEL_LOWER / LEVEL_NOTE / LEVEL_INFO
     note: str = ""  # why the level is lower, or the one-line note text
 
 
 @dataclass(frozen=True)
 class ExpertResult:
-    findings: tuple[Finding, ...]  # full explanations, then lower-probability ones, then notes
+    findings: tuple[Finding, ...]  # full explanations, then lower-probability ones, then notes, then information
     message: str | None  # WAITING / NONE_FIRED / None
     inactive: tuple[tuple[str, str], ...] = field(default_factory=tuple)
     dna_source: str = DNA_SOURCE_UNKNOWN
 
     @property
     def explanations(self) -> tuple[Finding, ...]:
-        return tuple(f for f in self.findings if f.level != LEVEL_NOTE)
+        return tuple(f for f in self.findings if f.level in (LEVEL_FULL, LEVEL_LOWER))
+
+    @property
+    def info(self) -> tuple[Finding, ...]:
+        return tuple(f for f in self.findings if f.level == LEVEL_INFO)
 
     @property
     def notes(self) -> tuple[Finding, ...]:
@@ -405,7 +437,8 @@ def load_rules(path: str | Path = DEFAULT_RULES) -> RuleBase:
             active.append(ExpertRule(rid, str(raw.get("ad") or rid), fn, dict(cond.get("parametreler") or {}),
                                      str(raw["aciklama"]), str(raw.get("sinirlilik") or ""), str(raw["kaynak"]),
                                      str(raw.get("tur") or ""), tuple(show.items()), str(raw.get("not_metni") or ""),
-                                     tuple(str(x) for x in (raw.get("oncelikli_oldugu") or ()))))
+                                     tuple(str(x) for x in (raw.get("oncelikli_oldugu") or ())),
+                                     str(raw.get("gosterim") or "")))
     return RuleBase(tuple(active), tuple(inactive), str(data.get("source") or ""))
 
 
@@ -427,8 +460,11 @@ def run_rules(rules: RuleBase, ctx: Context) -> ExpertResult:
             for band, _text in ev.parts:
                 if band is not None:
                     claimed.setdefault(target, {})[band] = rule.id
-    full, lower, notes = [], [], []
+    full, lower, notes, info = [], [], [], []
     for rule, show, ev in fired:
+        if rule.display == DISPLAY_INFO:
+            info.append(Finding(rule, ev.text, LEVEL_INFO))
+            continue
         if show == SHOW_NOTE:
             notes.append(Finding(rule, ev.text, LEVEL_NOTE, rule.note_text))
             continue
@@ -441,5 +477,5 @@ def run_rules(rules: RuleBase, ctx: Context) -> ExpertResult:
             by = ", ".join(sorted({taken[b] for b, _ in moved}))
             lower.append(Finding(rule, Evidence(moved).text, LEVEL_LOWER,
                                  f"aynı eksik bant için {by} daha olası; bu açıklama daha düşük olasılıkla"))
-    findings = tuple(full + lower + notes)
+    findings = tuple(full + lower + notes + info)
     return ExpertResult(findings, None if (full or lower) else NONE_FIRED, rules.inactive, ctx.dna_source)

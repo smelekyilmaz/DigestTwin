@@ -356,9 +356,24 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
   |Δlog10 bp| < gel.yaml eşiği (0,02). K8 bir eksik bant için tetiklenirse aynı bant için K4/K4b "daha düşük olasılık"
   olarak sonra gösterilir (`oncelikli_oldugu`).
 - **Önemli (K8):** Modül 05, eşleştirmeden önce 0,02'den yakın parçaları zaten tek beklenen bant olarak birleştiriyor
-  (aynı gel.yaml eşiği). Bu yüzden varsayılan akışta K8 tetiklenemez; testlerde birleştirme kapatılarak doğrulandı
-  (`test_k8_cannot_fire_after_module05_grouping` durumu belgeler). Eşik kuralda parametre (`esik_log10`);
-  karar Merve/ekip: ör. eşleşme toleransına karşılık gelen log10(1 + tolerans) kullanılabilir.
+  (aynı gel.yaml eşiği). Bu yüzden ilk K8 varsayılan akışta tetiklenemiyordu → aşağıda K8a/K8b olarak ayrıldı.
 - Demo (GA önerisi + Şerit 2): K1 tam açıklama + "Not (K4b, düşük öncelik)". 01 + Şerit 2: hiçbir kural.
 - Testler: DNA kaynağının K4/K4b'yi açıp kapatması (4 durum), K7/K8 tetiklenme/tetiklenmeme, K8 → K4 önceliği,
   01'de kaynak değişince 05 sonucunun yeniden hesaplanması.
+
+## Uzman sistem: K8 ikiye ayrıldı, K3/K5 metinleri (Merve kontrolü, 2026-12-08)
+
+- **K8a "Birleşmiş beklenen bant"** (model kuralı, `gosterim: bilgi`): bir beklenen bant birlikte göç eşiği
+  (gel.yaml, 0,02) nedeniyle birden çok parçanın birleşmesiyse "Bu beklenen bant X ve Y bp'lik parçaların
+  birleşmesidir; jelde tek bant görünmesi beklenir." Uyumsuzluk açıklaması değil **bilgi notu**: 05'te ve raporda
+  "Bilgi notu (K8a, …)" satırı; "Hiçbir kural tetiklenmedi" mesajını değiştirmez. JSON özette `duzey: bilgi notu`.
+- **K8b "Eksik bant – yakın parça"** (model kuralı): eksik beklenen bant başka bir beklenen parçayla
+  0,02 ≤ |Δlog10 bp| < log10(1 + % tolerans) (varsayılan %10 → 0,0414). Öncelik K4/K4b üzerinde. Eşikler
+  YAML'da parametre (`alt_esik: "gel.yaml"`, `ust_esik: "tolerans"`); model tercihi, doğrulanmış jel çözünürlüğü değil.
+- **K8b uygulamada tetikleniyor** (birleştirme açık, varsayılan ayarlar). Sentetik örnek (demo dışı, testte):
+  beklenen 3000 / 1060 / 1000 bp, sentetik jel 3000 ve ~1030 bp gösteriyor → 1000 ile 1060 arası |Δlog10| = 0,0253;
+  biri eşleşir, diğeri eksik → K8b ilk açıklama (`test_k8b_fires_in_the_real_pipeline_synthetic_example`).
+  Aynı akışta 1000 / 1020 bp (0,0086 < 0,02) tek beklenen banttır → yalnız K8a bilgi notu.
+- K3 ve K5 sınırlılık metinleri Merve'nin verdiği hâliyle güncellendi (K5: NEB kaynak bağlantısı).
+- Kural dosyası başlığı: `kalibrasyon_hatasi_yuksek` koşul listesine taşındı; yeni fonksiyonlar ve `gosterim: bilgi`
+  belgelendi. Demo çıktısı değişmedi (demo parçalarında birleşen/yakın parça yok).

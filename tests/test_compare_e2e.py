@@ -69,7 +69,7 @@ def test_rule_activation_rules() -> None:
 
 def test_project_rule_base_is_filled(tmp_path: Path) -> None:
     rules = load_rules()  # Merve, 2026-12-08
-    assert [r.id for r in rules.active] == ["K1", "K2", "K3", "K4", "K4b", "K5", "K6", "K7", "K8", "K9"]
+    assert [r.id for r in rules.active] == ["K1", "K2", "K3", "K4", "K4b", "K5", "K6", "K7", "K8a", "K8b", "K9"]
     assert rules.inactive == ()
     assert all(r.source and ("erişim 2026-12-08, kontrol: Merve" in r.source or r.kind) for r in rules.active)
     match = match_bands(expected_bands([1000], 0.02), [ObservedBand(1000, 1, 1)], 10)
@@ -171,3 +171,19 @@ def test_insufficient_data_gives_no_score(case: str) -> None:
     if case == "out_of_range":
         assert out.coverage == 0.0 and "kapsama 0" in out.fuzzy.reason and out.coverage_warning is None
     assert out.simple_score is None and out.expert is None
+
+
+def test_k8b_fires_in_the_real_pipeline_synthetic_example() -> None:
+    """SYNTHETIC example (outside the demo): expected 3000 / 1060 / 1000 bp, the gel shows 3000 and ~1030 bp.
+
+    Module 05 defaults: grouping at the gel.yaml threshold (0.02) and the fuzzy.yaml tolerance (10 %).
+    1000 vs 1060: |Δlog10| = 0.0253, so they stay separate expected bands; one is missing -> K8b (project rules)."""
+    out = _compare([3000, 1060, 1000], _analysis((3000, 1030)), rules=load_rules())
+    assert len(out.match.missing) == 1 and len(out.match.pairs) == 2
+    ids = [f.rule.id for f in out.expert.explanations]
+    assert ids and ids[0] == "K8b", ids
+    page = to_html(collect(analysis_id="k8b", real=_analysis((3000, 1030)), outcome=out))
+    assert "[K8b] Eksik bant – yakın parça" in page
+    merged = _compare([3000, 1020, 1000], _analysis((3000, 1010)), rules=load_rules())  # 0.0086 < 0.02: merged
+    assert [f.rule.id for f in merged.expert.info] == ["K8a"] and merged.expert.message == NONE_FIRED
+    assert "Bilgi notu (K8a" in to_html(collect(analysis_id="k8a", real=_analysis((3000, 1010)), outcome=merged))
