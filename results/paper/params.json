@@ -27,10 +27,10 @@
     "Literatür jeli testi (exp3_literature) burada yok: resmi sonucu k=0 (kör, tek seferlik)."
   ],
   "ortam": {
-    "tarih": "2026-12-08T17:50:24",
+    "tarih": "2026-12-08T19:14:43",
     "python": "3.12.10",
     "platform": "Windows-11-10.0.26300-SP0",
-    "git_commit": "9ec205e",
+    "git_commit": "8cd9b90",
     "paketler": {
       "biopython": "1.88",
       "deap": "1.4.4",

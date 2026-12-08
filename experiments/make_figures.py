@@ -96,7 +96,7 @@ def exp3_per_image(new: pd.DataFrame, old: pd.DataFrame) -> pd.DataFrame:
 
 EXP3_NOTE = (
     "**Not (makale için):** Kenar kuralı (k = 30 px) yanlış pozitif bantları azalttı (Deney 2 test kümesi: "
-    "689 → 606 FP; doğru tespit 3 788 → 3 781). Deney 3'te (gerçek, uçtan uca, yerel interpolasyon) ölçülen 6 "
+    "668 → 606 FP; doğru tespit 3 788 → 3 781; aynı kod sürümüyle tek seferlik karşılaştırma). Deney 3'te (gerçek, uçtan uca, yerel interpolasyon) ölçülen 6 "
     "görüntünün 4'ünde sonuç değişmedi; kötüleşme iki görüntüden geldi. 4_Thermo'da kural jel kenarına 30 px'ten "
     "yakın 13 merdiven bandını eledi; şeritlerdeki bant sayısı değişince otomatik olarak seçilen kalibrasyon/bilinmeyen "
     "şerit çifti değişti ve medyan |% hata| %0,17'den %21,92'ye çıktı. k = 0'da zaten hatalı eşlenmiş olan "
@@ -184,8 +184,9 @@ def main(argv: list[str] | None = None) -> int:
               "Ablasyon: kalibrasyonlu ve kalibrasyonsuz bp tahmini", folder, made)
     e2 = _read(res / "exp2_gelgenie" / "once_sonra.csv")
     if e2 is not None:
+        from experiments.exp2_gelgenie import TEST_K0_NOTE
         table(e2, "tablo_deney2_gelgenie", "Deney 2 (gerçek, GelGenie): merdivensiz tespit, önce / sonra ve kenar kuralı",
-              folder, made)
+              folder, made, note=TEST_K0_NOTE)
     else:
         missing.append("exp2_gelgenie/once_sonra.csv")
     e3 = _read(res / "exp3_real" / "summary.csv")

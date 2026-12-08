@@ -1,2 +1,2 @@
 ﻿veri_etiketi,kume,veri_seti,etiket,kod,kenar_marji_px,n_goruntu,hata_sayisi,serit_TP,serit_FP,serit_FN,serit_P,serit_R,serit_F1,bant_TP,bant_FP,bant_FN,bant_P,bant_R,bant_F1
-gerçek (GelGenie),dev,nathan_gels,kenar30,dc5bf33 + kaydedilmemiş değişiklik,30,37,0,395,388,232,0.5044699872286079,0.6299840510366826,0.5602836879432624,426,357,201,0.5440613026819924,0.6794258373205742,0.6042553191489363
+gerçek (GelGenie),dev,nathan_gels,kenar30,8cd9b90 (tekrarlanabilirlik kontrolü 2026-12-08; ilk koşu: dc5bf33 + kaydedilmemiş değişiklik),30,37,0,395,388,232,0.5044699872286079,0.6299840510366826,0.5602836879432624,426,357,201,0.5440613026819924,0.6794258373205742,0.6042553191489363

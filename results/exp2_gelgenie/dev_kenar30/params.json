@@ -19,7 +19,8 @@
   "notlar": [
     "Şerit etiketleri maskeden türetildi (yaklaşık); birbirine değen bantlar tek lekede birleşmiş olabilir.",
     "Ayar yalnız geliştirme kümesinde (nathan_gels) yapılır; test kümesi (quantitation_ladder_gels) ayar için kullanılmaz.",
-    "Kaynak: GelGenie (Aquilina vd., 2025), CC BY 4.0, Zenodo DOI 10.5281/zenodo.14641949."
+    "Kaynak: GelGenie (Aquilina vd., 2025), CC BY 4.0, Zenodo DOI 10.5281/zenodo.14641949.",
+    "Tekrarlanabilirlik kontrolü 2026-12-08: commit'lenmiş kodla (8cd9b90, çalışma ağacı temiz) k = 30 ile yeniden koşuldu; summary.csv ve per_image.csv birebir aynı. 'kod' alanı buna göre güncellendi."
   ],
   "ortam": {
     "tarih": "2026-12-08T16:32:16",

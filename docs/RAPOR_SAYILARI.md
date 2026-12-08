@@ -253,10 +253,10 @@ Kaynaklar: `results/exp2_gelgenie/once_sonra.csv` (= `results/paper/tablo_deney2
 |---|---|---|---|---|---|---|
 | geliştirme | iyileştirme öncesi | c92824b | 0 | 0,365 / 0,295 / **0,326** | 0,554 / 0,448 / **0,496** | 281 / 226 / 346 |
 | geliştirme | iyileştirme sonrası | ec592f6 | 0 | 0,502 / 0,630 / **0,559** | 0,541 / 0,679 / **0,603** | 426 / 361 / 201 |
-| geliştirme | nihai (kenar kuralı) | dc5bf33 + kaydedilmemiş değişiklik | 30 | 0,504 / 0,630 / **0,560** | 0,544 / 0,679 / **0,604** | 426 / 357 / 201 |
+| geliştirme | nihai (kenar kuralı) | 8cd9b90 (tekrar; ilk koşu dc5bf33 + kaydedilmemiş değişiklik) | 30 | 0,504 / 0,630 / **0,560** | 0,544 / 0,679 / **0,604** | 426 / 357 / 201 |
 | test | iyileştirme öncesi | c92824b | 0 | 0,778 / 0,243 / **0,370** | 0,880 / 0,274 / **0,418** | 1 487 / 203 / 3 934 |
 | test | iyileştirme sonrası | ec592f6 | 0 | 0,836 / 0,691 / **0,757** | 0,846 / 0,699 / **0,765** | 3 788 / 689 / 1 633 |
-| test | nihai (kenar kuralı) | dc5bf33 + kaydedilmemiş değişiklik | 30 | 0,852 / 0,690 / **0,762** | 0,862 / 0,697 / **0,771** | 3 781 / 606 / 1 640 |
+| test | nihai (kenar kuralı) | 8cd9b90 (tekrar; ilk koşu dc5bf33 + kaydedilmemiş değişiklik) | 30 | 0,852 / 0,690 / **0,762** | 0,862 / 0,697 / **0,771** | 3 781 / 606 / 1 640 |
 
 ### Kenar kuralı k seçimi (yalnızca geliştirme kümesi)
 
@@ -275,7 +275,11 @@ Testte tek seferlik önce/sonra (`kenar_marji/test_once_sonra.csv`):
 - k = 0: bant F1 0,7670 (TP 3 788, FP 668, FN 1 633); şerit F1 0,7581.
 - k = 30: bant F1 0,7710 (TP 3 781, FP 606, FN 1 640); şerit F1 0,7622.
 
-**Dikkat, iki kayıt farklı:** test k = 0 değeri iki dosyada farklı.
+**Tekrarlanabilirlik kontrolü (2026-12-08):** nihai (k = 30) satırları commit'lenmiş kodla (8cd9b90, temiz çalışma
+ağacı, parametre değişmedi) geliştirme ve test kümesinde yeniden koşuldu. `summary.csv` ve `per_image.csv` birebir aynı
+çıktı (dev bant F1 0,6043 / FP 357; test bant F1 0,7710 / FP 606). Test koşusu `test_kumesi_kosulari.log`'da kayıtlı.
+
+**Test k = 0 için iki kayıt:**
 
 | Dosya | Kod | Bant FP | Bant F1 |
 |---|---|---|---|
@@ -284,8 +288,9 @@ Testte tek seferlik önce/sonra (`kenar_marji/test_once_sonra.csv`):
 
 - k = 30 değerleri iki dosyada aynı.
 - Farkın nedeni kayıtlarda yazmıyor; iki koşu farklı kod sürümlerinde yapıldı.
-- Makale notu (`tablo_deney3_gercek.md`) 689 → 606 değerini kullanıyor. Raporda hangi değerin kullanılacağına ekip
-  karar vermeli.
+- **Karar (2026-12-08):** Deney 2 tablosunda 689 kullanılır (iyileştirme sonrası koşusu). Kenar kuralı
+  karşılaştırmasında 668 → 606 kullanılır (aynı kod sürümüyle tek seferlik karşılaştırma). Not
+  `tablo_deney2_gelgenie.md` ve `once_sonra.md` altında. Deney 3 makale notu 668 → 606 olarak düzeltildi.
 
 ---
 

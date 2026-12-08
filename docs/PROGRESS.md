@@ -606,3 +606,16 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   2 "referans yok; bilinen tür farkı" (λ HindIII, λ EcoRI+HindIII). λ'nın durumu değişmedi.
 - Testler: `tests/test_neb_maps.py` genişletildi (sites dönüşümü ve 01 ile eşleşme, iki NEB belgesinin uyumu,
   konvansiyon örnekleri, L09137 notu; GenBank dosyası yoksa ilgili kısım gerekçesiyle atlanır).
+
+## Deney 2 tekrarlanabilirlik kontrolü ve test k = 0 kararı (2026-12-08)
+
+- Nihai (k = 30) satırları "dc5bf33 + kaydedilmemiş değişiklik" ile üretilmişti. Commit'lenmiş kodla (8cd9b90, temiz
+  çalışma ağacı, parametre değişmedi) geliştirme ve test kümesinde yeniden koşuldu; çıktılar geçici klasöre yazıldı.
+  `summary.csv` ve `per_image.csv` birebir aynı (dev bant F1 0,6043 / FP 357; test 0,7710 / FP 606).
+- Test koşusu `test_kumesi_kosulari.log`'a "tekrarlanabilirlik kontrolü" notuyla eklendi.
+- `dev_kenar30` / `test_kenar30` `summary.csv` dosyalarında `kod` alanı "8cd9b90 (tekrarlanabilirlik kontrolü;
+  ilk koşu: dc5bf33 + kaydedilmemiş değişiklik)" olarak güncellendi. Sayılar değişmedi; `params.json`'a not eklendi.
+- Karar: test k = 0 için Deney 2 tablosunda 689 (ec592f6, iyileştirme sonrası). Kenar kuralı karşılaştırmasında
+  668 → 606 (ebc2779, aynı kod sürümüyle tek seferlik). Not `once_sonra.md` ve `tablo_deney2_gelgenie.md` altında
+  (`experiments/exp2_gelgenie.py` `TEST_K0_NOTE`). Deney 3 makale notu 689 → 606'dan 668 → 606'ya düzeltildi.
+  Yukarıdaki eski PROGRESS satırı ("FP 689 → 606") tarihsel kayıttır.

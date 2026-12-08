@@ -41,6 +41,14 @@ LABEL_NOTE = "Şerit etiketleri maskeden türetildi (yaklaşık); birbirine değ
 LABELS_DIR = GELGENIE_DIR / "labels"
 
 
+TEST_K0_NOTE = (
+    "**Not:** Test kümesi k = 0 için iki kayıt vardır. Bu tabloda iyileştirme sonrası koşusu kullanılır (ec592f6: "
+    "bant FP 689, F1 0,7654). Kenar kuralı karşılaştırmasında ise aynı kod sürümüyle yapılan tek seferlik önce/sonra "
+    "koşusu kullanılır (ebc2779; results/exp2_gelgenie/kenar_marji/test_once_sonra.csv: k = 0 FP 668, F1 0,7670 → "
+    "k = 30 FP 606, F1 0,7710). Nihai (k = 30) satırları commit'lenmiş kodla (8cd9b90) yeniden koşuldu; sonuçlar "
+    "birebir aynı (tekrarlanabilirlik kontrolü, 2026-12-08).")
+
+
 def code_state() -> str:
     def git(*args: str) -> subprocess.CompletedProcess:
         return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=10)
@@ -127,7 +135,7 @@ def table(root: Path) -> pd.DataFrame | None:
     (root / "once_sonra.md").write_text(
         f"### Deney 2 — GelGenie, merdivensiz tespit: önce / sonra\n\nVeri: {DATA_LABEL}. {LABEL_NOTE}\n"
         f"Geliştirme kümesi: nathan_gels; test kümesi: quantitation_ladder_gels (ayar için kullanılmadı).\n\n"
-        + "\n".join(lines) + "\n", encoding="utf-8")
+        + "\n".join(lines) + f"\n\n{TEST_K0_NOTE}\n", encoding="utf-8")
     return df
 
 
