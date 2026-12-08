@@ -17,6 +17,7 @@ from datetime import datetime
 from digesttwin import __version__
 from digesttwin.compare.comparison import Outcome
 from digesttwin.compare.expert import LEVEL_LOWER
+from digesttwin.image.calibration import METHOD_SOUTHERN, SOUTHERN_NOTE
 from digesttwin.compare.fuzzy import SCALE_FORMULA, SCORE_NOTE
 from digesttwin.gel.virtual_gel import GelResult
 from digesttwin.gel.virtual_gel import LIMITATION_NOTE as GEL_LIMITATION
@@ -98,8 +99,11 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
         f"Ters çevirme: {real.processed.invert_reason}")))
     cal = real.calibration if real is not None else None
     s.append(Section("Kalibrasyon", () if cal is None else (
-        f"Merdiven: {cal.ladder_name}", f"Yöntem: {cal.label}, log10(bp) ~ y",
-        f"{cal.r2_text}; LOO % bp hatası: ortalama {cal.loo_mean_pct:.2f}, en büyük {cal.loo_max_pct:.2f}",
+        f"Merdiven: {cal.ladder_name}",
+        f"Yöntem: {cal.label}" + ("" if cal.method == METHOD_SOUTHERN else ", log10(bp) ~ y"),
+        *((SOUTHERN_NOTE,) if cal.method == METHOD_SOUTHERN else ()),
+        f"{cal.r2_text}; LOO % bp hatası: ortalama {cal.loo_mean_pct:.2f}, en büyük {cal.loo_max_pct:.2f}"
+        + (f"; LOO'da tahmin yok (uyum kararsız): {cal.loo_failed} bant" if cal.loo_failed else ""),
         f"Kalibrasyon aralığı: {cal.bp_range[0]}–{cal.bp_range[1]} bp")))
     if outcome is not None and outcome.match is not None:
         table = outcome.table()

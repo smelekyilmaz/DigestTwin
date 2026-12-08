@@ -106,3 +106,81 @@ def test_fit_method_dispatch() -> None:
         [METHOD_LOCAL, METHOD_LINEAR, METHOD_QUADRATIC]
     with pytest.raises(CalibrationError, match="Bilinmeyen"):
         fit_method(pts, "spline")
+
+
+# --- local reciprocal relation (Southern) ----------------------------------------------------------------------
+
+from digesttwin.image.calibration import (  # noqa: E402
+    METHOD_SOUTHERN,
+    SOUTHERN_NOTE,
+    STATUS_FAIL,
+    fit_southern,
+    fit_southern_window,
+    southern_window,
+)
+
+S_L0, S_C, S_Y0 = 40.0, 90000.0, 20.0  # synthetic Southern parameters: (L - L0)(y - y0) = c
+S_BP = [10000, 5000, 3000, 2000, 1500, 1000, 700, 500, 300, 200, 100]
+
+
+def _southern_y(bp: float) -> float:
+    return S_Y0 + S_C / (bp - S_L0)
+
+
+def _southern_ladder() -> list[tuple[float, int]]:
+    return [(_southern_y(bp), bp) for bp in S_BP]
+
+
+def test_southern_exact_on_data_from_the_southern_relation() -> None:
+    cal = fit_method(_southern_ladder(), METHOD_SOUTHERN)
+    assert cal.method == METHOD_SOUTHERN and cal.r2 is None and "tanımsız" in cal.r2_text
+    assert cal.loo_max_pct == pytest.approx(0.0, abs=1e-8) and cal.loo_failed == 0
+    for bp in (9000, 4000, 1200, 800, 250, 150, 110):  # interior (4 points) and edge windows (3 points)
+        est, status = cal.predict(_southern_y(bp))
+        assert status == STATUS_IN and est == pytest.approx(bp, rel=1e-9)
+    assert "Elder ve Southern 1983" in SOUTHERN_NOTE and "(L − L0)(m − m0) = c" in SOUTHERN_NOTE
+
+
+def test_southern_window_uses_two_neighbours_per_side_or_three_at_an_edge() -> None:
+    ys = [p[0] for p in _southern_ladder()]
+    assert southern_window(ys, _southern_y(1200)) == [3, 4, 5, 6]  # between 1500 (4) and 1000 (5)
+    assert southern_window(ys, _southern_y(8000)) == [0, 1, 2]  # top edge
+    assert southern_window(ys, _southern_y(150)) == [8, 9, 10]  # bottom edge
+
+
+def test_southern_uses_only_the_neighbouring_ladder_bands() -> None:
+    base = _southern_ladder()
+    y = _southern_y(1200)  # window = bands 3..6
+    moved = list(base)
+    moved[0] = (base[0][0] + 5.0, base[0][1])  # far band moves: prediction unchanged
+    moved[10] = (base[10][0] - 5.0, base[10][1])
+    assert fit_southern(moved).predict(y)[0] == pytest.approx(fit_southern(base).predict(y)[0], rel=1e-12)
+    near = list(base)
+    near[6] = (base[6][0] + 3.0, base[6][1])  # a window band moves: prediction changes
+    assert fit_southern(near).predict(y)[0] != pytest.approx(fit_southern(base).predict(y)[0], rel=1e-6)
+
+
+def test_southern_no_estimate_outside_the_ladder_range() -> None:
+    cal = fit_southern(_southern_ladder())
+    ys = [p[0] for p in _southern_ladder()]
+    assert cal.predict(min(ys) - 1) == (None, STATUS_OUT) and cal.predict(max(ys) + 1) == (None, STATUS_OUT)
+
+
+def test_southern_unstable_fit_gives_no_estimate_with_reason() -> None:
+    assert fit_southern_window([(0.0, 1000), (1.0, 900), (2.0, 800)], 1.5) == (None, "tekil denklem sistemi")  # collinear
+    concave = fit_southern_window([(0.0, 1000), (1.0, 980), (2.0, 940), (3.0, 860)], 1.5)
+    assert concave[0] is None and concave[1]
+    pts = _southern_ladder()
+    pts[5] = (pts[5][0], 1450)  # 1000 -> 1450 bp: the curve bends the wrong way around band 5
+    cal = fit_southern(pts)
+    bp, status = cal.predict((pts[4][0] + pts[5][0]) / 2)
+    assert bp is None and status.startswith(STATUS_FAIL) and "c ≤ 0" in status
+    assert cal.predict((pts[1][0] + pts[2][0]) / 2)[1] == STATUS_IN  # other windows still predict
+    assert math.isnan(cal.bp_at((pts[4][0] + pts[5][0]) / 2))  # curve plot leaves a gap
+
+
+def test_southern_needs_four_bands_and_a_stable_leave_one_out() -> None:
+    with pytest.raises(CalibrationError, match="en az 4"):
+        fit_southern(_southern_ladder()[:3])
+    with pytest.raises(CalibrationError, match="hiçbir bantta"):
+        fit_southern([(0.0, 1000), (1.0, 980), (2.0, 940), (3.0, 860), (4.0, 700)])  # concave everywhere

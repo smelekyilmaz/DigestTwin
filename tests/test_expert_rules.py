@@ -204,6 +204,7 @@ def test_k8a_merged_expected_band_is_information_not_explanation() -> None:
     assert info and info[0].level == LEVEL_INFO
     digits = "".join(c for c in info[0].evidence if c.isdigit() or c.isalpha() or c == " ").replace(" ", "")
     assert "10201000bp" in digits.replace("ve", "") and "birleşmesidir" in info[0].evidence  # "1 020 ve 1 000 bp"
+    assert info[0].evidence.endswith("jelde tek bant görünebilir (model varsayımı).")
     assert all(f.rule.id != "K8a" for f in res.explanations) and res.message == NONE_FIRED  # info does not count
     assert not _result([3000, 1000], expected=[3000, 1000]).info  # nothing merged -> no note
 

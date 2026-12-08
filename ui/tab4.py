@@ -15,7 +15,7 @@ import streamlit as st
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.gel.ladders import Ladder, load_ladders
 from digesttwin.image.analysis import RealGelAnalysis, analyse, overlay
-from digesttwin.image.calibration import METHOD_LABELS, METHODS
+from digesttwin.image.calibration import METHOD_LABELS, METHOD_SOUTHERN, METHODS, SOUTHERN_NOTE
 from digesttwin.image.bands import DetectedBand, detect_bands, measure_band, normalise
 from digesttwin.image.labels import LABEL_SYNTHETIC, GelLabel, dump_label, parse_label
 from digesttwin.image.lanes import LaneBox, detect_lanes
@@ -318,11 +318,15 @@ def _calibration_section(is_synthetic: bool, label: GelLabel | None, default_met
                         format_func=lambda n: f"{n} ⚠" if is_test_ladder(n) else n)
     _remember("gel4_ladder", name)
     _widget("gel4_method", default_method, list(METHODS))
-    method = c2.radio("Yöntem", list(METHODS), key="gel4_method", format_func=lambda m: METHOD_LABELS[m].capitalize(),
+    method = c2.radio("Yöntem", list(METHODS), key="gel4_method",
+                      format_func=lambda m: METHOD_LABELS[m][:1].upper() + METHOD_LABELS[m][1:],
                       help="Yerel interpolasyon: bandın bp'si, onu çevreleyen iki merdiven bandı arasında log10(bp)–konum "
-                           "doğrusal interpolasyonuyla bulunur. Doğrusal / 2. derece: tek genel eğri. Hiçbir yöntem "
-                           "merdiven aralığı dışında tahmin yapmaz.")
+                           "doğrusal interpolasyonuyla bulunur. Doğrusal / 2. derece: tek genel eğri. Yerel ters ilişki "
+                           "(Southern): (L − L0)(m − m0) = c, bandın çevresindeki 4 (kenarda 3) merdiven bandıyla. "
+                           "Hiçbir yöntem merdiven aralığı dışında tahmin yapmaz.")
     _remember("gel4_method", method)
+    if method == METHOD_SOUTHERN:
+        st.caption(SOUTHERN_NOTE)
     ladder = ladders.get(name)
     if ladder is not None and is_test_ladder(ladder.name):
         st.warning("TEST MERDİVENİ — gerçek değil. bp değerleri sahtedir; yalnızca sentetik görüntüyle yazılım testi içindir.")
@@ -452,6 +456,9 @@ def render() -> None:
         st.success(f"{analysis.calibration_note} {cal.r2_text}; LOO yüzde bp hatası: ortalama {cal.loo_mean_pct:.2f} %, "
                    f"en büyük {cal.loo_max_pct:.2f} %; kalibrasyon aralığı {cal.bp_range[0]}–{cal.bp_range[1]} bp "
                    f"(y {cal.y_range[0]:.1f}–{cal.y_range[1]:.1f} px).")
+        if cal.loo_failed:
+            st.warning(f"LOO: {cal.loo_failed} iç merdiven bandında Southern uyumu kararsız (tahmin yok); "
+                       "ortalamaya katılmadı.")
         fig = calibration_figure(analysis)
         st.pyplot(fig)
         plt.close(fig)

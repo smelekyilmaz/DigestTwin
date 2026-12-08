@@ -99,7 +99,8 @@ def test_test_ladder_not_offered_for_unlabelled_image() -> None:
 def test_calibration_method_selectable_default_local() -> None:
     at = _synthetic()
     radio = at.radio(key="gel4_method")
-    assert list(radio.options) == ["Yerel interpolasyon (noktadan noktaya)", "Doğrusal", "2. derece"]
+    assert list(radio.options) == ["Yerel interpolasyon (noktadan noktaya)", "Doğrusal", "2. derece",
+                                   "Yerel ters ilişki (Southern)"]
     assert radio.value == "local"
     assert "yerel interpolasyon" in _text(at) and "tanımsız" in _text(at)  # R² undefined for interpolation
     before = _result_table(at)["Tahmini bp"].tolist()
@@ -107,3 +108,6 @@ def test_calibration_method_selectable_default_local() -> None:
     assert not at.exception, [e.value for e in at.exception]
     assert "R² = " in _text(at) and "doğrusal" in _text(at)
     assert _result_table(at)["Tahmini bp"].notna().sum() == sum(v == v and v is not None for v in before)
+    at.radio(key="gel4_method").set_value("southern").run(timeout=T)  # fourth method, selectable
+    assert not at.exception, [e.value for e in at.exception]
+    assert "Elder ve Southern 1983" in _text(at) and "yerel uyumlar" in _text(at)

@@ -11,7 +11,8 @@ Two stages, reported in separate rows:
   image of each vendor), own band detection, linear (primary) and 2nd degree
   (secondary, added after the linear result was seen).
 * "değerlendirme" (rules fixed before the run): ALL other images of the set,
-  three methods (local interpolation, linear, 2nd degree), two levels:
+  four methods (local interpolation, linear, 2nd degree and, added on
+  2026-12-08, the local reciprocal relation of Southern), two levels:
   a) band positions from the GelGenie mask (method error, no detection error),
   b) our own lane and band detection (end to end).
 
@@ -51,6 +52,9 @@ from digesttwin.image.calibration import (  # noqa: E402
     METHOD_LINEAR,
     METHOD_LOCAL,
     METHOD_QUADRATIC,
+    METHOD_SOUTHERN,
+    SOUTHERN_NOTE,
+    STATUS_FAIL,
     auto_pairs,
     fit_method,
 )
@@ -75,7 +79,7 @@ EVAL = "değerlendirme"
 LEVEL_MASK = "a) maske konumları"
 LEVEL_DETECT = "b) uçtan uca (bizim tespit)"
 PILOT_METHODS = {METHOD_LINEAR: "doğrusal (birincil)", METHOD_QUADRATIC: "2. derece (ikincil, sonradan eklendi)"}
-EVAL_METHODS = {m: METHOD_LABELS[m] for m in (METHOD_LOCAL, METHOD_LINEAR, METHOD_QUADRATIC)}
+EVAL_METHODS = {m: METHOD_LABELS[m] for m in (METHOD_LOCAL, METHOD_LINEAR, METHOD_QUADRATIC, METHOD_SOUTHERN)}
 REASON_COUNT = "bant sayısı merdivenle eşleşen şerit 2'den az"
 TEST_LOG = ROOT / "results" / "exp2_gelgenie" / "test_kumesi_kosulari.log"
 
@@ -146,11 +150,13 @@ def measure(name: str, per_lane: list[list[float]], ladder: Ladder, method: str,
                           "hata_yuzde": None if err is None else round(err, 2), "kalibrasyon_durumu": status,
                           "doygun": None if saturated is None else saturated[unk_i][k]})
     abs_err = np.abs(errs)
+    fit_failed = sum(str(b["kalibrasyon_durumu"]).startswith(STATUS_FAIL) for b in band_rows)
     row.update(durum="ölçüldü", neden="", kalibrasyon_seridi=cal_i + 1, bilinmeyen_serit=unk_i + 1,
                kalibrasyon_R2=None if cal.r2 is None else round(cal.r2, 5),
                kalibrasyon_LOO_ort_yuzde=round(cal.loo_mean_pct, 2),
                kalibrasyon_araligi_bp=f"{cal.bp_range[0]}–{cal.bp_range[1]}",
-               olculen_bant=len(errs), kalibrasyon_disi=len(band_rows) - len(errs),
+               kalibrasyon_LOO_tahmin_yok=cal.loo_failed,
+               olculen_bant=len(errs), kalibrasyon_disi=len(band_rows) - len(errs) - fit_failed, uyum_basarisiz=fit_failed,
                hata_ort_mutlak_yuzde=round(float(abs_err.mean()), 2) if len(errs) else None,
                hata_medyan_mutlak_yuzde=round(float(np.median(abs_err)), 2) if len(errs) else None,
                hata_maks_mutlak_yuzde=round(float(abs_err.max()), 2) if len(errs) else None)
@@ -167,7 +173,10 @@ def aggregate(per_image: pd.DataFrame, bands: pd.DataFrame) -> pd.DataFrame:
         err = b["hata_yuzde"].dropna().abs() if len(b) else pd.Series(dtype=float)
         rows.append({"asama": stage, "seviye": level, "yontem": method, "n_goruntu": len(g), "n_olculen": len(done),
                      "n_eslenemeyen": len(failed), "eslenemeyen_nedenleri": "; ".join(f"{k}: {v}" for k, v in reasons.items()),
-                     "n_bant": int(len(err)), "kalibrasyon_disi_bant": int(b["tahmini_bp"].isna().sum()) if len(b) else 0,
+                     "n_bant": int(len(err)),
+                     "kalibrasyon_disi_bant": int((b["kalibrasyon_durumu"] == "kalibrasyon dışı").sum()) if len(b) else 0,
+                     "uyum_basarisiz_bant": int(b["kalibrasyon_durumu"].astype(str).str.startswith(STATUS_FAIL).sum())
+                     if len(b) else 0,
                      "hata_ort_mutlak_yuzde": round(float(err.mean()), 2) if len(err) else None,
                      "hata_medyan_mutlak_yuzde": round(float(err.median()), 2) if len(err) else None,
                      "hata_maks_mutlak_yuzde": round(float(err.max()), 2) if len(err) else None,
@@ -205,12 +214,13 @@ def figure(bands: pd.DataFrame, folder: Path) -> None:
     ev = bands[(bands["asama"] == EVAL) & bands["hata_yuzde"].notna()]
     if ev.empty:
         return
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 3.2), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(8.0, 3.2), sharey=True)
     for ax, level in zip(axes, (LEVEL_MASK, LEVEL_DETECT)):
         data = [ev[(ev["seviye"] == level) & (ev["yontem"] == m)]["hata_yuzde"].abs().to_numpy() for m in EVAL_METHODS.values()]
         if any(len(d) for d in data):
             ax.boxplot([d if len(d) else [np.nan] for d in data], showfliers=True, flierprops={"markersize": 2})
-        ax.set_xticks(range(1, len(EVAL_METHODS) + 1), ["yerel interp.", "doğrusal", "2. derece"])
+        ax.set_xticks(range(1, len(EVAL_METHODS) + 1), ["yerel interp.", "doğrusal", "2. derece", "Southern"],
+                      fontsize=7)
         ax.set_title(level, fontsize=8)
         ax.set_yscale("log")
     axes[0].set_ylabel("|% bp hatası| (bant başına, log)")
@@ -265,8 +275,8 @@ def main(argv: list[str] | None = None) -> int:
     TEST_LOG.parent.mkdir(parents=True, exist_ok=True)
     with TEST_LOG.open("a", encoding="utf-8") as f:
         f.write(f"{datetime.now().isoformat(timespec='seconds')}\texp3_real_kalibrasyon\t{state}\t"
-                f"ön deneme {len(pilot)} + değerlendirme {len(eval_images)} görüntü, 3 yöntem, 2 seviye "
-                "(yalnız ölçüm, ayar yok)\n")
+                f"ön deneme {len(pilot)} + değerlendirme {len(eval_images)} görüntü, {len(EVAL_METHODS)} yöntem "
+                "(Southern eklendi), 2 seviye (yalnız ölçüm, ayar yok)\n")
     write_params(folder, "Deney 3 (gerçek) — merdivenle kalibrasyon", {
         "kume": "quantitation_ladder_gels (TEST kümesi; ayar yapılmadı)",
         "on_deneme": {"goruntuler": list(PILOT_IMAGES), "yontemler": list(PILOT_METHODS.values()), "seviye": LEVEL_DETECT,
@@ -283,6 +293,12 @@ def main(argv: list[str] | None = None) -> int:
                "Seviye a: bant konumları GelGenie maskesinden (elle çizilmiş maske; şerit/bant merkezleri "
                "scripts/import_gelgenie.py ile otomatik türetildi, yaklaşık).",
                "Yerel interpolasyon merdiven noktalarından geçer: R² tanımsız; LOO yalnız iç bantlarda.",
+               "Yerel ters ilişki (Southern) yöntemi literatüre (Elder ve Southern 1983) dayanarak seçildi; "
+               "görüntüler daha önce diğer yöntemlerin değerlendirmesinde kullanıldı; varsayılan yöntem "
+               "değiştirilmedi.",
+               SOUTHERN_NOTE,
+               "Southern uyumu kararsız olan bantlar 'tahmin yok (Southern uyumu başarısız)' olarak sayılır "
+               "(uyum_basarisiz), puanlanmaz.",
                "Test kümesinden 2 görüntü (1_Thermo, 25_NEB) daha önce Modül 04 tanı adımında görsel incelendi "
                "(docs/RUN_REPORT_2026-12-07c.md); kalibrasyon için ayar yapılmadı."])
     print(summary.to_string())

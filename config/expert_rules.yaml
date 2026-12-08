@@ -91,7 +91,7 @@ rules:
     tur: "model kuralı"
     gosterim: bilgi  # bilgi notu; uyumsuzluk açıklaması değil
     kosul: {fonksiyon: birlesmis_beklenen_bant, parametreler: {}}
-    aciklama: "Beklenen bant, birlikte göç eşiği (config/gel.yaml, 0,02) nedeniyle birden fazla parçanın birleşmesidir; jelde tek bant görünmesi beklenir."
+    aciklama: "Beklenen bant, birlikte göç eşiği (config/gel.yaml, 0,02) nedeniyle birden fazla parçanın birleşmesidir; jelde tek bant görünebilir (model varsayımı)."
     sinirlilik: "Eşik model tercihidir (görselleştirme varsayımı); doğrulanmış jel çözünürlüğü değildir."
     kaynak: "Model kuralı (DigestTwin sanal jel birlikte göç eşiği; görselleştirme varsayımı)"
   - id: K8b

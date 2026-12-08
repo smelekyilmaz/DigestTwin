@@ -321,7 +321,8 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
   (birleşme + fazladan bant), üstten alta eşleme kaydı. Sayı eşitliği doğru eşlemeyi garanti etmez.
 - Sınırlılık: merdivene karşı merdiven en iyi durumdur (aynı jel, komşu şerit); sindirim örneği başarısını
   göstermez. Ölçülen görüntü sayısı küçük (b: 6).
-- **Merve için:** Yerel interpolasyon yöntemi için literatür kaynağı bulunmalı.
+- ~~**Merve için:** Yerel interpolasyon yöntemi için literatür kaynağı bulunmalı.~~ Kapandı (2026-12-08): yöntem
+  kaynakları aşağıdaki "yerel ters ilişki (Southern)" bölümünde.
 
 ## Uzman sistem kural tabanı (2026-12-08)
 
@@ -365,7 +366,7 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
 
 - **K8a "Birleşmiş beklenen bant"** (model kuralı, `gosterim: bilgi`): bir beklenen bant birlikte göç eşiği
   (gel.yaml, 0,02) nedeniyle birden çok parçanın birleşmesiyse "Bu beklenen bant X ve Y bp'lik parçaların
-  birleşmesidir; jelde tek bant görünmesi beklenir." Uyumsuzluk açıklaması değil **bilgi notu**: 05'te ve raporda
+  birleşmesidir; jelde tek bant görünebilir (model varsayımı)." (metin Merve onayıyla düzeltildi) Uyumsuzluk açıklaması değil **bilgi notu**: 05'te ve raporda
   "Bilgi notu (K8a, …)" satırı; "Hiçbir kural tetiklenmedi" mesajını değiştirmez. JSON özette `duzey: bilgi notu`.
 - **K8b "Eksik bant – yakın parça"** (model kuralı): eksik beklenen bant başka bir beklenen parçayla
   0,02 ≤ |Δlog10 bp| < log10(1 + % tolerans) (varsayılan %10 → 0,0414). Öncelik K4/K4b üzerinde. Eşikler
@@ -377,3 +378,47 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
 - K3 ve K5 sınırlılık metinleri Merve'nin verdiği hâliyle güncellendi (K5: NEB kaynak bağlantısı).
 - Kural dosyası başlığı: `kalibrasyon_hatasi_yuksek` koşul listesine taşındı; yeni fonksiyonlar ve `gosterim: bilgi`
   belgelendi. Demo çıktısı değişmedi (demo parçalarında birleşen/yakın parça yok).
+
+## Kalibrasyon: yerel ters ilişki (Southern) ve Deney 3 (gerçek) dört yöntem (2026-12-08)
+
+- Yeni seçilebilir yöntem `southern` ("yerel ters ilişki (Southern)"), Modül 04'te dördüncü seçenek.
+  **Varsayılan değişmedi** (`local`, yerel interpolasyon).
+- Formülasyon (docstring, 04 açıklaması ve rapor notunda aynı): Southern ilişkisi (L − L0)(m − m0) = c; m yerine
+  bant konumu y (px) kullanılır (kuyu kayması m0'a katılır). Her bant için çevreleyen iki merdiven bandı + her iki
+  yanda birer komşu (4 nokta), doğrusallaştırılmış biçim L·m = m0·L + L0·m + k (k = c − L0·m0) ile normalize
+  değerlerde en küçük kareler (cebirsel; Schaffer ve Sederoff'un ağırlıklandırmasıyla aynı olduğu iddia edilmez).
+  Kenarda: çevreleyen iki bant + iç taraftaki komşu (3 nokta, tam çözüm).
+- Merdiven aralığı dışında tahmin yok. Uyum reddedilirse bant "tahmin yok (Southern uyumu başarısız): neden":
+  tekil / kötü koşullu sistem, c ≤ 0, m0 pencerenin üstünde değil, tahmin çevreleyen merdiven bantları arasında
+  değil. Bu ret ölçütleri koşudan önce sabitlendi (model tercihi). En az 4 merdiven bandı gerekir (LOO için);
+  LOO'da reddedilen bantlar sayılır (`loo_failed`), ortalamaya katılmaz.
+- Testler (`tests/test_calibration.py`): Southern ilişkisinden üretilmiş sentetik veride hata ≈ 0 (1e-9 göreli);
+  pencere seçimi (4 / kenarda 3 nokta); uzak bant değişince tahmin değişmiyor, pencere bandı değişince değişiyor;
+  aralık dışı; tekil (doğrusal) ve içbükey pencerede "tahmin yok" + neden; < 4 bant ve tamamen kararsız LOO hatası.
+- **Deney 3 (gerçek), dört yöntem** — önceden belirlenmiş, ayar yok; aynı 33 görüntü, aynı iki seviye; koşu
+  `test_kumesi_kosulari.log`'da. Not (params.json'da da): "Yöntem literatüre (Elder ve Southern 1983) dayanarak
+  seçildi; görüntüler daha önce diğer yöntemlerin değerlendirmesinde kullanıldı; varsayılan yöntem değiştirilmedi."
+  Önceki üç yöntemin sayıları değişmedi. Bant başına |% bp hatası| (ort. / medyan / maks.):
+
+  | seviye | yerel interpolasyon | doğrusal | 2. derece | yerel ters ilişki (Southern) |
+  |---|---|---|---|---|
+  | a) maske (13 görüntü) | 2,40 / 1,58 / 23,3 (231 bant) | 12,75 / 12,21 / 68,6 | 12,43 / 11,26 / 56,8 | 2,40 / 1,62 / 23,1 (215 bant, **16 tahmin yok**) |
+  | b) uçtan uca (6 görüntü) | 6,22 / 1,41 / 97,1 (107 bant) | 21,23 / 15,92 / 140,4 | 20,43 / 14,69 / 129,1 | 5,46 / 1,71 / 94,2 (78 bant, **29 tahmin yok**) |
+
+- Dikkat: Southern satırı daha az bantla hesaplandı (reddedilen uyumlar puanlanmadı), bu yüzden satırlar doğrudan
+  kıyaslanamaz. Ek betimsel bakış (önceden belirlenmemiş, sonradan eklendi; ayar değil): dört yöntemin de tahmin
+  verdiği aynı bantlarda medyan |% hata| a) 215 bant: yerel interp. 1,62, Southern 1,62, doğrusal 12,12, 2. derece
+  11,27; b) 78 bant: yerel interp. 1,42, Southern 1,72, doğrusal 13,53, 2. derece 14,27.
+- Ret nedenleri: a) 9 "tahmin çevreleyen bantlar arasında değil", 7 "m0 pencerenin üstünde değil"; b) 19 m0, 10
+  arada değil. b)'deki retlerin 21'i 10_Thermo (12) ve 4_Thermo (9) görüntülerinden (yanlış eşleme / gürültülü
+  konumlar yerel hiperbolü bozuyor). Yorum: bu veride Southern, yerel interpolasyondan daha doğru değil; Elder ve
+  Southern'in (1983) "ters ilişki en doğru" bulgusu bu küçük, merdivene karşı merdiven kümesinde yinelenmedi.
+- **Yöntem kaynakları** (Merve, PubMed'den doğrulandı, 2026-12-08):
+  - Southern EM. Measurement of DNA length by gel electrophoresis. Anal Biochem. 1979;100(2):319–323.
+    doi:10.1016/0003-2697(79)90235-5. PMID 525781.
+  - Schaffer HE, Sederoff RR. Anal Biochem. 1981;115(1):113–122. doi:10.1016/0003-2697(81)90533-9. PMID 6272600
+    (Southern ilişkisinin en küçük kareler uygulaması).
+  - Elder JK, Southern EM. Measurement of DNA length by gel electrophoresis II. Anal Biochem. 1983;128(1):227–231.
+    doi:10.1016/0003-2697(83)90369-X. PMID 6303153 (yerel tahminler küresel tahminlerden daha doğru).
+  - Raghava 1994. BioTechniques 17(1):100–104. PMID 7946291 (ayrıntılar: TODO: Merve kaynaktan dolduracak).
+- K8a metni (Merve onayı): "...jelde tek bant görünebilir (model varsayımı)."

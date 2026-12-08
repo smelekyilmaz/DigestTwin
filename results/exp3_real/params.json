@@ -55,7 +55,8 @@
       "yontemler": [
         "yerel interpolasyon (noktadan noktaya)",
         "doğrusal",
-        "2. derece"
+        "2. derece",
+        "yerel ters ilişki (Southern)"
       ],
       "seviyeler": [
         "a) maske konumları",
@@ -67,20 +68,23 @@
     "serit_kurali": "bant sayısı merdivenle eşleşen en soldaki şerit = kalibrasyon, sonraki = bilinmeyen",
     "eslesme": "üstten alta otomatik eşleme yalnız bant sayıları eşitse; yoksa 'eşleme yapılamadı'",
     "ayarlar": "config/image.yaml varsayılanları",
-    "kod_durumu": "53cabb2 + kaydedilmemiş değişiklik",
+    "kod_durumu": "be8c2ca + kaydedilmemiş değişiklik",
     "kaynak": "GelGenie (Aquilina vd., 2025), CC BY 4.0, Zenodo DOI 10.5281/zenodo.14641949"
   },
   "notlar": [
     "Merdivene karşı merdiven ölçümü: bilinmeyen örnek de bir merdivendir (en iyi durum); sindirim örneklerindeki başarıyı göstermez.",
     "Seviye a: bant konumları GelGenie maskesinden (elle çizilmiş maske; şerit/bant merkezleri scripts/import_gelgenie.py ile otomatik türetildi, yaklaşık).",
     "Yerel interpolasyon merdiven noktalarından geçer: R² tanımsız; LOO yalnız iç bantlarda.",
+    "Yerel ters ilişki (Southern) yöntemi literatüre (Elder ve Southern 1983) dayanarak seçildi; görüntüler daha önce diğer yöntemlerin değerlendirmesinde kullanıldı; varsayılan yöntem değiştirilmedi.",
+    "Yerel ters ilişki (Southern 1979; yerel uyum: Elder ve Southern 1983): (L − L0)(m − m0) = c. Her bant için çevreleyen iki merdiven bandı ve her iki yanda birer komşu (4 nokta) ile doğrusallaştırılmış en küçük kareler (L·m = m0·L + L0·m + k); kenarda çevreleyen iki bant + iç taraftaki komşu (3 nokta, tam çözüm). m yerine y (px) kullanılır (kayma m0'a katılır). Uyum kararsızsa bant için tahmin verilmez.",
+    "Southern uyumu kararsız olan bantlar 'tahmin yok (Southern uyumu başarısız)' olarak sayılır (uyum_basarisiz), puanlanmaz.",
     "Test kümesinden 2 görüntü (1_Thermo, 25_NEB) daha önce Modül 04 tanı adımında görsel incelendi (docs/RUN_REPORT_2026-12-07c.md); kalibrasyon için ayar yapılmadı."
   ],
   "ortam": {
-    "tarih": "2026-12-08T11:53:01",
+    "tarih": "2026-12-08T13:25:36",
     "python": "3.12.10",
     "platform": "Windows-11-10.0.26300-SP0",
-    "git_commit": "53cabb2",
+    "git_commit": "be8c2ca",
     "paketler": {
       "biopython": "1.88",
       "deap": "1.4.4",

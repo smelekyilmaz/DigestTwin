@@ -1,9 +1,11 @@
-﻿veri_etiketi,asama,seviye,yontem,n_goruntu,n_olculen,n_eslenemeyen,eslenemeyen_nedenleri,n_bant,kalibrasyon_disi_bant,hata_ort_mutlak_yuzde,hata_medyan_mutlak_yuzde,hata_maks_mutlak_yuzde,goruntu_medyanlarinin_medyani
-"gerçek veri (GelGenie, CC BY 4.0)",ön deneme,b) uçtan uca (bizim tespit),doğrusal (birincil),2,1,1,bant sayısı merdivenle eşleşen şerit 2'den az: 1,17,1,13.06,12.74,31.79,12.74
-"gerçek veri (GelGenie, CC BY 4.0)",ön deneme,b) uçtan uca (bizim tespit),"2. derece (ikincil, sonradan eklendi)",2,1,1,bant sayısı merdivenle eşleşen şerit 2'den az: 1,17,1,13.34,14.32,32.78,14.32
-"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,a) maske konumları,yerel interpolasyon (noktadan noktaya),33,13,20,bant sayısı merdivenle eşleşen şerit 2'den az: 20,231,11,2.4,1.58,23.3,1.37
-"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,a) maske konumları,doğrusal,33,13,20,bant sayısı merdivenle eşleşen şerit 2'den az: 20,231,11,12.75,12.21,68.59,12.97
-"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,a) maske konumları,2. derece,33,13,20,bant sayısı merdivenle eşleşen şerit 2'den az: 20,231,11,12.43,11.26,56.84,12.11
-"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,b) uçtan uca (bizim tespit),yerel interpolasyon (noktadan noktaya),33,6,27,bant sayısı merdivenle eşleşen şerit 2'den az: 27,107,3,6.22,1.41,97.06,1.33
-"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,b) uçtan uca (bizim tespit),doğrusal,33,6,27,bant sayısı merdivenle eşleşen şerit 2'den az: 27,107,3,21.23,15.92,140.38,13.38
-"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,b) uçtan uca (bizim tespit),2. derece,33,6,27,bant sayısı merdivenle eşleşen şerit 2'den az: 27,107,3,20.43,14.69,129.09,14.52
+﻿veri_etiketi,asama,seviye,yontem,n_goruntu,n_olculen,n_eslenemeyen,eslenemeyen_nedenleri,n_bant,kalibrasyon_disi_bant,uyum_basarisiz_bant,hata_ort_mutlak_yuzde,hata_medyan_mutlak_yuzde,hata_maks_mutlak_yuzde,goruntu_medyanlarinin_medyani
+"gerçek veri (GelGenie, CC BY 4.0)",ön deneme,b) uçtan uca (bizim tespit),doğrusal (birincil),2,1,1,bant sayısı merdivenle eşleşen şerit 2'den az: 1,17,1,0,13.06,12.74,31.79,12.74
+"gerçek veri (GelGenie, CC BY 4.0)",ön deneme,b) uçtan uca (bizim tespit),"2. derece (ikincil, sonradan eklendi)",2,1,1,bant sayısı merdivenle eşleşen şerit 2'den az: 1,17,1,0,13.34,14.32,32.78,14.32
+"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,a) maske konumları,yerel interpolasyon (noktadan noktaya),33,13,20,bant sayısı merdivenle eşleşen şerit 2'den az: 20,231,11,0,2.4,1.58,23.3,1.37
+"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,a) maske konumları,doğrusal,33,13,20,bant sayısı merdivenle eşleşen şerit 2'den az: 20,231,11,0,12.75,12.21,68.59,12.97
+"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,a) maske konumları,2. derece,33,13,20,bant sayısı merdivenle eşleşen şerit 2'den az: 20,231,11,0,12.43,11.26,56.84,12.11
+"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,a) maske konumları,yerel ters ilişki (Southern),33,13,20,bant sayısı merdivenle eşleşen şerit 2'den az: 20,215,11,16,2.4,1.62,23.11,1.38
+"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,b) uçtan uca (bizim tespit),yerel interpolasyon (noktadan noktaya),33,6,27,bant sayısı merdivenle eşleşen şerit 2'den az: 27,107,3,0,6.22,1.41,97.06,1.33
+"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,b) uçtan uca (bizim tespit),doğrusal,33,6,27,bant sayısı merdivenle eşleşen şerit 2'den az: 27,107,3,0,21.23,15.92,140.38,13.38
+"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,b) uçtan uca (bizim tespit),2. derece,33,6,27,bant sayısı merdivenle eşleşen şerit 2'den az: 27,107,3,0,20.43,14.69,129.09,14.52
+"gerçek veri (GelGenie, CC BY 4.0)",değerlendirme,b) uçtan uca (bizim tespit),yerel ters ilişki (Southern),33,6,27,bant sayısı merdivenle eşleşen şerit 2'den az: 27,78,3,29,5.46,1.71,94.24,2.38

@@ -47,7 +47,8 @@ bands:
 calibration:
   min_points_linear: 3        # LOO hatası için en az 3 nokta
   min_points_quadratic: 5     # 2. derece için en az 5 nokta
-  # Modül 04 varsayılan yöntemi: local (yerel interpolasyon, noktadan noktaya) | linear | quadratic.
+  # Modül 04 varsayılan yöntemi: local (yerel interpolasyon, noktadan noktaya) | linear | quadratic
+  # | southern (yerel ters ilişki, Southern 1979 / Elder ve Southern 1983; seçilebilir, varsayılan değil).
   # Deney 2–3 ve ablasyon betikleri karşılaştırılabilirlik için doğrusal yöntemi kullanmaya devam eder.
   default_method: "local"
 

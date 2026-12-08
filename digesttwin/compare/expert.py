@@ -279,7 +279,7 @@ def merged_expected_band(ctx: Context, p: Mapping[str, Any]) -> Evidence | None:
             sizes = [_bp(m) for m in band.members]
             joined = ", ".join(sizes[:-1]) + " ve " + sizes[-1]
             parts.append((None, f"Bu beklenen bant ({_bp(band.bp)} bp) {joined} bp'lik parçaların birleşmesidir; jelde tek "
-                                "bant görünmesi beklenir."))
+                                "bant görünebilir (model varsayımı)."))
     return Evidence(tuple(parts)) if parts else None
 
 
