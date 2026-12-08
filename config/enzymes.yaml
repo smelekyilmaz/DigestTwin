@@ -3,24 +3,37 @@
 # "TODO" ile başlayan adlar eksik veridir; kod bunları enzim olarak KULLANMAZ.
 # Not: prototip kataloğudur, ileride değişebilir (ekip kararı).
 source: "Ekip kararı; Bio.Restriction (Biopython 1.88)"
+# Metilasyon duyarlılığı (dam / dcm / cpg): NEB "Dam-Dcm and CpG Methylation" tablosu; Merve girdi.
+# "duyarlı değil" dışındaki her değer duyarlı sayılır; TODO = bilinmiyor (kural tetiklenmez).
+metilasyon_kaynagi: "NEB, https://www.neb.com/en-us/tools-and-resources/selection-charts/dam-dcm-and-cpg-methylation; erişim 2026-12-08, kontrol: Merve"
 enzymes:
   - name: XbaI
     source: "Ekip kararı; Bio.Restriction"
+    metilasyon: {dam: "çakışmada engellenir", dcm: "duyarlı değil", cpg: "duyarlı değil"}
   - name: SmaI
     source: "Ekip kararı; Bio.Restriction"
+    metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "engellenir"}
   - name: EcoRI
     source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "bazı çakışan kombinasyonlarda engellenir"}
   - name: BamHI
     source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "duyarlı değil"}
   - name: HindIII
     source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "duyarlı değil"}
   - name: PstI
     source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "duyarlı değil"}
   - name: SalI
     source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "engellenir"}
   - name: XhoI
     source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "bozulur (impaired)"}
   - name: NotI
     source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "engellenir"}
   - name: KpnI
     source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "duyarlı değil"}

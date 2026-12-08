@@ -53,7 +53,11 @@ Başlatma: `calistir.bat` → tarayıcıda `http://localhost:8501`. Temiz başla
     2 eksik, 2 fazla, puan **17,8** (basit eşik 0). Elle: GA beklentisi 250/157/993/600, gözlenen 250/452/698/600 →
     250 ve 600 eşleşir. Anlatım: "Yanlış enzim varsayımı → eksik ve fazla bant → düşük uyum."
     Şeridi "Şerit 3" yaparsanız (GA şeridi) yine 100 olur.
-11. Uzman sistem bölümü: kural tabanı henüz boş → "Kural tabanı bekleniyor (Merve)". Rapor (HTML) indirmesini gösterin.
+11. Uzman sistem bölümü (kural tabanı: Merve, 2026-12-08). 01 + Şerit 2'de "Hiçbir kural tetiklenmedi". GA önerisi +
+    Şerit 2'de **K1 Kısmi kesim** (fazla 698 ve 452 bp, beklenen 157–993 bp arasında) ve **K4b CpG metilasyonu notu**
+    (eksik bantlar EcoRI kesiminden; EcoRI CpG duyarlı) olası açıklama olarak, kaynak bağlantısıyla görünür.
+    Anlatım: "Bunlar olası açıklamalar; kural koşulları sabit fonksiyonlar, metinler ve kaynaklar YAML'da." K7/K8
+    pasif (kaynak bekleniyor). Rapor (HTML) indirmesini gösterin; açıklamalar ve bağlantılar raporda da var.
 
 ## Sık sorunlar
 

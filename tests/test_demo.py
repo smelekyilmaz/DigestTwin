@@ -101,5 +101,14 @@ def test_demo_ga_steps_with_ten_enzyme_catalog() -> None:
     # expected (GA) 250/157/993/600 vs observed lane 2 (01: 250/452/698/600): 2 matched, 2 missing, 2 extra
     assert [metrics[k] for k in ("Eşleşen (yeşil)", "Eksik (kırmızı)", "Fazla (turuncu)")] == ["2", "2", "2"]
     assert metrics["Uyum puanı (0–100)"] == "17.8" and metrics["Basit eşik puanı (ablasyon)"] == "0"
+    # extra bands 452 and 698 lie between the expected 157 and 993 -> K1 (partial digest), shown with its source link
+    expert = [i.value for i in at.info if "Olası açıklama" in i.value]
+    k1 = next(v for v in expert if v.startswith("**[K1]"))
+    assert "](https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest)" in k1
+    # the HTML report carries the same explanations with clickable source links
+    from digesttwin.compare.report import collect, to_html
+    page = to_html(collect(analysis_id="t", record=None, circular=False, outcome=at.session_state["comparison_result"]))
+    assert "[K1] Kısmi kesim" in page and "[K4b]" in page and "Pasif kurallar" in page
+    assert '<a href="https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest">' in page
     at.selectbox(key="cmp_lane").set_value("Şerit 3").run(timeout=60)
     assert {m.label: m.value for m in at.metric}["Uyum puanı (0–100)"] == "100.0"

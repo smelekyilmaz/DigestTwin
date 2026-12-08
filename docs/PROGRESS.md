@@ -322,3 +322,22 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
 - Sınırlılık: merdivene karşı merdiven en iyi durumdur (aynı jel, komşu şerit); sindirim örneği başarısını
   göstermez. Ölçülen görüntü sayısı küçük (b: 6).
 - **Merve için:** Yerel interpolasyon yöntemi için literatür kaynağı bulunmalı.
+
+## Uzman sistem kural tabanı (2026-12-08)
+
+- `config/expert_rules.yaml` (Merve, 2026-12-08; her kaynak Merve tarafından açılıp kontrol edildi): etkin K1 kısmi
+  kesim, K2 yıldız aktivitesi, K3 enzimin DNA'ya bağlı kalması, K4 Dam/Dcm metilasyon engeli, K4b CpG notu, K5 kesim
+  gerçekleşmemiş, K6 plazmit formları, K9 kalibrasyon hatası (model kuralı, DigestTwin yöntemi). K7 (sistematik bp
+  sapması) ve K8 (birlikte göç) pasif: kaynak bekleniyor.
+- Yeni sabit koşul fonksiyonları (`digesttwin/compare/expert.py`, eval yok): fazla bandın konumu (arada / altta /
+  üstte), metilasyon örtüşmesi (diziden: `digesttwin/methylation.py`, GATC / CC(A/T)GG tanıma bölgesiyle en az bir
+  baz paylaşıyor mu), CpG duyarlı kesici, kesilmemiş tek bant, halkasal + fazla bant.
+- `config/enzymes.yaml`: her enzime `metilasyon: {dam, dcm, cpg}` (NEB tablosu, erişim 2026-12-08). XhoI ve EcoRI'nin
+  dam/dcm değerleri verilmedi → TODO (bilinmiyor; K4 bu enzimlerde tetiklenmez).
+- 05 ekranında açıklamalar kaynak bağlantısıyla; HTML raporda bağlantılı; JSON özette sınırlılık ve pasif kurallar.
+  "Kural tabanı bekleniyor" mesajı artık çıkmıyor (yalnız kural dosyası boşsa).
+- K1, K2, K3, K4b, K5 için sınırlılık verilmedi; yazılımın koşul tanımıyla ilgili "Yöntem sınırlılığı (DigestTwin)"
+  metinleri eklendi (biyolojik iddia değil) — **Merve kontrol etmeli.**
+- K2 eşleşme oranı eşiği 0,8 (model tercihi, config'te).
+- Deney 5 sentetik örneği yeniden üretildi (rapor: "Hiçbir kural tetiklenmedi").
+- **Merve için:** XhoI ve EcoRI dam/dcm duyarlılığı; K7/K8 kaynakları; K1–K5 sınırlılık metinlerinin kontrolü.

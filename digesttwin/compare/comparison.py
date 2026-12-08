@@ -7,7 +7,7 @@ is produced and the reason is given.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import pandas as pd
@@ -15,6 +15,8 @@ import pandas as pd
 from digesttwin.compare.expert import Context, ExpertResult, RuleBase, run_rules
 from digesttwin.compare.fuzzy import FuzzyConfig, FuzzyResult, fuzzy_score, inputs_from, no_score, simple_threshold_score
 from digesttwin.compare.matching import ExpectedBand, MatchResult, ObservedBand, expected_bands, match_bands
+from digesttwin.digest import digest as run_digest
+from digesttwin.exceptions import DigestTwinError
 from digesttwin.image.analysis import RealGelAnalysis
 
 STATUS_MATCHED = "eşleşti"
@@ -78,7 +80,9 @@ class Outcome:
             "uzman": None if self.expert is None else {
                 "mesaj": self.expert.message,
                 "bulgular": [{"id": fd.rule.id, "ad": fd.rule.name, "olasi_aciklama": fd.rule.explanation,
-                              "gozlem": fd.evidence, "kaynak": fd.rule.source} for fd in self.expert.findings]},
+                              "gozlem": fd.evidence, "sinirlilik": fd.rule.limitation, "kaynak": fd.rule.source,
+                              "tur": fd.rule.kind} for fd in self.expert.findings],
+                "pasif_kurallar": [{"id": rid, "neden": why} for rid, why in self.expert.inactive]},
         }
 
     def table(self) -> pd.DataFrame:
@@ -119,7 +123,10 @@ def observed_from(analysis: RealGelAnalysis, lane_index: int) -> list[ObservedBa
 
 def compare(*, fragments: Sequence[int], enzymes: Sequence[str], source: str, analysis: RealGelAnalysis,
             lane_index: int, fuzzy_cfg: FuzzyConfig, rules: RuleBase, comigration_threshold: float,
-            tolerance_pct: float | None = None) -> Outcome:
+            tolerance_pct: float | None = None, sequence: str | None = None, circular: bool = False,
+            methylation: Mapping[str, Mapping[str, str]] | None = None) -> Outcome:
+    """``sequence``/``circular`` (the DNA behind the expected fragments) and ``methylation`` (enzyme -> dam/dcm/cpg
+    from config/enzymes.yaml) are needed by the sequence-aware expert rules (methylation, uncut DNA)."""
     tol = fuzzy_cfg.tolerance_pct if tolerance_pct is None else float(tolerance_pct)
     expected = expected_bands(fragments, comigration_threshold)
     observed = observed_from(analysis, lane_index)
@@ -143,5 +150,12 @@ def compare(*, fragments: Sequence[int], enzymes: Sequence[str], source: str, an
     if reason:
         return Outcome(match=match, fuzzy=no_score(reason), simple_score=None, expert=None, **base)
     inputs = inputs_from(match.match_ratio, match.mean_abs_error_pct, len(match.extra), fuzzy_cfg)
+    dig = None
+    if sequence:
+        try:
+            dig = run_digest(sequence, list(enzymes), circular)
+        except DigestTwinError:
+            dig = None
+    ctx = Context(match, cal, sequence=sequence, circular=circular, digest=dig, methylation=dict(methylation or {}))
     return Outcome(match=match, fuzzy=fuzzy_score(inputs, fuzzy_cfg), simple_score=simple_threshold_score(inputs, fuzzy_cfg),
-                   expert=run_rules(rules, Context(match, cal)), **base)
+                   expert=run_rules(rules, ctx), **base)

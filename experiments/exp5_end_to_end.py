@@ -29,6 +29,7 @@ from digesttwin.image.labels import parse_label  # noqa: E402
 from digesttwin.image.settings import load_image_config  # noqa: E402
 from digesttwin.image.synthetic import SyntheticSettings, generate, load_test_ladder  # noqa: E402
 from digesttwin.models import SequenceRecord  # noqa: E402
+from digesttwin.enzymes import load_catalog  # noqa: E402
 from digesttwin.sequence_io import load_fasta  # noqa: E402
 from experiments.common import LABEL_REAL, ROOT, WAITING, out_dir, parser, write_csv, write_params  # noqa: E402
 from experiments.gel_common import measure  # noqa: E402
@@ -55,7 +56,8 @@ def run_case(case: str, png: bytes, image_name: str, label, record: SequenceReco
         return {**base, "puan": None, "neden": f"'{lane_name}' şeridi görüntüde bulunamadı."}
     out = compare(fragments=d.fragment_lengths, enzymes=enzymes, source="Modül 01 seçimi", analysis=analysis,
                   lane_index=lane_index, fuzzy_cfg=load_fuzzy_config(), rules=load_rules(),
-                  comigration_threshold=gel_cfg.comigration_log10_threshold)
+                  comigration_threshold=gel_cfg.comigration_log10_threshold, sequence=record.sequence, circular=circular,
+                  methylation={e.name: e.methylation_map for e in load_catalog().enzymes})
     (folder / f"rapor_{case}.html").write_text(to_html(collect(analysis_id=case, record=record, circular=circular, digest=d,
                                                                 real=analysis, outcome=out)), encoding="utf-8")
     m_ = out.match

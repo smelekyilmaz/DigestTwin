@@ -12,6 +12,8 @@ import streamlit as st
 
 from digesttwin.compare.comparison import STATUS_EXCLUDED, STATUS_EXTRA, STATUS_MATCHED, STATUS_MISSING, Outcome, compare
 from digesttwin.compare.expert import load_rules
+from digesttwin.compare.report import URL_RE
+from digesttwin.enzymes import load_catalog
 from digesttwin.compare.fuzzy import INPUT_LABELS, INPUT_NAMES, SCALE_FORMULA, SCORE_NOTE, FuzzyConfig, describe_rules, load_fuzzy_config, membership_curves
 from digesttwin.compare.report import collect, to_html, to_markdown
 from digesttwin.exceptions import DigestTwinError
@@ -204,6 +206,18 @@ def _score_section(cfg: FuzzyConfig, outcome: Outcome) -> None:
         plt.close(fig)
 
 
+def source_markdown(source: str) -> str:
+    """Source text with its http(s) URLs as markdown links (other text unchanged)."""
+    return URL_RE.sub(lambda m: f"[{m.group(0)}]({m.group(0)})", source)
+
+
+def _methylation_table() -> dict[str, dict[str, str]]:
+    try:
+        return {e.name: e.methylation_map for e in load_catalog().enzymes}
+    except DigestTwinError:
+        return {}
+
+
 def _expert_section(outcome: Outcome) -> None:
     st.subheader("4. Uzman sistem: olası açıklamalar")
     ex = outcome.expert
@@ -214,10 +228,11 @@ def _expert_section(outcome: Outcome) -> None:
         st.info(ex.message)
     for finding in ex.findings:
         r = finding.rule
-        st.info(f"**[{r.id}] {r.name}** — Olası açıklama: {r.explanation}\n\nGözlem: {finding.evidence}\n\n"
-                f"Sınırlılık: {r.limitation} · Kaynak: {r.source}")
+        kind = f" _({r.kind})_" if r.kind else ""
+        st.info(f"**[{r.id}] {r.name}**{kind} — Olası açıklama: {r.explanation}\n\nGözlem: {finding.evidence}\n\n"
+                f"Sınırlılık: {r.limitation}\n\nKaynak: {source_markdown(r.source)}")
     if ex.inactive:
-        st.caption(f"Etkin olmayan {len(ex.inactive)} kural: " + "; ".join(f"{rid} ({why})" for rid, why in ex.inactive))
+        st.caption(f"Pasif {len(ex.inactive)} kural (kaynak bekleniyor): " + "; ".join(f"{rid} — {why}" for rid, why in ex.inactive))
     st.caption("Açıklamalar olası açıklamalardır, kesin neden değildir.")
 
 
@@ -276,7 +291,9 @@ def render() -> None:
     if outcome is None:
         outcome = compare(fragments=src["fragments"], enzymes=src["enzymes"], source=src["source"], analysis=analysis,
                           lane_index=lane_index, fuzzy_cfg=fuzzy_cfg, rules=rules,
-                          comigration_threshold=gel_cfg.comigration_log10_threshold, tolerance_pct=float(tol))
+                          comigration_threshold=gel_cfg.comigration_log10_threshold, tolerance_pct=float(tol),
+                          sequence=record.sequence if record else None, circular=bool(st.session_state.get(DNA_CIRCULAR)),
+                          methylation=_methylation_table())
         store_result(st.session_state, COMPARISON, outcome, fp)
 
     st.subheader("2. Beklenen ve gözlenen")

@@ -9,6 +9,7 @@ Sections without data say "mevcut değil".
 from __future__ import annotations
 
 import html
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -132,12 +133,14 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
         ex = outcome.expert
         if ex is None:
             s.append(Section("Uzman sistem açıklamaları", ("Uzman sistem çalıştırılmadı (veri yetersiz).",)))
-        elif ex.message:
-            s.append(Section("Uzman sistem açıklamaları", (ex.message,)))
         else:
-            s.append(Section("Uzman sistem açıklamaları", tuple(
-                f"[{fd.rule.id}] {fd.rule.name} — Olası açıklama: {fd.rule.explanation} (Gözlem: {fd.evidence}; "
-                f"sınırlılık: {fd.rule.limitation}; kaynak: {fd.rule.source})" for fd in ex.findings)))
+            passive = (("Pasif kurallar (kaynak bekleniyor): " + "; ".join(f"{rid} — {why}" for rid, why in ex.inactive),)
+                       if ex.inactive else ())
+            findings = tuple(
+                f"[{fd.rule.id}] {fd.rule.name}{' (' + fd.rule.kind + ')' if fd.rule.kind else ''} — Olası açıklama: "
+                f"{fd.rule.explanation} (Gözlem: {fd.evidence}; sınırlılık: {fd.rule.limitation}; kaynak: {fd.rule.source})"
+                for fd in ex.findings)
+            s.append(Section("Uzman sistem açıklamaları", ((ex.message,) if ex.message else findings) + passive))
     else:
         s.append(Section("Uyum puanı"))
         s.append(Section("Uzman sistem açıklamaları"))
@@ -173,6 +176,14 @@ _CSS = ("body{font-family:sans-serif;max-width:960px;margin:2em auto;color:#222}
         ".missing{color:#888;font-style:italic}")
 
 
+URL_RE = re.compile(r"https?://[^\s<>()\"']+[^\s<>()\"'.,;]")
+
+
+def _linked(escaped: str) -> str:
+    """Wrap http(s) URLs of already-escaped text in links (only http/https; text stays escaped)."""
+    return URL_RE.sub(lambda m: f'<a href="{m.group(0)}">{m.group(0)}</a>', escaped)
+
+
 def to_html(report: Report) -> str:
     e = lambda v: html.escape(_fmt(v))  # noqa: E731
     parts = ["<!DOCTYPE html>", '<html lang="tr"><head><meta charset="utf-8">', "<title>DigestTwin analiz raporu</title>",
@@ -182,7 +193,7 @@ def to_html(report: Report) -> str:
         if sec.empty:
             parts.append(f'<p class="missing">{MISSING}</p>')
             continue
-        parts += [f"<p>{e(p)}</p>" for p in sec.paragraphs]
+        parts += [f"<p>{_linked(e(p))}</p>" for p in sec.paragraphs]
         if sec.table is not None:
             headers, rows = sec.table
             parts.append("<table><tr>" + "".join(f"<th>{e(h)}</th>" for h in headers) + "</tr>")

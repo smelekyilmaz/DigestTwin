@@ -54,7 +54,10 @@ def test_full_flow_and_report() -> None:
     assert metrics["Eşleşen (yeşil)"] == "3" and metrics["Eksik (kırmızı)"] == "0" and metrics["Fazla (turuncu)"] == "0"
     assert float(metrics["Uyum puanı (0–100)"]) >= 85
     text = _text(at)
-    assert SCORE_NOTE in text and "Kural tabanı bekleniyor (Merve)" in text and "SENTETİK" in text
+    assert SCORE_NOTE in text and "SENTETİK" in text
+    # rule base filled (Merve, 2026-12-08): no "waiting" message; perfect match fires no rule; K7/K8 passive note stays
+    assert "Kural tabanı bekleniyor" not in text and "Hiçbir kural tetiklenmedi" in text
+    assert "Pasif 2 kural" in text and "K7" in text and "K8" in text
     assert {b.proto.label for b in at.get("download_button")} == {"Rapor (HTML)", "Rapor (Markdown)", "Sonuç özeti (JSON)"}
     assert float(metrics["Uyum puanı (0–100)"]) > 95  # rescaled: near-perfect synthetic match
     assert "Kapsama:" in text and "Ham ağırlık merkezi" in text

@@ -67,11 +67,15 @@ def test_rule_activation_rules() -> None:
     assert "bilinmeyen" in inactive["T7"]  # injected code string is just an unknown name
 
 
-def test_project_rule_base_waits_for_merve() -> None:
-    rules = load_rules()
-    assert rules.active == () and len(rules.inactive) == 6
+def test_project_rule_base_is_filled_and_k7_k8_passive(tmp_path: Path) -> None:
+    rules = load_rules()  # Merve, 2026-12-08
+    assert [r.id for r in rules.active] == ["K1", "K2", "K3", "K4", "K4b", "K5", "K6", "K9"]
+    assert [rid for rid, _ in rules.inactive] == ["K7", "K8"] and all("pasif" in why for _, why in rules.inactive)
+    assert all(r.source and ("erişim 2026-12-08, kontrol: Merve" in r.source or r.kind) for r in rules.active)
     match = match_bands(expected_bands([1000], 0.02), [ObservedBand(1000, 1, 1)], 10)
-    assert run_rules(rules, Context(match, None)).message == WAITING
+    assert run_rules(rules, Context(match, None)).message != WAITING
+    (tmp_path / "empty.yaml").write_text("rules: []\n", encoding="utf-8")
+    assert run_rules(load_rules(tmp_path / "empty.yaml"), Context(match, None)).message == WAITING  # empty rule base
 
 
 def test_rules_fire_on_their_conditions() -> None:

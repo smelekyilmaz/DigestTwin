@@ -55,6 +55,11 @@ class EnzymeInfo:
     cut_notation: str  # Bio.Restriction elucidate(): ^ top-strand cut, _ bottom-strand cut
     end_type: str
     source: str = ""
+    methylation: tuple[tuple[str, str], ...] = ()  # (dam | dcm | cpg, sensitivity text) from config/enzymes.yaml
+
+    @property
+    def methylation_map(self) -> dict[str, str]:
+        return dict(self.methylation)
 
 
 @dataclass(frozen=True)

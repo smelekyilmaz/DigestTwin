@@ -12,10 +12,10 @@
     "uzman_degerlendirmesi sütunu elle doldurulur."
   ],
   "ortam": {
-    "tarih": "2026-12-07T21:27:20",
+    "tarih": "2026-12-08T12:20:39",
     "python": "3.12.10",
     "platform": "Windows-11-10.0.26300-SP0",
-    "git_commit": "9223241",
+    "git_commit": "9a3e41f",
     "paketler": {
       "biopython": "1.88",
       "deap": "1.4.4",

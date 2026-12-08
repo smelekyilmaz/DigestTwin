@@ -1,51 +1,84 @@
 # Uzman sistem kural tabanı (Modül 05).
 # Bir kural yalnızca "kaynak" alanı dolu ve TODO değilse, "aciklama" TODO değilse ve koşul fonksiyonu
 # tanınıyorsa ETKİNDİR. Açıklamalar "olası açıklama" olarak sunulur, kesin neden değildir.
-# Biyolojik açıklama metinlerini Merve kaynaktan yazacak; kod bu metinleri üretmez.
+# Açıklama metinleri ve kaynaklar: Merve (2026-12-08; her kaynak Merve tarafından açılıp kontrol edildi).
+# "Yöntem sınırlılığı (DigestTwin)" ile başlayan sınırlılıklar yazılımın koşul tanımıyla ilgilidir, biyolojik iddia değildir.
 #
 # Kullanılabilir koşul fonksiyonları (digesttwin/compare/expert.py, eval/exec yok):
-#   eksik_bant_var          parametreler: en_az (varsayılan 1)
-#   fazla_bant_var          parametreler: en_az (varsayılan 1)
-#   sistematik_kayma        parametreler: yon (buyuk | kucuk), en_az_yuzde (3.0), en_az_cift (3), oran (0.8)
-#   birlikte_goc_adayi      parametreler: en_fazla_log10_fark (0.05)
-#   kalibrasyon_hatasi_yuksek  parametreler: en_fazla_loo_yuzde (5.0), en_az_r2 (0.98)
-source: "TODO: Merve kaynaktan dolduracak"
+#   eksik_bant_var / fazla_bant_var          en_az (1)
+#   fazla_bant_arada                          fazla bant, beklenen en küçük ve en büyük bant arasında
+#   fazla_bant_altta_beklenenler_var          fazla bant beklenen en küçükten küçük; en_az_eslesme_orani (0.8)
+#   fazla_bant_ustte                          fazla bant beklenen en büyükten büyük
+#   metilasyon_ortusmesi                      eksik bandın kesimini yapan enzim Dam/Dcm duyarlı VE tanıma bölgesi
+#                                             dizide GATC / CC(A/T)GG ile örtüşüyor; turler ([dam, dcm])
+#   cpg_duyarli_eksik                         eksik bandın kesimini yapan enzim CpG duyarlı
+#   kesilmemis_tek_bant                       tek gözlenen bant, kesilmemiş DNA boyunda (tolerans), kesim bekleniyordu
+#   halkasal_fazla_bant                       DNA halkasal ve fazla bant var; en_az (1)
+#   sistematik_kayma                          yon (buyuk | kucuk), en_az_yuzde (3.0), en_az_cift (3), oran (0.8)
+#   birlikte_goc_adayi                        en_fazla_log10_fark (0.05)
+#   kalibrasyon_hatasi_yuksek                 en_fazla_loo_yuzde (5.0), en_az_r2 (0.98)
+# Eşik değerleri ayarlanabilir model tercihleridir; doğrulanmış bilimsel eşik değildir.
+source: "Merve, 2026-12-08; her kuralın kaynağı kendi kaydında (erişim 2026-12-08, kontrol: Merve)"
 
-# Aşağıdaki iskeletler ETKİN DEĞİLDİR (açıklama ve kaynak TODO). Merve doldurunca etkinleşir.
 rules:
   - id: K1
-    ad: "Eksik bant"
-    kosul: {fonksiyon: eksik_bant_var, parametreler: {en_az: 1}}
-    aciklama: "TODO: Merve kaynaktan dolduracak"
-    sinirlilik: "TODO: Merve kaynaktan dolduracak"
-    kaynak: "TODO: Merve kaynaktan dolduracak"
+    ad: "Kısmi kesim"
+    kosul: {fonksiyon: fazla_bant_arada, parametreler: {}}
+    aciklama: "Enzim DNA'yı tam kesmemiş olabilir (kısmi kesim)."
+    sinirlilik: "Yöntem sınırlılığı (DigestTwin): koşul yalnız fazla bandın boyuna bakar; aynı konumdaki fazla bant başka nedenlerle de oluşabilir."
+    kaynak: "https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest (erişim 2026-12-08, kontrol: Merve)"
   - id: K2
-    ad: "Fazla bant"
-    kosul: {fonksiyon: fazla_bant_var, parametreler: {en_az: 1}}
-    aciklama: "TODO: Merve kaynaktan dolduracak"
-    sinirlilik: "TODO: Merve kaynaktan dolduracak"
-    kaynak: "TODO: Merve kaynaktan dolduracak"
+    ad: "Yıldız (star) aktivitesi"
+    kosul: {fonksiyon: fazla_bant_altta_beklenenler_var, parametreler: {en_az_eslesme_orani: 0.8}}
+    aciklama: "Enzim tanıma dizisine benzeyen başka bölgelerden de kesmiş olabilir (yıldız aktivitesi)."
+    sinirlilik: "Yöntem sınırlılığı (DigestTwin): eşleşme oranı eşiği (0,8) model tercihidir; koşul yalnız bant boyuna bakar."
+    kaynak: "https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest (erişim 2026-12-08, kontrol: Merve)"
   - id: K3
-    ad: "Gözlenen bantlar sistematik olarak büyük"
-    kosul: {fonksiyon: sistematik_kayma, parametreler: {yon: buyuk, en_az_yuzde: 3.0, en_az_cift: 3}}
-    aciklama: "TODO: Merve kaynaktan dolduracak"
-    sinirlilik: "TODO: Merve kaynaktan dolduracak"
-    kaynak: "TODO: Merve kaynaktan dolduracak"
+    ad: "Enzimin DNA'ya bağlı kalması"
+    kosul: {fonksiyon: fazla_bant_ustte, parametreler: {}}
+    aciklama: "Enzim DNA'ya bağlı kalmış olabilir; bantlar beklenenden büyük görünür."
+    sinirlilik: "Yöntem sınırlılığı (DigestTwin): koşul yalnız fazla bandın boyuna bakar; kesilmemiş DNA da beklenen en büyük banttan büyük görünür (bkz. K5)."
+    kaynak: "https://www.neb.com/en/tools-and-resources/troubleshooting-guides/restriction-enzyme-troubleshooting-guide (erişim 2026-12-08, kontrol: Merve)"
   - id: K4
-    ad: "Gözlenen bantlar sistematik olarak küçük"
-    kosul: {fonksiyon: sistematik_kayma, parametreler: {yon: kucuk, en_az_yuzde: 3.0, en_az_cift: 3}}
-    aciklama: "TODO: Merve kaynaktan dolduracak"
-    sinirlilik: "TODO: Merve kaynaktan dolduracak"
-    kaynak: "TODO: Merve kaynaktan dolduracak"
+    ad: "Dam/Dcm metilasyon engeli"
+    kosul: {fonksiyon: metilasyon_ortusmesi, parametreler: {turler: [dam, dcm]}}
+    aciklama: "Bakteriden izole edilen DNA'da metilasyon bu kesimi engellemiş olabilir."
+    sinirlilik: "λ DNA'da Dam bölgeleri yalnız kısmen (~%50) metillenmiştir; kısmi kesim deseni görülebilir."
+    kaynak: "https://www.neb.com/en-us/tools-and-resources/selection-charts/dam-dcm-and-cpg-methylation (erişim 2026-12-08, kontrol: Merve)"
+  - id: K4b
+    ad: "CpG metilasyonu notu"
+    kosul: {fonksiyon: cpg_duyarli_eksik, parametreler: {}}
+    aciklama: "DNA ökaryotik kaynaklıysa CpG metilasyonu kesimi engellemiş olabilir; bakteri kaynaklı DNA'da (plazmit, λ) beklenmez."
+    sinirlilik: "Yöntem sınırlılığı (DigestTwin): DNA'nın kaynağı (ökaryot/bakteri) bilinmez; koşul yalnız enzimin CpG duyarlılığına bakar, dizide CpG örtüşmesini aramaz."
+    kaynak: "https://www.neb.com/en-us/tools-and-resources/selection-charts/dam-dcm-and-cpg-methylation (erişim 2026-12-08, kontrol: Merve)"
   - id: K5
-    ad: "Birlikte göç adayı"
-    kosul: {fonksiyon: birlikte_goc_adayi, parametreler: {en_fazla_log10_fark: 0.05}}
-    aciklama: "TODO: Merve kaynaktan dolduracak"
-    sinirlilik: "TODO: Merve kaynaktan dolduracak"
-    kaynak: "TODO: Merve kaynaktan dolduracak"
+    ad: "Kesim gerçekleşmemiş"
+    kosul: {fonksiyon: kesilmemis_tek_bant, parametreler: {}}
+    aciklama: "DNA'daki bir kirletici (inhibitör) enzimi engellemiş olabilir; metilasyon da olası."
+    sinirlilik: "Yöntem sınırlılığı (DigestTwin): kesilmemiş boy kalibrasyon aralığı dışındaysa bandın bp'si yoktur ve kural tetiklenemez; halkasal DNA kesilmemiş boyunda göç etmez."
+    kaynak: "https://www.neb.com/en/tools-and-resources/troubleshooting-guides/restriction-enzyme-troubleshooting-guide (erişim 2026-12-08, kontrol: Merve)"
   - id: K6
+    ad: "Plazmit formları"
+    kosul: {fonksiyon: halkasal_fazla_bant, parametreler: {en_az: 1}}
+    aciklama: "Süper sarmal form doğrusaldan hızlı, açık halka (çentikli) form doğrusaldan yavaş göç eder; tek zincirli ve multimer formlar da ek bant oluşturabilir."
+    sinirlilik: "Göreceli konumlar TAE ve TBE tamponlarında farklıdır."
+    kaynak: "https://www.neb.com/en/faqs/what-are-the-additional-bands-i-see-on-the-gel (erişim 2026-12-08, kontrol: Merve)"
+  - id: K7
+    ad: "Sistematik bp sapması"
+    kosul: {fonksiyon: sistematik_kayma, parametreler: {yon: buyuk, en_az_yuzde: 3.0, en_az_cift: 3}}
+    aciklama: "TODO: Merve"
+    sinirlilik: "TODO: Merve"
+    kaynak: "TODO: Merve"
+  - id: K8
+    ad: "Birlikte göç"
+    kosul: {fonksiyon: birlikte_goc_adayi, parametreler: {en_fazla_log10_fark: 0.05}}
+    aciklama: "TODO: Merve"
+    sinirlilik: "TODO: Merve"
+    kaynak: "TODO: Merve"
+  - id: K9
     ad: "Kalibrasyon hatası yüksek"
+    tur: "model kuralı (DigestTwin yöntemi)"
     kosul: {fonksiyon: kalibrasyon_hatasi_yuksek, parametreler: {en_fazla_loo_yuzde: 5.0, en_az_r2: 0.98}}
-    aciklama: "TODO: Merve kaynaktan dolduracak"
-    sinirlilik: "TODO: Merve kaynaktan dolduracak"
-    kaynak: "TODO: Merve kaynaktan dolduracak"
+    aciklama: "Kalibrasyon bu jelin merdivenini iyi açıklamıyor olabilir; tahmini bp değerleri ve bunlara dayanan eşleşmeler güvenilmez olabilir."
+    sinirlilik: "Eşikler (LOO ≤ %5, R² ≥ 0,98) model tercihidir; yerel interpolasyonda R² tanımsızdır, yalnız LOO kullanılır."
+    kaynak: "model kuralı (DigestTwin yöntemi)"

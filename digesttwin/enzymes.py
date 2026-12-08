@@ -50,7 +50,7 @@ def end_type(enzyme: RestrictionType) -> str:
     raise EnzymeError(f"{enzyme} için uç tipi belirlenemedi.")
 
 
-def enzyme_info(name: str, source: str = "") -> EnzymeInfo:
+def enzyme_info(name: str, source: str = "", methylation: dict | None = None) -> EnzymeInfo:
     enzyme = resolve_enzyme(name)
     return EnzymeInfo(
         name=str(enzyme),
@@ -58,6 +58,7 @@ def enzyme_info(name: str, source: str = "") -> EnzymeInfo:
         cut_notation=enzyme.elucidate(),
         end_type=end_type(enzyme),
         source=source,
+        methylation=tuple((str(k), str(v)) for k, v in (methylation or {}).items()),
     )
 
 
@@ -65,6 +66,7 @@ def enzyme_info(name: str, source: str = "") -> EnzymeInfo:
 class Catalog:
     enzymes: tuple[EnzymeInfo, ...]
     missing_entries: tuple[int, ...]  # 1-based entry numbers still marked TODO
+    methylation_source: str = ""
 
     @property
     def names(self) -> list[str]:
@@ -91,11 +93,12 @@ def load_catalog(path: str | Path = DEFAULT_CATALOG) -> Catalog:
             missing.append(index)
             continue
         try:
-            info = enzyme_info(str(name), source=str(entry.get("source", "")))
+            info = enzyme_info(str(name), source=str(entry.get("source", "")), methylation=entry.get("metilasyon"))
         except EnzymeError as exc:
             raise ConfigError(f"{path.name}, kayıt {index}: {exc}") from exc
         if info.name in seen:
             raise ConfigError(f"{path.name}: {info.name} katalogda birden fazla kez var.")
         seen.add(info.name)
         enzymes.append(info)
-    return Catalog(enzymes=tuple(enzymes), missing_entries=tuple(missing))
+    return Catalog(enzymes=tuple(enzymes), missing_entries=tuple(missing),
+                   methylation_source=str(data.get("metilasyon_kaynagi") or ""))
