@@ -111,7 +111,7 @@ def detected_lanes(image: Path, cfg: ImageConfig) -> tuple[list[list[float]], li
     img = load_image(image.read_bytes(), image.name, cfg.limits)
     processed = preprocess(img.gray, cfg.preprocess)
     lanes = list(detect_lanes(processed.image, cfg.lanes).lanes)
-    bands = detect_bands(processed.image, lanes, cfg.bands)
+    bands = detect_bands(processed.image, lanes, cfg.bands, processed.gel_region)
     ys, sat = [], []
     for i, lane in enumerate(lanes):
         own = sorted((b for b in bands if b.lane == i), key=lambda b: b.y)

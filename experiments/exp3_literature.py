@@ -31,6 +31,12 @@ bacterial/plasmid/phage (lambda); Module 04/05 settings unchanged.
     python -m experiments.exp3_literature
     python -m experiments.exp3_literature --manuel-kontrol
     python -m experiments.exp3_literature --asama2
+    python -m experiments.exp3_literature --asama2 --posthoc-kenar
+
+The official stage-2 run (commit ebc2779) used band edge rule k = 0 (the rule did not exist yet);
+``--asama2`` keeps k = 0 so it reproduces the official result. ``--posthoc-kenar`` re-runs once
+with the k chosen on the development set (config/image.yaml) into posthoc_kenar_marji/,
+labelled "düzeltme sonrası, post-hoc, resmi değil".
 """
 
 from __future__ import annotations
@@ -178,17 +184,26 @@ def main(argv: list[str] | None = None) -> int:
     p = parser(__doc__.splitlines()[0])
     p.add_argument("--manuel-kontrol", action="store_true", help="aşama 1b: Merve'nin kuyu ataması kontrol görseli")
     p.add_argument("--asama2", action="store_true", help="aşama 2: resmi otomatik sonuç + yarı-manuel 4 karşılaştırma")
+    p.add_argument("--posthoc-kenar", action="store_true",
+                   help="aşama 2'yi bant kenar kuralıyla (config k) bir kez, posthoc_kenar_marji/ klasörüne çalıştır")
     args = p.parse_args(argv)
     folder = out_dir(args, NAME)
+    posthoc_k = load_image_config().bands.edge_margin_px if args.posthoc_kenar else None
+    if posthoc_k is not None:
+        global LABEL
+        LABEL = f"{LABEL}; {POSTHOC}"
+        folder = folder / "posthoc_kenar_marji"
+        folder.mkdir(parents=True, exist_ok=True)
     style()
     meta = yaml.safe_load(META.read_text(encoding="utf-8"))
     if args.asama2:
         if "onaylandı" not in str(meta.get("kuyu_atamasi", {}).get("durum", "")):
             print("Kuyu ataması onaylanmamış (YAML kuyu_atamasi.durum); aşama 2 çalıştırılmadı.")
             return 1
-        rows = stage2(folder, meta)
-        write_summary(folder, rows)
-        write_params(folder, "Deney 3 (literatür jeli) — aşama 2", {
+        rows = stage2(folder, meta, OFFICIAL_EDGE_MARGIN_PX if posthoc_k is None else posthoc_k)
+        write_summary(folder, rows, posthoc_k)
+        write_params(folder, "Deney 3 (literatür jeli) — aşama 2" + ("" if posthoc_k is None else f" ({POSTHOC})"), {
+            "bant_kenar_marji_px": OFFICIAL_EDGE_MARGIN_PX if posthoc_k is None else posthoc_k,
             "resmi_otomatik_sonuc": AUTO_RESULT, "yari_manuel": SEMI, "testler": TESTS, "kalibrasyon": list(METHODS_2),
             "kirpma_xyxy": list(CROP), "ayarlar": "config/image.yaml, fuzzy.yaml, gel.yaml, expert_rules.yaml (değiştirilmedi)",
             "kuyu_atamasi": meta["kuyu_atamasi"]}, LABEL, status="aşama 2 tamamlandı",
@@ -233,6 +248,8 @@ def main(argv: list[str] | None = None) -> int:
 
 # --- stage 2 ---------------------------------------------------------------------------------------------------
 
+OFFICIAL_EDGE_MARGIN_PX = 0  # the official run predates the edge rule
+POSTHOC = "düzeltme sonrası, post-hoc, resmi değil"
 AUTO_RESULT = ("M2 kuyuları tespit edilemedi (2/2), M3 bulundu (2/2); otomatik uçtan uca karşılaştırma yapılamadı.")
 SEMI = "YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)"
 LEAK_NOTE = "komşu kuyudan sızma olabilir (hipotez)"
@@ -292,8 +309,9 @@ def overlay_2(processed, lanes, analysis, out, path: Path, title: str) -> None:
     save_fig(fig, path, LABEL + "; " + SEMI)
 
 
-def stage2(folder: Path, meta: dict) -> list[dict]:
-    cfg = load_image_config()
+def stage2(folder: Path, meta: dict, edge_margin_px: int) -> list[dict]:
+    base = load_image_config()
+    cfg = replace(base, bands=replace(base.bands, edge_margin_px=edge_margin_px))
     gel_cfg, _ = load_gel_settings()
     threshold = gel_cfg.comigration_log10_threshold
     fuzzy_cfg, rules = load_fuzzy_config(), load_rules()
@@ -305,7 +323,7 @@ def stage2(folder: Path, meta: dict) -> list[dict]:
         for half in HALVES:
             boxes = lane_boxes(meta, half)
             lanes = [replace(boxes[lad], is_ladder=True), boxes[smp]]
-            bands = detect_bands(processed.image, lanes, cfg.bands)
+            bands = detect_bands(processed.image, lanes, cfg.bands, processed.gel_region)
             ladder = ladder_from(lad, meta["beklenen_bantlar"][lad], threshold)
             sample = meta["beklenen_bantlar"][smp]
             n_lad = sum(b.lane == 0 for b in bands)
@@ -354,10 +372,16 @@ def stage2(folder: Path, meta: dict) -> list[dict]:
     return rows
 
 
-def write_summary(folder: Path, rows: list[dict]) -> None:
+def write_summary(folder: Path, rows: list[dict], posthoc_k: int | None = None) -> None:
     df = pd.DataFrame(rows)
-    write_csv(df, folder / "karsilastirmalar.csv", LABEL + "; " + SEMI)
-    lines = ["# Deney 3 (literatür jeli) — özet", "",
+    tag = LABEL + "; " + SEMI + ("" if posthoc_k is None else f"; {POSTHOC}")
+    write_csv(df, folder / "karsilastirmalar.csv", tag)
+    lines = ["# Deney 3 (literatür jeli) — özet" + ("" if posthoc_k is None else f" — {POSTHOC.upper()}"), ""]
+    if posthoc_k is not None:
+        lines += [f"**{POSTHOC.capitalize()}.** Bant kenar kuralı k = {posthoc_k} px (geliştirme kümesinde seçildi; "
+                  "experiments/exp2_edge_margin.py). Resmi sonuç ../ozet.md'dedir ve DEĞİŞMEDİ; bu koşu yalnız bilgi "
+                  "içindir, bir kez çalıştırıldı.", ""]
+    lines += [
              f"Veri: {LABEL}. DiBartolomeis SM, CBE—Life Sci Educ 2011;10(1):95–110, Figure 3 "
              "(DOI 10.1187/cbe.10-07-0098, PMC3046893), CC BY-NC-SA 3.0. TEST verisi: bu görsele göre hiçbir "
              "algoritma parametresi değiştirilmedi; dev set (nathan_gels) ile karıştırılmaz.", "",
@@ -385,7 +409,8 @@ def write_summary(folder: Path, rows: list[dict]) -> None:
             seen.add(key)
             lines.append(f"- Test {r['test']}, {r['yari']} (merdiven {r['merdiven']}): {r['merdiven_seridi_bant']} bant, "
                          f"y = {r['merdiven_bant_y_px']}; merdiven bp = {r['merdiven_bp']}")
-    lines += ["", "### İnceleme notu (sonuçlar görüldükten sonra yazıldı; sonuç değiştirilmedi)", "",
+    if posthoc_k is None:
+        lines += ["", "### İnceleme notu (sonuçlar görüldükten sonra yazıldı; sonuç değiştirilmedi)", "",
               "- Test A sol: merdiven şeridinde bant sayısı (7) merdivenle tesadüfen eşit. 7. tespit y = 482,2 px, yani "
               "işlenmiş görüntünün alt kenarında (yükseklik 491 px); üstten alta eşlemede 564 bp ile eşlendi. Sağ M2'de "
               "aynı ilk 6 bant var, bu tespit yok; 564 bp bandı iki yarıda da tespit edilmedi. Alt kenardaki tespitin "
@@ -398,6 +423,10 @@ def write_summary(folder: Path, rows: list[dict]) -> None:
               "- Test A sağ (6/7) ve Test B sol/sağ (10/11): bant sayısı tutmadığı için kalibrasyon kurulmadı (elle eşleme "
               "kuralla yasak). Kalibrasyon notundaki \"elle eşleme tablosunu doldurun\" ifadesi uygulamanın standart "
               "mesajıdır; bu deneyde uygulanmadı."]
+    else:
+        lines += ["", f"### Not ({POSTHOC})", "",
+                  "- Bu koşu için ayrıca elle inceleme notu yazılmadı; merdiven bant konumları yukarıda. Bant sayısı "
+                  "eşitliği yine doğru eşlemeyi garanti etmez."]
     lines += ["", "### Uzman sistem (olası açıklamalar; kesin neden değil)", ""]
     for r in rows:
         if r["uzman_mesaji"] is None and r["uzman_aciklamalari"] is None:

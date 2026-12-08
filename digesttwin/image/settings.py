@@ -74,6 +74,7 @@ class BandSettings:
     prominence_frac: float = 0.08
     abs_floor: float = 0.02
     min_distance_px: int = 5
+    edge_margin_px: int = 0  # peaks closer than this to the gel region's top/bottom edge are not bands
 
 
 @dataclass(frozen=True)

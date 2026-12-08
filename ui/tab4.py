@@ -257,9 +257,10 @@ def _band_settings(cfg: ImageConfig) -> BandSettings:
                    center_frac=float(center))
 
 
-def _bands_section(img: np.ndarray, lanes: list[LaneBox], settings: BandSettings, proc_fp: str) -> list[DetectedBand]:
+def _bands_section(img: np.ndarray, lanes: list[LaneBox], settings: BandSettings, proc_fp: str,
+                   region: tuple[int, int, int, int] | None = None) -> list[DetectedBand]:
     st.subheader("4. Bantlar")
-    auto = detect_bands(img, lanes, settings) if lanes else []
+    auto = detect_bands(img, lanes, settings, region) if lanes else []
     if lanes and not auto:
         st.info("Bant bulunamadı. Bant tespit ayarlarını değiştirin veya tabloya elle bant ekleyin.")
     names = [lane.name for lane in lanes]
@@ -427,7 +428,7 @@ def render() -> None:
 
     lanes = _lanes_section(cfg, processed.image, label, proc_fp)
     band_settings = _band_settings(cfg)
-    bands = _bands_section(processed.image, lanes, band_settings, proc_fp)
+    bands = _bands_section(processed.image, lanes, band_settings, proc_fp, processed.gel_region)
 
     ladder, method = _calibration_section(is_synthetic, label, cfg.default_method)
     common = dict(image_name=img.name, image_sha=img.sha256, processed=processed, lanes=lanes, bands=bands,

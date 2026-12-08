@@ -6,6 +6,12 @@ Savitzky–Golay and searched with scipy ``find_peaks`` (prominence, distance).
 The band position is the sub-pixel peak (parabolic fit); the intensity is the
 baseline-corrected area at half height, relative to the strongest band in the
 image (not a DNA amount). Manually added bands carry ``manual=True``.
+
+Edge rule: a peak closer than ``edge_margin_px`` to the top or bottom edge of the
+gel region (``Processed.gel_region``; the whole image when no region was found)
+is not a band. The edge of the slab or of the picture makes a step in the lane
+profile that ``find_peaks`` would otherwise report (e.g. y = 1018.5 in a
+1024 px image). ``edge_margin_px = 0`` keeps every peak.
 """
 
 from __future__ import annotations
@@ -66,15 +72,24 @@ def _area(corrected: np.ndarray, smooth: np.ndarray, y: float) -> float:
     return float(corrected[max(0, lo):min(len(corrected), hi)].sum())
 
 
-def detect_bands(img: np.ndarray, lanes: Sequence[LaneBox], settings: BandSettings) -> list[DetectedBand]:
+def edge_limits(height: int, region: tuple[int, int, int, int] | None, margin_px: int) -> tuple[float, float]:
+    """(lowest, highest) allowed peak row: ``margin_px`` inside the gel region's top / bottom edge."""
+    y0, y1 = (0, height) if region is None else (int(region[1]), int(region[3]))
+    return y0 + margin_px, y1 - 1 - margin_px
+
+
+def detect_bands(img: np.ndarray, lanes: Sequence[LaneBox], settings: BandSettings,
+                 region: tuple[int, int, int, int] | None = None) -> list[DetectedBand]:
+    """Bands per lane. ``region``: gel region (x0, y0, x1, y1) in processed px, for the edge rule."""
     prominence = max(settings.abs_floor, settings.prominence_frac * dynamic_range(img))
     top = int(img.shape[0] * settings.ignore_top_frac)
+    lo, hi = edge_limits(img.shape[0], region, int(settings.edge_margin_px))
     bands: list[DetectedBand] = []
     for index, lane in enumerate(lanes):
         corrected, smooth = lane_band_profile(img, lane, settings)
         peaks, _ = find_peaks(smooth, prominence=prominence, distance=max(1, int(settings.min_distance_px)))
         for p in peaks:
-            if p < top:
+            if p < top or p < lo or p > hi:
                 continue
             y = _subpixel(smooth, int(p))
             bands.append(DetectedBand(index, y, 0.0, False, _area(corrected, smooth, y)))

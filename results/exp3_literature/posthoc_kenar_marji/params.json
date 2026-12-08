@@ -1,0 +1,102 @@
+{
+  "deney": "Deney 3 (literatür jeli) — aşama 2 (düzeltme sonrası, post-hoc, resmi değil)",
+  "durum": "aşama 2 tamamlandı",
+  "veri_etiketi": "literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi); düzeltme sonrası, post-hoc, resmi değil",
+  "parametreler": {
+    "bant_kenar_marji_px": 30,
+    "resmi_otomatik_sonuc": "M2 kuyuları tespit edilemedi (2/2), M3 bulundu (2/2); otomatik uçtan uca karşılaştırma yapılamadı.",
+    "yari_manuel": "YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",
+    "testler": {
+      "A": [
+        "M2",
+        "M3"
+      ],
+      "B": [
+        "M3",
+        "M2"
+      ]
+    },
+    "kalibrasyon": [
+      "local",
+      "linear"
+    ],
+    "kirpma_xyxy": [
+      30,
+      25,
+      436,
+      516
+    ],
+    "ayarlar": "config/image.yaml, fuzzy.yaml, gel.yaml, expert_rules.yaml (değiştirilmedi)",
+    "kuyu_atamasi": {
+      "onay": "Merve, 2026-12-08 (bant desenine göre; etiketler kuyulara göre kayık)",
+      "otomatik": {
+        "M3 sol (Orientation A)": {
+          "serit_no": 5,
+          "x_px": [
+            226,
+            235
+          ]
+        },
+        "M3 sağ (Orientation B)": {
+          "serit_no": 9,
+          "x_px": [
+            425,
+            435
+          ]
+        }
+      },
+      "elle_yari_manuel": {
+        "M2 sol (Orientation A)": {
+          "merve_araligi_px": [
+            57,
+            69
+          ],
+          "hizalanmis_aralik_px": [
+            56,
+            68
+          ],
+          "hizalama": "profil tepesi x=62; aralık -1 px kaydırıldı (57–69 → 56–68)"
+        },
+        "M2 sağ (Orientation B)": {
+          "merve_araligi_px": [
+            255,
+            268
+          ],
+          "hizalanmis_aralik_px": [
+            253,
+            266
+          ],
+          "hizalama": "profil tepesi x=259; aralık -2 px kaydırıldı (255–268 → 253–266)"
+        }
+      },
+      "otomatik_bulunamayan": {
+        "M2 sol (Orientation A)": "şerit sınırı hatası: otomatik şerit 1 iki kuyuyu birden kapsıyor (sol kenardaki ince bantlar M2, sağdaki iki kalın bant komşu plazmit kuyusu R)",
+        "M2 sağ (Orientation B)": "şerit 5 ile 6 arasındaki kuyu (üstünde 'M1' etiketi) otomatik bulunamadı"
+      },
+      "durum": "Merve onaylandı (2026-12-08): M2 camgöbeği aralıklar (sol 56–68, sağ 253–266), M3 şerit 5 ve 9; aralıklar bundan sonra değiştirilmez"
+    }
+  },
+  "notlar": [
+    "TEST verisi: bu görsele bakarak hiçbir algoritma parametresi değiştirilmedi.",
+    "Kuyular bant desenine bakılarak eşleştirildi (Merve); figür açıklamasındaki M2 = λ/HindIII, M3 = λ/HindIII+EcoRI bilgisiyle tutarlı.",
+    "Sol M2'deki fazla bantlar: 'komşu kuyudan sızma olabilir (hipotez)'."
+  ],
+  "ortam": {
+    "tarih": "2026-12-08T16:25:07",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git_commit": "ebc2779",
+    "paketler": {
+      "biopython": "1.88",
+      "deap": "1.4.4",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "2.2.3",
+      "matplotlib": "3.11.2",
+      "opencv-python-headless": "5.1.0.95",
+      "scikit-image": "0.26.0",
+      "pyyaml": "6.0.4",
+      "streamlit": "1.68.0"
+    }
+  }
+}

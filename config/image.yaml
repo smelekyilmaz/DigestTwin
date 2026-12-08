@@ -43,6 +43,9 @@ bands:
   prominence_frac: 0.08       # tepe belirginliği: görüntü dinamik aralığının oranı ...
   abs_floor: 0.02             # ... ve en küçük mutlak değer (0–1 ölçeği)
   min_distance_px: 5          # iki bant arasındaki en küçük mesafe
+  edge_margin_px: 30          # jel bölgesinin üst/alt kenarına bundan yakın tepe bant sayılmaz (px). Yalnız geliştirme
+                              # kümesinde (nathan_gels) seçildi, 2026-12-08: ızgara 0–30, en yüksek bant F1 (ızgaranın
+                              # üst sınırı). experiments/exp2_edge_margin.py; model tercihi.
 
 calibration:
   min_points_linear: 3        # LOO hatası için en az 3 nokta

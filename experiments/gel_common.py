@@ -52,12 +52,12 @@ def measure(png: bytes, name: str, label: GelLabel, ladder: Ladder | None, cfg: 
     lanes = list(detect_lanes(processed.image, lane_settings).lanes)
     moved = transform_label(label, processed.to_processed)
     # pair label lanes with detected lanes (same rule as evaluate.py)
-    pre = evaluate(moved, lanes, detect_bands(processed.image, lanes, cfg.bands), cfg.tolerance_px)
+    pre = evaluate(moved, lanes, detect_bands(processed.image, lanes, cfg.bands, processed.gel_region), cfg.tolerance_px)
     pairs = dict(pre.lane_pairs)
     ladder_label = next((i for i, lane in enumerate(moved.lanes) if lane.name == label.ladder_lane), 0)
     ladder_det = pairs.get(ladder_label)
     lanes = [replace(lane, is_ladder=(i == ladder_det)) for i, lane in enumerate(lanes)]
-    bands = detect_bands(processed.image, lanes, cfg.bands)
+    bands = detect_bands(processed.image, lanes, cfg.bands, processed.gel_region)
     analysis = analyse(image_name=name, image_sha=image.sha256, processed=processed, lanes=lanes, bands=bands,
                        ladder=ladder if ladder_det is not None else None, mapping=None, label=label,
                        tolerance_px=cfg.tolerance_px, min_linear=cfg.min_points_linear, min_quadratic=cfg.min_points_quadratic)

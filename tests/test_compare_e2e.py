@@ -48,7 +48,7 @@ def _analysis(lane_fragments, seed: int = 3):
     image = load_image(gel.png, gel.name)
     processed = preprocess(image.gray, IMAGE_CFG.preprocess)
     lanes = [replace(lane, is_ladder=(i == 0)) for i, lane in enumerate(detect_lanes(processed.image, IMAGE_CFG.lanes).lanes)]
-    bands = detect_bands(processed.image, lanes, IMAGE_CFG.bands)
+    bands = detect_bands(processed.image, lanes, IMAGE_CFG.bands, processed.gel_region)
     return analyse(image_name=gel.name, image_sha=image.sha256, processed=processed, lanes=lanes, bands=bands,
                    ladder=load_test_ladder(), mapping=None, label=gel.label, tolerance_px=IMAGE_CFG.tolerance_px)
 

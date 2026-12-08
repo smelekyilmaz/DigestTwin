@@ -464,3 +464,32 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
 - Bulgu (yazılım): kuyu tespiti bu jelde zayıf (9/26), merdivende küçük/silik bantlar (564 bp) tespit edilmiyor, alt
   kenar tespit olarak sayılabiliyor. TEST verisi olduğu için hiçbir parametre değiştirilmedi.
 - Çıktılar `results/exp3_literature/`: ozet.md, karsilastirmalar.csv, test*_bantlar.csv / _ozet.json, test*_overlay.png.
+
+## Merve'nin manuel testlerinden 2 hata (2026-12-08)
+
+Manuel testler 37, 38, 40, 41 geçti (Merve). Çıkan hatalar:
+
+- **HATA 1 — jel kenarı bant sanılıyor.** Kanıt (geliştirme kümesi): nathan_gels/train UVP01941May142019.jpg,
+  04'te elle şerit x 820–880 → y = 1018,54'te "bant" (yükseklik 1024; FP 2 → 4). Literatür testinde de y = 482,2.
+  - Düzeltme (`digesttwin/image/bands.py`): jel bölgesinin (`Processed.gel_region`; yoksa görüntü) üst/alt
+    kenarına `edge_margin_px` (k) pikselden yakın tepe bant sayılmaz. `detect_bands(..., region)`; 04, deney
+    betikleri ve test yardımcıları bölgeyi geçiriyor.
+  - k seçimi YALNIZ geliştirme kümesinde (`experiments/exp2_edge_margin.py --set dev`), kural koşudan önce:
+    ızgara {0, 2, 4, 6, 8, 10, 12, 15, 20, 25, 30}, en yüksek şeritten bağımsız bant F1, eşitlikte en küçük k.
+    Seçilen **k = 30** (`config/image.yaml`). Dev bant F1 0,6025 → 0,6043 (FP 361 → 357, TP 426 aynı);
+    şerit tabanlı F1 0,5587 → 0,5603. **Dikkat:** 30 ızgaranın üst sınırı ve F1 hâlâ hafif artıyordu; ızgara
+    sonuç görüldükten sonra genişletilmedi (sonradan ayar olurdu). Kazanç küçük.
+  - Test kümesi (quantitation_ladder_gels) bir kez, önce/sonra aynı koşuda (log'da): bant F1 0,767 → 0,771
+    (FP 668 → 606, TP 3788 → 3781: 7 gerçek bant kaybedildi); şerit F1 0,758 → 0,762.
+    `results/exp2_gelgenie/kenar_marji/`.
+  - Literatür testinin resmi sonucu değişmedi (resmi koşu k = 0; `--asama2` k = 0'ı sabit tutar). Bir kez
+    "düzeltme sonrası, post-hoc, resmi değil" koşusu (`results/exp3_literature/posthoc_kenar_marji/`): y = 482,2
+    kenar tespiti kalktı → Test A sol 6/7 bant, artık hiçbir karşılaştırmada kalibrasyon kurulamıyor; sağ M3'te alt
+    kenara 25,8 px uzaklıktaki y = 465,2 tespiti de düştü (gerçek bant olup olmadığı bilinmiyor; hipotez).
+  - Önceden kayıtlı deney sonuçları (Deney 2 önce/sonra, Deney 3 gerçek, Deney 2–3 sentetik) k = 0 ile
+    üretildi; yeniden koşulmadı (test kümesini tekrar koşmamak için).
+- **HATA 2 — 04 sonuç görselinde şerit numarası tablodaki adla uyuşmuyor** (elle eklenen "Şerit 4" görselde "3").
+  Düzeltme: `overlay` şerit tablosundaki adı yazar (`lane_tag`: "Şerit 4" → "4"; diğer adlar ASCII'ye çevrilir,
+  OpenCV yazı tipinde Türkçe harf yok; en çok 12 karakter).
+- Testler: `tests/test_band_edge_and_overlay.py` (kenar tepesi k = 0'da bant, k > 0'da değil; kenar jel bölgesinden
+  ölçülür; dev kanıt görüntüsünde y > 1010 bandı kalkıyor; görselde tablo adları).

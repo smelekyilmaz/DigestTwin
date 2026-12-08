@@ -23,6 +23,6 @@ def run_pipeline(gel: SyntheticGel, rotate_back: float = 0.0, expected: bool = T
     image = load_image(gel.png, gel.name, CFG.limits)
     processed = preprocess(image.gray, replace(CFG.preprocess, rotate_deg=rotate_back))
     lanes = detect_lanes(processed.image, replace(CFG.lanes, expected=len(gel.label.lanes) if expected else None))
-    bands = detect_bands(processed.image, lanes.lanes, CFG.bands)
+    bands = detect_bands(processed.image, lanes.lanes, CFG.bands, processed.gel_region)
     ev: EvalResult = evaluate(transform_label(gel.label, processed.to_processed), lanes.lanes, bands, CFG.tolerance_px)
     return processed, lanes, bands, ev

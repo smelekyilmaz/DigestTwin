@@ -7,6 +7,7 @@ Module 05.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -137,6 +138,18 @@ def analyse(*, image_name: str, image_sha: str, processed: Processed, lanes: Seq
         warnings=tuple(extra))
 
 
+_ASCII = str.maketrans("ŞşİıĞğÜüÖöÇç", "SsIiGgUuOoCc")
+
+
+def lane_tag(name: str) -> str:
+    """Text drawn on the overlay for a lane: its lane-table name ("Şerit 4" -> "4"; others in ASCII,
+    because OpenCV's font has no Turkish letters), at most 12 characters."""
+    m = re.fullmatch(r"\s*Şerit\s+(\S+)\s*", name)
+    if m:
+        return m.group(1)
+    return name.translate(_ASCII).encode("ascii", "replace").decode("ascii").strip()[:12] or "?"
+
+
 def overlay(processed: np.ndarray, lanes: Sequence[LaneBox], bands: Sequence[DetectedBand],
             ladder_lane: int | None) -> np.ndarray:
     """RGB image with lane boxes and band marks (auto: cyan, manual: magenta, ladder lane: yellow box)."""
@@ -148,7 +161,7 @@ def overlay(processed: np.ndarray, lanes: Sequence[LaneBox], bands: Sequence[Det
     for i, lane in enumerate(lanes):
         color = (255, 210, 0) if i == ladder_lane else (90, 160, 255)
         cv2.rectangle(rgb, (int(lane.x0), 0), (int(lane.x1) - 1, h - 1), color, 1)
-        cv2.putText(rgb, str(i + 1), (int(lane.x0) + 2, 12), cv2.FONT_HERSHEY_SIMPLEX, 0.4, color, 1, cv2.LINE_AA)
+        cv2.putText(rgb, lane_tag(lane.name), (int(lane.x0) + 2, 12), cv2.FONT_HERSHEY_SIMPLEX, 0.4, color, 1, cv2.LINE_AA)
     for band in bands:
         lane = lanes[band.lane]
         color = (255, 0, 255) if band.manual else (0, 255, 255)

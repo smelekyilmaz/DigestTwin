@@ -1,0 +1,47 @@
+{
+  "deney": "Deney 2 ek — kenar kuralı k seçimi (geliştirme kümesi)",
+  "durum": "tamamlandı",
+  "veri_etiketi": "gerçek (GelGenie)",
+  "parametreler": {
+    "kume": "dev (nathan_gels)",
+    "k_izgarasi": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      15,
+      20,
+      25,
+      30
+    ],
+    "secim_kurali": "geliştirme kümesinde şeritten bağımsız bant F1 en yüksek olan k; eşitlikte en küçük k",
+    "secilen_k": 30,
+    "kod": "ebc2779 + kaydedilmemiş değişiklik",
+    "kaynak": "GelGenie (Aquilina vd., 2025), CC BY 4.0, Zenodo DOI 10.5281/zenodo.14641949"
+  },
+  "notlar": [
+    "Şerit etiketleri maskeden türetildi (yaklaşık); birbirine değen bantlar tek lekede birleşmiş olabilir.",
+    "Test kümesi bu seçimde kullanılmadı."
+  ],
+  "ortam": {
+    "tarih": "2026-12-08T16:23:59",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git_commit": "ebc2779",
+    "paketler": {
+      "biopython": "1.88",
+      "deap": "1.4.4",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "2.2.3",
+      "matplotlib": "3.11.2",
+      "opencv-python-headless": "5.1.0.95",
+      "scikit-image": "0.26.0",
+      "pyyaml": "6.0.4",
+      "streamlit": "1.68.0"
+    }
+  }
+}

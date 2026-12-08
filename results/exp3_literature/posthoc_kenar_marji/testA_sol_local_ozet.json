@@ -1,0 +1,38 @@
+{
+  "etiket": "YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",
+  "test": "A",
+  "yari": "sol",
+  "merdiven": "M2",
+  "ornek": "M3",
+  "kalibrasyon": "local",
+  "kalibrasyon_notu": "Merdiven şeridinde 6 bant bulundu, merdivende 7 bant var. Otomatik eşleme yapılmadı; elle eşleme tablosunu doldurun.",
+  "merdiven_seridi_bant_sayisi": 6,
+  "merdiven_bant_sayisi": 7,
+  "05": {
+    "beklenen_kaynak": "Modül 01 (λ NC_001416.1, doğrusal)",
+    "enzimler": [
+      "HindIII",
+      "EcoRI"
+    ],
+    "gozlenen_serit": "M3 sol (otomatik şerit 5)",
+    "veri_etiketi": "YARI-MANUEL (M2 kuyusu elle koordinat, M3 otomatik şerit)",
+    "tolerans_yuzde": 10.0,
+    "dna_kaynagi": "bakteri / plazmit / faj",
+    "kapsama": {
+      "karsilastirilabilir": null,
+      "toplam_beklenen": 11,
+      "oran": null,
+      "esik": 0.5,
+      "uyari": null
+    },
+    "eslesme": null,
+    "uyum_puani": null,
+    "ham_agirlik_merkezi": null,
+    "kategori": null,
+    "neden": "Puan hesaplanamadı: kalibrasyon yok (Merdiven şeridinde 6 bant bulundu, merdivende 7 bant var. Otomatik eşleme yapılmadı; elle eşleme tablosunu doldurun.)",
+    "girdiler": null,
+    "tetiklenen_kurallar": [],
+    "basit_esik_puani": null,
+    "uzman": null
+  }
+}
