@@ -84,6 +84,7 @@ class ImageConfig:
     bands: BandSettings = field(default_factory=BandSettings)
     min_points_linear: int = 3
     min_points_quadratic: int = 5
+    default_method: str = "local"  # local | linear | quadratic (Modül 04 varsayılanı)
     tolerance_px: float = 4.0
     presets: dict[str, dict[str, float]] = field(default_factory=dict)
 
@@ -104,6 +105,7 @@ def load_image_config(path: str | Path = DEFAULT_IMAGE_CONFIG) -> ImageConfig:
             bands=_pick(BandSettings, data.get("bands")),
             min_points_linear=int(cal.get("min_points_linear", 3)),
             min_points_quadratic=int(cal.get("min_points_quadratic", 5)),
+            default_method=str(cal.get("default_method", "local")),
             tolerance_px=float((data.get("evaluate") or {}).get("tolerance_px", 4)),
             presets={k: dict(v) for k, v in ((data.get("synthetic") or {}).get("presets") or {}).items()},
         )

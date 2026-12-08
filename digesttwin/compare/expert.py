@@ -85,8 +85,10 @@ def high_calibration_error(ctx: Context, p: Mapping[str, Any]) -> str | None:
     if cal is None:
         return None
     loo, r2 = float(p.get("en_fazla_loo_yuzde", 5.0)), float(p.get("en_az_r2", 0.98))
-    if cal.loo_mean_pct > loo or cal.r2 < r2:
-        return f"Kalibrasyon: R² = {cal.r2:.4f}, ortalama LOO hatası {cal.loo_mean_pct:.2f} % (eşik: R² ≥ {r2}, LOO ≤ {loo} %)"
+    # R² is undefined for local interpolation (exact at the ladder bands): only the LOO error is checked then
+    if cal.loo_mean_pct > loo or (cal.r2 is not None and cal.r2 < r2):
+        return (f"Kalibrasyon ({cal.label}): {cal.r2_text}, ortalama LOO hatası {cal.loo_mean_pct:.2f} % "
+                f"(eşik: R² ≥ {r2}, LOO ≤ {loo} %)")
     return None
 
 

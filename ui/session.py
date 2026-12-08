@@ -10,7 +10,7 @@ Results and their inputs:
 * ga     (Module 02): DNA, topology, catalogue, fitness settings (incl. k), seed, experiment mode
 * gel    (Module 03): ordered lane contents, ladder, gel model settings (not visual settings)
 * realgel (Module 04): image content (SHA-256), preprocessing, lane and band lists (incl. manual
-  edits), ladder, ladder mapping, calibration degree, label file
+  edits), ladder, ladder mapping, calibration method, label file
 * comparison (Module 05): expected source (digest or GA result fingerprint), realgel fingerprint,
   observed lane, tolerance. Deleted together with the digest, GA or realgel result it used.
 

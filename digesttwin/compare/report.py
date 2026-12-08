@@ -96,8 +96,8 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
         f"Ters çevirme: {real.processed.invert_reason}")))
     cal = real.calibration if real is not None else None
     s.append(Section("Kalibrasyon", () if cal is None else (
-        f"Merdiven: {cal.ladder_name}", f"Model: {'doğrusal' if cal.degree == 1 else '2. derece'} log10(bp) ~ y",
-        f"R² = {cal.r2:.4f}; LOO % bp hatası: ortalama {cal.loo_mean_pct:.2f}, en büyük {cal.loo_max_pct:.2f}",
+        f"Merdiven: {cal.ladder_name}", f"Yöntem: {cal.label}, log10(bp) ~ y",
+        f"{cal.r2_text}; LOO % bp hatası: ortalama {cal.loo_mean_pct:.2f}, en büyük {cal.loo_max_pct:.2f}",
         f"Kalibrasyon aralığı: {cal.bp_range[0]}–{cal.bp_range[1]} bp")))
     if outcome is not None and outcome.match is not None:
         table = outcome.table()

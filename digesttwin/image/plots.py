@@ -49,7 +49,7 @@ def calibration_figure(analysis: RealGelAnalysis) -> Figure:
     ys = np.array([p[0] for p in cal.points])
     bps = np.array([p[1] for p in cal.points])
     grid = np.linspace(cal.y_range[0], cal.y_range[1], 200)
-    ax.plot(grid, [cal.bp_at(y) for y in grid], color="#1f77b4", label=f"{'doğrusal' if cal.degree == 1 else '2. derece'} uyum")
+    ax.plot(grid, [cal.bp_at(y) for y in grid], color="#1f77b4", label=cal.label)
     ax.scatter(ys, bps, color="#ff7f0e", zorder=3, label="merdiven bantları")
     inside = [(b.y, analysis.estimate(b)) for b in analysis.bands if b.lane != analysis.ladder_lane]
     pts = [(y, bp) for y, (bp, st) in inside if st == STATUS_IN and bp]
@@ -60,7 +60,7 @@ def calibration_figure(analysis: RealGelAnalysis) -> Figure:
     ax.set_ylabel("bp (log ölçek)")
     title = f"Kalibrasyon — {cal.ladder_name}"
     ax.set_title(title, fontsize=8)
-    ax.text(0.98, 0.97, f"R² = {cal.r2:.4f}\nLOO hata: ort. {cal.loo_mean_pct:.2f} %, en büyük {cal.loo_max_pct:.2f} %\n"
+    ax.text(0.98, 0.97, f"{cal.r2_text}\nLOO hata: ort. {cal.loo_mean_pct:.2f} %, en büyük {cal.loo_max_pct:.2f} %\n"
             f"aralık: {cal.bp_range[0]}–{cal.bp_range[1]} bp", transform=ax.transAxes, ha="right", va="top", fontsize=7)
     if is_test_ladder(cal.ladder_name):
         ax.text(0.02, 0.03, TEST_LADDER_TAG, transform=ax.transAxes, color="#d62728", fontsize=9, fontweight="bold")

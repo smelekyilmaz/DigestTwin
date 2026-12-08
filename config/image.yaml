@@ -47,6 +47,9 @@ bands:
 calibration:
   min_points_linear: 3        # LOO hatası için en az 3 nokta
   min_points_quadratic: 5     # 2. derece için en az 5 nokta
+  # Modül 04 varsayılan yöntemi: local (yerel interpolasyon, noktadan noktaya) | linear | quadratic.
+  # Deney 2–3 ve ablasyon betikleri karşılaştırılabilirlik için doğrusal yöntemi kullanmaya devam eder.
+  default_method: "local"
 
 evaluate:
   tolerance_px: 4             # tespit edilen bant etiketten en çok bu kadar uzaksa doğru sayılır

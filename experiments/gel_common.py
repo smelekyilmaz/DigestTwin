@@ -59,7 +59,7 @@ def measure(png: bytes, name: str, label: GelLabel, ladder: Ladder | None, cfg: 
     lanes = [replace(lane, is_ladder=(i == ladder_det)) for i, lane in enumerate(lanes)]
     bands = detect_bands(processed.image, lanes, cfg.bands)
     analysis = analyse(image_name=name, image_sha=image.sha256, processed=processed, lanes=lanes, bands=bands,
-                       ladder=ladder if ladder_det is not None else None, mapping=None, degree=1, label=label,
+                       ladder=ladder if ladder_det is not None else None, mapping=None, label=label,
                        tolerance_px=cfg.tolerance_px, min_linear=cfg.min_points_linear, min_quadratic=cfg.min_points_quadratic)
     ev = analysis.evaluation
     m = GelMeasurement(analysis, ev.tp, ev.fp, ev.fn, len(lanes), len(label.lanes))

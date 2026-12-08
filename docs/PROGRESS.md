@@ -297,3 +297,28 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
   de şerit başına 18–19 bant var; yani kayıp bizim bant tespitimizde (birleşen/kaçan bantlar).
 - Sınırlılık: merdivene karşı merdiven en iyi durumdur; sindirim örneği başarısını göstermez. İki görüntü, genelleme
   için yetersiz. Merdiven ürünü makale + dosya adından çıkarıldı.
+
+## Kalibrasyon: yerel interpolasyon ve Deney 3 (gerçek) değerlendirmesi (2026-12-08)
+
+- Yeni yöntem `local` (yerel interpolasyon, noktadan noktaya): bandın bp'si, onu çevreleyen iki komşu merdiven bandı
+  arasında log10(bp)–konum doğrusal interpolasyonuyla bulunur; merdiven aralığı dışında tahmin yok; R² tanımsız
+  (noktalardan geçer), LOO yalnız iç bantlarda. Doğrusal ve 2. derece kaldı. Modül 04'te seçilebilir; varsayılan
+  `local` (`config/image.yaml` → `calibration.default_method`). Deney 2–3, ablasyon ve Deney 5 betikleri
+  karşılaştırılabilirlik için doğrusal yöntemde kaldı (kayıtlı sonuçlar değişmedi).
+- Deney 3 (gerçek), `results/exp3_real/` (summary/per_image/bands.csv, fig_eval_errors.png, fig_pred_vs_true.png).
+  Kurallar koşudan önce sabitlendi; test kümesi, ayar yok; koşu `test_kumesi_kosulari.log`'da.
+  "Ön deneme" satırları (0_Thermo, 13_NEB) önceki koşuyla aynı değerlerle ayrı duruyor.
+- Değerlendirme: kalan 33 görüntü, 3 yöntem, 2 seviye. Bant başına |% bp hatası| (ort. / medyan / maks.):
+
+  | seviye | ölçülen görüntü | yerel interpolasyon | doğrusal | 2. derece |
+  |---|---|---|---|---|
+  | a) maske konumları | 13/33 (231 bant) | 2,40 / 1,58 / 23,3 | 12,75 / 12,21 / 68,6 | 12,43 / 11,26 / 56,8 |
+  | b) uçtan uca | 6/33 (107 bant) | 6,22 / 1,41 / 97,1 | 21,23 / 15,92 / 140,4 | 20,43 / 14,69 / 129,1 |
+
+  Eşlenemeyen: a) 20, b) 27 görüntü; tek neden "bant sayısı merdivenle eşleşen şerit 2'den az". Maskede de 20
+  görüntü uyuşmuyor (ör. 25–28_NEB'de şerit başına 4–10 bant: tam merdiven görünmüyor veya bantlar birleşik).
+- Dikkat: b) seviyesindeki büyük hatalar 10_Thermo'dan (görüntü medyanı %24,8): bant sayısı tesadüfen 18 tuttu
+  (birleşme + fazladan bant), üstten alta eşleme kaydı. Sayı eşitliği doğru eşlemeyi garanti etmez.
+- Sınırlılık: merdivene karşı merdiven en iyi durumdur (aynı jel, komşu şerit); sindirim örneği başarısını
+  göstermez. Ölçülen görüntü sayısı küçük (b: 6).
+- **Merve için:** Yerel interpolasyon yöntemi için literatür kaynağı bulunmalı.

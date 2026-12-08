@@ -21,7 +21,9 @@ from digesttwin.image.calibration import (
     STATUS_NONE,
     Calibration,
     auto_pairs,
-    fit_calibration,
+    METHOD_LINEAR,
+    METHOD_LABELS,
+    fit_method,
     validate_pairs,
 )
 from digesttwin.image.evaluate import EvalResult, evaluate, transform_label
@@ -90,7 +92,7 @@ class RealGelAnalysis:
 
 
 def calibrate(bands: Sequence[DetectedBand], ladder: Ladder | None, ladder_lane: int | None,
-              mapping: Sequence[tuple[float, int | None]] | None, degree: int, min_linear: int,
+              mapping: Sequence[tuple[float, int | None]] | None, method: str, min_linear: int,
               min_quadratic: int) -> tuple[Calibration | None, str, bool]:
     """(calibration, note, needs manual mapping)."""
     if ladder is None:
@@ -103,16 +105,16 @@ def calibrate(bands: Sequence[DetectedBand], ladder: Ladder | None, ladder_lane:
     except CalibrationError as exc:
         return None, str(exc), mapping is None
     try:
-        cal = fit_calibration(pairs, degree, min_linear, min_quadratic, ladder.name)
+        cal = fit_method(pairs, method, min_linear, min_quadratic, ladder.name)
     except CalibrationError as exc:
         return None, str(exc), False
-    return cal, f"Kalibrasyon: {len(pairs)} nokta, {'doğrusal' if degree == 1 else '2. derece'}.", False
+    return cal, f"Kalibrasyon: {len(pairs)} nokta, {METHOD_LABELS[method]}.", False
 
 
 def analyse(*, image_name: str, image_sha: str, processed: Processed, lanes: Sequence[LaneBox],
             bands: Sequence[DetectedBand], ladder: Ladder | None, mapping: Sequence[tuple[float, int | None]] | None,
-            degree: int, label: GelLabel | None, tolerance_px: float, min_linear: int = 3, min_quadratic: int = 5,
-            warnings: Sequence[str] = ()) -> RealGelAnalysis:
+            label: GelLabel | None, tolerance_px: float, min_linear: int = 3, min_quadratic: int = 5,
+            warnings: Sequence[str] = (), method: str = METHOD_LINEAR) -> RealGelAnalysis:
     ladder_lanes = [i for i, lane in enumerate(lanes) if lane.is_ladder]
     extra = list(warnings)
     if len(ladder_lanes) > 1:
@@ -124,7 +126,7 @@ def analyse(*, image_name: str, image_sha: str, processed: Processed, lanes: Seq
                      "mümkünse daha kısa pozlamayla yeniden çekin. Tabloda 'Doygun' sütununda işaretli.")
     elif processed.saturated_frac > 0.001:
         extra.append(f"Görüntüde doygun piksel var (jel bölgesinin %{100 * processed.saturated_frac:.2f}'si).")
-    cal, note, needs = calibrate(bands, ladder, ladder_lane, mapping, degree, min_linear, min_quadratic)
+    cal, note, needs = calibrate(bands, ladder, ladder_lane, mapping, method, min_linear, min_quadratic)
     evaluation = None
     if label is not None:
         evaluation = evaluate(transform_label(label, processed.to_processed), lanes, bands, tolerance_px)

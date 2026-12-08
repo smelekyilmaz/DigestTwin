@@ -15,6 +15,7 @@ import streamlit as st
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.gel.ladders import Ladder, load_ladders
 from digesttwin.image.analysis import RealGelAnalysis, analyse, overlay
+from digesttwin.image.calibration import METHOD_LABELS, METHODS
 from digesttwin.image.bands import DetectedBand, detect_bands, measure_band, normalise
 from digesttwin.image.labels import LABEL_SYNTHETIC, GelLabel, dump_label, parse_label
 from digesttwin.image.lanes import LaneBox, detect_lanes
@@ -305,7 +306,7 @@ def _ladder_options(is_synthetic: bool) -> tuple[list[str], dict[str, Ladder], l
     return [NO_LADDER, *ladders], ladders, notes
 
 
-def _calibration_section(is_synthetic: bool, label: GelLabel | None) -> tuple[Ladder | None, int]:
+def _calibration_section(is_synthetic: bool, label: GelLabel | None, default_method: str) -> tuple[Ladder | None, str]:
     st.subheader("5. Merdiven ve kalibrasyon")
     options, ladders, notes = _ladder_options(is_synthetic)
     for note in notes:
@@ -316,13 +317,16 @@ def _calibration_section(is_synthetic: bool, label: GelLabel | None) -> tuple[La
     name = c1.selectbox("Merdiven", options, key="gel4_ladder",
                         format_func=lambda n: f"{n} ⚠" if is_test_ladder(n) else n)
     _remember("gel4_ladder", name)
-    _widget("gel4_degree", 1, [1, 2])
-    degree = c2.radio("Model", [1, 2], key="gel4_degree", format_func=lambda d: "Doğrusal" if d == 1 else "2. derece")
-    _remember("gel4_degree", degree)
+    _widget("gel4_method", default_method, list(METHODS))
+    method = c2.radio("Yöntem", list(METHODS), key="gel4_method", format_func=lambda m: METHOD_LABELS[m].capitalize(),
+                      help="Yerel interpolasyon: bandın bp'si, onu çevreleyen iki merdiven bandı arasında log10(bp)–konum "
+                           "doğrusal interpolasyonuyla bulunur. Doğrusal / 2. derece: tek genel eğri. Hiçbir yöntem "
+                           "merdiven aralığı dışında tahmin yapmaz.")
+    _remember("gel4_method", method)
     ladder = ladders.get(name)
     if ladder is not None and is_test_ladder(ladder.name):
         st.warning("TEST MERDİVENİ — gerçek değil. bp değerleri sahtedir; yalnızca sentetik görüntüyle yazılım testi içindir.")
-    return ladder, int(degree)
+    return ladder, str(method)
 
 
 def _mapping_editor(ladder: Ladder, ladder_ys: list[float], base: str) -> list[tuple[float, int | None]]:
@@ -421,9 +425,9 @@ def render() -> None:
     band_settings = _band_settings(cfg)
     bands = _bands_section(processed.image, lanes, band_settings, proc_fp)
 
-    ladder, degree = _calibration_section(is_synthetic, label)
+    ladder, method = _calibration_section(is_synthetic, label, cfg.default_method)
     common = dict(image_name=img.name, image_sha=img.sha256, processed=processed, lanes=lanes, bands=bands,
-                  ladder=ladder, degree=degree, label=label, tolerance_px=cfg.tolerance_px,
+                  ladder=ladder, method=method, label=label, tolerance_px=cfg.tolerance_px,
                   min_linear=cfg.min_points_linear, min_quadratic=cfg.min_points_quadratic)
     analysis = analyse(mapping=None, **common)
     mapping = None
@@ -445,7 +449,7 @@ def render() -> None:
             st.info(analysis.calibration_note)
     else:
         cal = analysis.calibration
-        st.success(f"{analysis.calibration_note} R² = {cal.r2:.4f}; LOO yüzde bp hatası: ortalama {cal.loo_mean_pct:.2f} %, "
+        st.success(f"{analysis.calibration_note} {cal.r2_text}; LOO yüzde bp hatası: ortalama {cal.loo_mean_pct:.2f} %, "
                    f"en büyük {cal.loo_max_pct:.2f} %; kalibrasyon aralığı {cal.bp_range[0]}–{cal.bp_range[1]} bp "
                    f"(y {cal.y_range[0]:.1f}–{cal.y_range[1]:.1f} px).")
         fig = calibration_figure(analysis)
@@ -454,7 +458,7 @@ def render() -> None:
 
     fp = payload_fingerprint([img.sha256, asdict(settings), [asdict(lane) for lane in lanes],
                               [(b.lane, round(b.y, 2), b.manual) for b in bands], ladder.name if ladder else None,
-                              mapping, degree, dump_label(label) if label else None])
+                              mapping, method, dump_label(label) if label else None])
     invalidate_result(st.session_state, REALGEL, fp)
     if current_result(st.session_state, REALGEL, fp) is None:
         store_result(st.session_state, REALGEL, analysis, fp)

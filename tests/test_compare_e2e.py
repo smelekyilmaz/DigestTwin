@@ -50,7 +50,7 @@ def _analysis(lane_fragments, seed: int = 3):
     lanes = [replace(lane, is_ladder=(i == 0)) for i, lane in enumerate(detect_lanes(processed.image, IMAGE_CFG.lanes).lanes)]
     bands = detect_bands(processed.image, lanes, IMAGE_CFG.bands)
     return analyse(image_name=gel.name, image_sha=image.sha256, processed=processed, lanes=lanes, bands=bands,
-                   ladder=load_test_ladder(), mapping=None, degree=1, label=gel.label, tolerance_px=IMAGE_CFG.tolerance_px)
+                   ladder=load_test_ladder(), mapping=None, label=gel.label, tolerance_px=IMAGE_CFG.tolerance_px)
 
 
 def _compare(fragments, analysis, rules=TEST_RULES):

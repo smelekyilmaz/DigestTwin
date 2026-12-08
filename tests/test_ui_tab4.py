@@ -94,3 +94,16 @@ def test_test_ladder_not_offered_for_unlabelled_image() -> None:
     at = _with_image(None)
     assert TEST_LADDER_NAME not in at.selectbox(key="gel4_ladder").options
     assert "etiketsiz" in _text(at)
+
+
+def test_calibration_method_selectable_default_local() -> None:
+    at = _synthetic()
+    radio = at.radio(key="gel4_method")
+    assert list(radio.options) == ["Yerel interpolasyon (noktadan noktaya)", "Doğrusal", "2. derece"]
+    assert radio.value == "local"
+    assert "yerel interpolasyon" in _text(at) and "tanımsız" in _text(at)  # R² undefined for interpolation
+    before = _result_table(at)["Tahmini bp"].tolist()
+    radio.set_value("linear").run(timeout=T)
+    assert not at.exception, [e.value for e in at.exception]
+    assert "R² = " in _text(at) and "doğrusal" in _text(at)
+    assert _result_table(at)["Tahmini bp"].notna().sum() == sum(v == v and v is not None for v in before)

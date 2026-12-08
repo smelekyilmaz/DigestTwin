@@ -124,3 +124,19 @@ def test_exp3_real_waits_without_gelgenie_images(tmp_path: Path, monkeypatch) ->
     assert exp3r.main(["--out", str(tmp_path / "out")]) == 0
     assert "veri bekleniyor" in (tmp_path / "out" / "DURUM.md").read_text(encoding="utf-8")
     assert not (tmp_path / "out" / "summary.csv").exists()
+
+
+def test_exp3_real_measure_rules() -> None:
+    """Hand-made lane lists: count mismatch is never paired; local interpolation is exact on an identical lane."""
+    from digesttwin.gel.ladders import Ladder
+    from digesttwin.image.settings import ImageConfig
+    from experiments import exp3_real_calibration as exp3r
+    ladder = Ladder("test (sahte)", (1000, 500, 200, 100), "test")
+    cfg = ImageConfig()
+    same = [10.0, 40.0, 80.0, 110.0]
+    row, bands = exp3r.measure("x", [same, [12.0, 40.0, 80.0]], ladder, "local", cfg)  # second lane: 3 bands
+    assert row["durum"] == "eşleme yapılamadı" and exp3r.REASON_COUNT in row["neden"] and bands == []
+    row, bands = exp3r.measure("x", [same, [5.0, 40.0, 80.0, 110.0], list(same)], ladder, "local", cfg)
+    assert row["durum"] == "ölçüldü" and (row["kalibrasyon_seridi"], row["bilinmeyen_serit"]) == (1, 2)
+    # band at y=5 is above the calibrated range: no bp, counted; the rest are exact (identical positions)
+    assert bands[0]["tahmini_bp"] is None and row["kalibrasyon_disi"] == 1 and row["hata_maks_mutlak_yuzde"] == 0.0
