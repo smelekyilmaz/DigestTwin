@@ -14,8 +14,10 @@ cases:
     not: "NC_001416.1 yabani tip (7 parça). Ticari λ/HindIII (cI857ind1 Sam7) 37584'te ek HindIII kesimi: 6682 = 6557 + 125, 8 parça."
     not_kaynagi: "NEB, Lambda haritası (Technical Reference Appendix), https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf"
   - name: "pUC19"
-    sequence_file: "TODO: Merve kaynaktan dolduracak"
-    enzymes: "TODO: Merve kaynaktan dolduracak"
-    circular: "TODO: Merve kaynaktan dolduracak"
-    expected_fragments: "TODO: Merve kaynaktan dolduracak"
-    source: "TODO: Merve kaynaktan dolduracak"
+    sequence_file: "pUC19_NEB.fasta"   # NEB FASTA, Merve 2026-12-08 (2686 bp, halkasal)
+    enzymes: ["EcoRI", "HindIII"]
+    circular: true
+    # NEB haritası: EcoRI 396, HindIII 447 (üst iplikte kesim konumu = kesimden önceki son baz).
+    # Parçalar bu iki koordinattan ve 2686 bp halkasal uzunluktan hesaplandı: 447 - 396 = 51; 2686 - 51 = 2635.
+    expected_fragments: [2635, 51]
+    source: "NEB pUC19 haritası (data/references/neb/N3041-pUC19_Map.webp; NEB DNA Sequences and Maps Tool, https://www.neb.com/en-us/tools-and-resources/interactive-tools/dna-sequences-and-maps-tool); koordinatlar data/references/neb_harita_kesimleri.yaml"

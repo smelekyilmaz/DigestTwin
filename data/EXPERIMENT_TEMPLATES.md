@@ -2,7 +2,10 @@
 
 Değerler uydurulmaz; her satırı veriyi giren kişi doldurur. Boş satır betikte "veri bekleniyor" sayılır.
 
-## data/exp1_scenarios.csv — Deney 1: NEBcutter karşılaştırması
+## data/exp1_scenarios.csv — Deney 1: NEB referanslarıyla karşılaştırma (NEBcutter + NEB haritaları)
+
+İki satır türü vardır (`kaynak` sütunu; boşsa NEBcutter satırı). NEBcutter satırında `nebcutter_*` sütunları,
+NEB harita satırında `harita_*` sütunları doldurulur.
 
 | Sütun | Açıklama |
 |---|---|
@@ -17,6 +20,12 @@ Değerler uydurulmaz; her satırı veriyi giren kişi doldurur. Boş satır beti
 | giren_kisi | ad soyad |
 | digesttwin_parcalar | BİLGİ: DigestTwin'in parçaları (büyükten küçüğe, `;`); betik karşılaştırmada yeniden hesaplar |
 | digesttwin_kesim_konumlari | BİLGİ: DigestTwin kesim konumları (kesimden önceki son baz, 1 tabanlı); betik yeniden hesaplar |
+| kaynak | `NEBcutter V3` veya `NEB harita PDF` / `NEB harita görseli (webp)` |
+| harita_durumu | harita satırı: `koordinat` (haritada konum var), `kesim_yok` (haritanın "no sites" listesinde), `harita_listelemiyor` (haritada yok: 0 veya 3+ kesim olabilir → "referans yok", tahmin edilmez) |
+| harita_kesim_konumlari | `koordinat` ise haritadaki konumlar, `;` ile |
+| harita_konum_tanimi | konum varsa ZORUNLU; NEB haritaları için `onceki_baz_1` (elle kontrol: `data/references/neb_harita_kesimleri.yaml`) |
+| harita_dosyasi | haritanın dosya yolu (`data/references/neb/…`) |
+| bilinen_fark | doluysa sonuç "…; bilinen tür farkı" (ör. λ cI857ind1 Sam7 ↔ NC_001416.1) |
 
 ## data/exp5_cases.csv — Deney 5: uçtan uca
 

@@ -1,0 +1,83 @@
+# NEB restriksiyon haritalarından çıkarılan kesim koordinatları (Deney 1 genişletme, 2026-12-08).
+# Dosyaları Merve indirdi: data/references/neb/ (orijinaller değiştirilmedi; sha256 aşağıda).
+# Kaynak sayfa: NEB "DNA Sequences and Maps Tool",
+#   https://www.neb.com/en-us/tools-and-resources/interactive-tools/dna-sequences-and-maps-tool
+#
+# KAPSAM KURALI: NEB haritaları yalnızca 1 (kalın) veya 2 (normal) kez kesen enzimleri ve (varsa
+# listede) hiç kesmeyenleri gösterir. Haritada adı geçmeyen enzim 0 veya 3+ kez kesebilir:
+# "harita_listelemiyor" -> referans yok; kesim sayısı TAHMİN EDİLMEZ.
+#
+# KOORDİNAT TANIMI: haritada "Coordinates indicate position of cutsite on the top strand" (Lambda_map.pdf).
+# Elle kontrol (2026-12-08, 01'in dizi dosyalarıyla): koordinat = üst iplikte kesimden önceki son baz
+# (1 tabanlı) = DigestTwin tanımı ("onceki_baz_1"); dönüşüm gerekmez, fark yok.
+#   λ XbaI 24508: 24505–24508 "TATT" | 24509– "CTAGA"  (T^CTAGA)
+#   λ SalI 32745: "...G" | "TCGAC"                       (G^TCGAC)
+#   pUC19 HindIII 447: "...A" | "AGCTT"                  (A^AGCTT)
+#   pUC19 SmaI 414: "ACCC" | "GGG"                       (CCC^GGG)
+#   pBR322 EcoRI 4359: "CAAG" | 4360–4361 "AA" + 1–3 "TTC" (G^AATTC, halka ekleminden geçer)
+#
+# OKUMA YÖNTEMİ: Lambda_map.pdf pdftotext (-layout) ile okundu. pUC19 ve pBR322 haritaları klasörde
+# PDF değil WEBP görsel olarak var (N3041-pUC19_Map.webp, pBR322_Map.webp); metin katmanı yok, koordinatlar
+# görselden elle (Claude) okundu -> Merve görselle karşılaştırıp onaylamalı. Bu iki görselde
+# "no restriction sites" listesi YOK; bu yüzden orada adı geçmeyen enzimler "harita_listelemiyor".
+source: "NEB, DNA Sequences and Maps Tool, https://www.neb.com/en-us/tools-and-resources/interactive-tools/dna-sequences-and-maps-tool; indiren: Merve, 2026-12-08"
+konum_tanimi: "onceki_baz_1"
+dizi:
+  lambda:
+    dna_dosyasi: "lambda_NC_001416.1.fasta"
+    topoloji: "dogrusal"
+    harita_dosyasi: "data/references/neb/Lambda_map.pdf"
+    harita_sha256: "20468ce2671a9693821dff156de8ef57b593ae81153bb4385c41bfde5b605c94"
+    okuma: "pdftotext -layout"
+    harita_basligi: "Lambda, 48,502 base pairs, GenBank Accession #: NC_001416"
+    no_sites_listesi: "AbsI(x), AsiSI, FseI, MauBI(x), MreI(x), NotI, PacI, SfiI, SpeI, SrfI, SwaI"
+    tur_notu: "Haritanın metni: 'All lambda products sold by NEB are λ cI857ind1 Sam7.' ind1 mutasyonu 37584'te yabani tipte olmayan bir HindIII bölgesi oluşturur; NC_001416.1 (yabani tip) bu kesimi içermez (bilinen tür farkı, commit 310f7e6)."
+    enzim:
+      XbaI: {durum: koordinat, konumlar: [24508]}
+      XhoI: {durum: koordinat, konumlar: [33498]}      # "PaeR7I - XhoI 33498"
+      SalI: {durum: koordinat, konumlar: [32745, 33244]}
+      KpnI: {durum: koordinat, konumlar: [17057, 18560]}  # "Acc65I 17053 - KpnI 17057", "Acc65I 18556 - KpnI 18560"
+      NotI: {durum: kesim_yok}
+      SmaI: {durum: harita_listelemiyor}
+      EcoRI: {durum: harita_listelemiyor}
+      BamHI: {durum: harita_listelemiyor}
+      HindIII: {durum: harita_listelemiyor, metin_notu: "metinde yalnız cI857ind1'e özgü ek bölge: 37584"}
+      PstI: {durum: harita_listelemiyor}
+  pUC19:
+    dna_dosyasi: "pUC19_NEB.fasta"
+    topoloji: "halkasal"
+    harita_dosyasi: "data/references/neb/N3041-pUC19_Map.webp"
+    harita_sha256: "33740035358dc4cd78a41889826a45038a947c1b0e969938398eb92948c0d475"
+    okuma: "görselden elle (MCS kutusu ve MCS dizi şeridi)"
+    harita_basligi: "pUC19, 2,686 bp"
+    no_sites_listesi: "görselde yok"
+    enzim:
+      EcoRI: {durum: koordinat, konumlar: [396]}       # "ApoI - EcoRI 396"
+      KpnI: {durum: koordinat, konumlar: [412]}        # "Acc65I 408 - KpnI 412"
+      SmaI: {durum: koordinat, konumlar: [414]}
+      BamHI: {durum: koordinat, konumlar: [417]}
+      XbaI: {durum: koordinat, konumlar: [423]}
+      SalI: {durum: koordinat, konumlar: [429]}        # "SalI 429 - AccI 430 - HincII 431"
+      PstI: {durum: koordinat, konumlar: [439]}
+      HindIII: {durum: koordinat, konumlar: [447]}
+      XhoI: {durum: harita_listelemiyor}
+      NotI: {durum: harita_listelemiyor}
+  pBR322:
+    dna_dosyasi: "pBR322_NEB.fasta"
+    topoloji: "halkasal"
+    harita_dosyasi: "data/references/neb/pBR322_Map.webp"
+    harita_sha256: "15fd879992e8feeb92ce0fda63905fc65bc5e2f37de45329295ae52064a54301"
+    okuma: "görselden elle"
+    harita_basligi: "pBR322, 4,361 bp"
+    no_sites_listesi: "görselde yok"
+    enzim:
+      HindIII: {durum: koordinat, konumlar: [29]}
+      BamHI: {durum: koordinat, konumlar: [375]}
+      SalI: {durum: koordinat, konumlar: [651]}        # "SalI 651 - AccI 652 - HincII 653"
+      PstI: {durum: koordinat, konumlar: [3611]}
+      EcoRI: {durum: koordinat, konumlar: [4359]}      # "ApoI - EcoRI 4359"
+      XbaI: {durum: harita_listelemiyor}
+      SmaI: {durum: harita_listelemiyor}
+      XhoI: {durum: harita_listelemiyor}
+      NotI: {durum: harita_listelemiyor}
+      KpnI: {durum: harita_listelemiyor}

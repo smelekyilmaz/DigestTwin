@@ -554,3 +554,33 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - 01: kayıtlı referans dizi olarak λ seçilince bilgi notu gösterilir (kaynak bağlantısıyla).
 - Not: `results/exp3_literature/ozet.md` (resmi çıktı) içindeki "açıklama ve kaynak Merve'den bekleniyor" satırı
   resmi koşunun metnidir; resmi sonuca dokunulmadığı için değiştirilmedi.
+
+## Deney 1 genişletme: NEB referanslarıyla 01 doğrulaması (2026-12-08)
+
+- Dosyalar (Merve, NEB "DNA Sequences and Maps Tool"): `data/references/neb/` — `puc19fsa.txt`, `pBR322fsa.txt`,
+  `Lambda_map.pdf`, `N3041-pUC19_Map.webp`, `pBR322_Map.webp` (orijinaller değiştirilmedi). **Not:** pUC19 ve pBR322
+  haritaları PDF değil WEBP görsel olarak geldi; metin katmanı yok, koordinatlar görselden elle okundu (Merve
+  görselle karşılaştırıp onaylamalı). Bu görsellerde "no sites" listesi yok.
+- Diziler: `data/sequences/pUC19_NEB.fasta` (2686 bp) ve `pBR322_NEB.fasta` (4361 bp), orijinallerin bayt bayt
+  aynı kopyaları; uzunluk ve halkasal topoloji FASTA başlığından (`[length=…] [topology=circular]`) ve haritadan.
+  `sequences.yaml`'a NEB kaynağıyla eklendi. pUC19 için L09137 atfı: indirilen FASTA başlığında bulunamadı →
+  `genbank_notu` + TODO (Merve atfın yerini doğrulayacak).
+- Harita çıkarımı: `data/references/neb_harita_kesimleri.yaml` (10 enzim × 3 dizi; `koordinat` / `kesim_yok` /
+  `harita_listelemiyor`; dosya sha256'ları). Koordinat tanımı elle kontrol edildi (λ XbaI 24508, λ SalI 32745,
+  pUC19 HindIII 447, pUC19 SmaI 414, pBR322 EcoRI 4359 halka eklemi): NEB "üst iplikte kesim konumu" = bizim
+  "kesimden önceki son baz"; **fark yok**, dönüşüm gerekmedi.
+- Senaryolar: 43 harita senaryosu (3 dizi × 10 tekli + 13 ikili) + mevcut S1 (NEBcutter) = 44. Sonuç: 29 uyuşuyor
+  (S1 + 28 harita senaryosu: 27 koordinat, 1 kesim yok), 0 uyuşmuyor, 13 referans yok (haritada listelenmeyen
+  enzim), 2 "referans yok; bilinen tür farkı" (λ HindIII ve λ EcoRI+HindIII: NEB λ haritası cI857ind1 Sam7 için).
+  `results/exp1/comparison.csv`, `results/paper/tablo_deney1.md/.csv` (kaynak sütunu: "NEBcutter V3" / "NEB harita …").
+- `experiments/exp1_nebcutter.py`: NEB harita satırları (`kaynak`, `harita_*`, `bilinen_fark`); her satıra
+  `referans_durumu` ve `sonuc`. NEBcutter satırlarının davranışı değişmedi.
+- `tests/fixtures/expected_digests.yaml`: pUC19 TODO'su NEB haritasından dolduruldu (EcoRI 396 + HindIII 447,
+  halkasal → 2635 + 51); daha önce atlanan referans testi artık çalışıyor.
+- Test: `tests/test_neb_maps.py` (pUC19 ve pBR322 tekil kesimleri = 01; λ tekil/ikili kesimleri; harita kesim_yok;
+  her haritada 10 enzimin durumu; FASTA kopyası/uzunluk/topoloji; CSV ↔ yaml tutarlılığı; harita satırı mantığı).
+- Sınırlılık: NEB haritaları 3+ kesimli enzimleri vermediği için λ'da SmaI, EcoRI, BamHI, HindIII, PstI harita ile
+  doğrulanamadı (λ HindIII yalnız NEBcutter S1 ile doğrulandı). Kayıt sayısı arttığı için Deney 4'ün referans
+  dizileri de artar (koşulmadı; mevcut `results/exp4` önceki kayıtlarla üretildi).
+- Telif notu: NEB harita PDF/görselleri NEB'e aittir; `data/references/neb/` commit'e eklenmedi (çıkarım yaml'ında
+  sha256 var). Depoya eklenip eklenmeyeceğine Melek karar verecek.
