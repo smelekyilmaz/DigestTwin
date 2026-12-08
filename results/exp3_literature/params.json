@@ -1,0 +1,40 @@
+{
+  "deney": "Deney 3 (literatür jeli) — aşama 1",
+  "durum": "aşama 1 (kuyu ataması bekleniyor)",
+  "veri_etiketi": "literatür jeli (DiBartolomeis 2011 Fig. 3, CC BY-NC-SA 3.0; TEST verisi)",
+  "parametreler": {
+    "goruntu": "dibartolomeis2011_fig3.jpg",
+    "kirpma_xyxy": [
+      30,
+      25,
+      436,
+      516
+    ],
+    "ayarlar": "config/image.yaml varsayılanları",
+    "serit_sayisi": 9,
+    "kirpmasiz_serit_sayisi": 0
+  },
+  "notlar": [
+    "TEST verisi: bu görsele bakarak hiçbir algoritma parametresi değiştirilmedi.",
+    "M1 (Promega PCR standardı) bant boyutları kaynakta yok; kullanılmaz.",
+    "M2/M3 kuyu numaraları Merve tarafından onaylanacak; tahmin edilmedi."
+  ],
+  "ortam": {
+    "tarih": "2026-12-08T15:34:51",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git_commit": "c1d8af0",
+    "paketler": {
+      "biopython": "1.88",
+      "deap": "1.4.4",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "2.2.3",
+      "matplotlib": "3.11.2",
+      "opencv-python-headless": "5.1.0.95",
+      "scikit-image": "0.26.0",
+      "pyyaml": "6.0.4",
+      "streamlit": "1.68.0"
+    }
+  }
+}

@@ -1,0 +1,88 @@
+veri_etiketi: literatür jeli (TEST verisi; parametre ayarında kullanılmaz)
+dosya: dibartolomeis2011_fig3.jpg
+kaynak:
+  makale: DiBartolomeis SM. CBE—Life Sciences Education 2011;10(1):95–110.
+  doi: 10.1187/cbe.10-07-0098
+  pmcid: PMC3046893
+  figur: Figure 3
+  lisans: CC BY-NC-SA 3.0 (ticari olmayan kullanım, atıf, aynı lisansla paylaş)
+  dosyayi_ekleyen: Merve (2026-12-08); orijinal dosya değiştirilmez, kırpma ayrı tutulur
+figur_aciklamasi:
+  agaroz: '%1,2'
+  tampon: 1× TAE
+  boyama: etidyum bromür, UV
+  goruntu_isleme: kontrast/parlaklık Photoshop'ta ayarlanmış (kaynağa göre)
+  boyut_px:
+  - 480
+  - 516
+  yarilar: sol yarı Orientation A, sağ yarı Orientation B; M1, M2, M3 her iki yarıda
+  merdivenler:
+    M1: Promega PCR standardı — bant boyutları kaynakta yok, KULLANILMAZ (boyut uydurulmaz)
+    M2: HindIII ile kesilmiş lambda DNA
+    M3: HindIII + EcoRI ile kesilmiş lambda DNA
+lane_assignment: Merve tarafından onaylanacak
+beklenen_bantlar:
+  M2:
+    enzimler:
+    - HindIII
+    topoloji: doğrusal
+    parcalar_bp:
+    - 23130
+    - 9416
+    - 6682
+    - 4361
+    - 2322
+    - 2027
+    - 564
+    kaynak: digesttwin 01 + NC_001416.1 (48502 bp)
+  M3:
+    enzimler:
+    - HindIII
+    - EcoRI
+    topoloji: doğrusal
+    parcalar_bp:
+    - 21226
+    - 5148
+    - 4973
+    - 4268
+    - 3530
+    - 2027
+    - 1904
+    - 1709
+    - 1375
+    - 947
+    - 831
+    - 564
+    kaynak: digesttwin 01 + NC_001416.1 (48502 bp)
+kirpma:
+  kutu_xyxy_px:
+  - 30
+  - 25
+  - 436
+  - 516
+  neden: cetvel ve yazı jel alanı dışında bırakıldı (izin verilen tek değişiklik)
+  kirpmasiz_sonuc: 0 şerit; Şerit bulunamadı (görüntü boş veya kontrast çok düşük).
+kuyu_tespiti:
+  ayarlar: config/image.yaml (değiştirilmedi)
+  serit_sayisi: 9
+  beklenen_kuyu_sayisi: 26 (her yarıda 13, figür etiketlerine göre)
+  seritler_x_px:
+  - - 61
+    - 80
+  - - 131
+    - 141
+  - - 147
+    - 157
+  - - 178
+    - 187
+  - - 226
+    - 236
+  - - 270
+    - 281
+  - - 288
+    - 297
+  - - 303
+    - 313
+  - - 425
+    - 436
+  uyarilar: []

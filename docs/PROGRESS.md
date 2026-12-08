@@ -423,3 +423,21 @@ Kapsam Melek'in kararıyla daraltıldı: Genel Bakış, Bilimsel Yöntemler ve D
   - Raghava GP. Improved estimation of DNA fragment length from gel electrophoresis data using a graphical method.
     BioTechniques. 1994;17(1):100–104. PMID 7946291.
 - K8a metni (Merve onayı): "...jelde tek bant görünebilir (model varsayımı)."
+
+## Deney 3 (literatür jeli) — aşama 1 (2026-12-08)
+
+- Veri: DiBartolomeis 2011, CBE—Life Sci Educ 10(1):95–110, Figure 3 (DOI 10.1187/cbe.10-07-0098, PMC3046893;
+  CC BY-NC-SA 3.0). `data/gels/literature/dibartolomeis2011_fig3.jpg` (Merve; orijinal değiştirilmedi). **TEST
+  verisi**: hiçbir algoritma parametresi bu görsele göre değiştirilmez; dev set (nathan_gels) ile karıştırılmaz.
+- `dibartolomeis2011_fig3.yaml`: kaynak, lisans, figür açıklaması (%1,2 agaroz, 1× TAE, EtBr/UV, Photoshop
+  kontrast ayarı), M1 kullanılmaz (boyutları kaynakta yok), `lane_assignment: Merve tarafından onaylanacak`.
+- Beklenen bantlar 01 ile (`experiments/exp3_literature.py`, kaynak "digesttwin 01 + NC_001416.1", doğrusal):
+  M2 λ/HindIII 7 parça (23130, 9416, 6682, 4361, 2322, 2027, 564); M3 λ/HindIII+EcoRI 12 parça (21226, 5148, 4973,
+  4268, 3530, 2027, 1904, 1709, 1375, 947, 831, 564). Ticari belgelerdeki 125 bp ve 6557 / 1584 bp yerine bu dizide
+  6682 / 1709 bp çıkıyor (yukarıdaki λ/HindIII notu; açıklama ve kaynak Merve'den bekleniyor).
+- 04 kuyu tespiti, mevcut ayarlar: kırpmasız görüntüde **0 şerit** ("Şerit bulunamadı"; cetvel/yazı). İzin verilen
+  tek değişiklik olarak jel alanına kırpıldı (x 30–436, y 25–516; satır/sütun ortalama parlaklığından, cetvel ve
+  yazı dışarıda): **9 şerit** bulundu, figürde 26 kuyu var (her yarıda 13). Tespit kısmi; parametre değiştirilmedi.
+  Bindirme: `results/exp3_literature/lanes_overlay.png`.
+- Test: `tests/test_literature_gel.py` (YAML yükleniyor; beklenen bantlar 01 çıktısıyla aynı). Sonuç eşiği testi yok.
+- **Bekleyen (Merve):** M2 ve M3 hangi kuyu numaraları (sol ve sağ yarı)? Aşama 2 bu onaydan sonra.
