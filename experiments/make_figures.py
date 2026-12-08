@@ -2,6 +2,12 @@
 
 Missing inputs are reported, never invented. Every table keeps its data label column.
 
+Band edge rule (2026-12-08): results that depend on band detection (Deney 2, Deney 2–3 synthetic,
+Deney 3 real, calibration ablation, Deney 5) are produced with the final setting
+(config/image.yaml edge_margin_px). The earlier outputs are kept in ``<experiment>/k0_kenar_oncesi/``
+and every such table carries them as "kenar kuralı öncesi (k=0)" rows or "(k=0)" columns.
+Deney 4 (GA) and the fuzzy ablation do not use band detection.
+
     python -m experiments.make_figures
 """
 
@@ -17,9 +23,27 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from digesttwin.image.settings import load_image_config  # noqa: E402
 from experiments.common import RESULTS, out_dir, parser, save_fig, style, write_params  # noqa: E402
 
 NAME = "paper"
+K0_DIR = "k0_kenar_oncesi"
+K0 = "kenar kuralı öncesi (k=0)"
+
+
+def final_label() -> str:
+    return f"nihai (k={load_image_config().bands.edge_margin_px})"
+
+
+def with_k0(new: pd.DataFrame, old: pd.DataFrame | None) -> pd.DataFrame:
+    """Rows of the final run, then the same table before the edge rule (column ``kenar_kurali``)."""
+    out = new.copy()
+    out.insert(1 if "veri_etiketi" in out.columns else 0, "kenar_kurali", final_label())
+    if old is None:
+        return out
+    prev = old[[c for c in new.columns if c in old.columns]].copy()
+    prev.insert(1 if "veri_etiketi" in prev.columns else 0, "kenar_kurali", K0)
+    return pd.concat([out, prev], ignore_index=True)
 
 
 def md_table(df: pd.DataFrame, digits: int = 3) -> str:
@@ -72,17 +96,28 @@ def main(argv: list[str] | None = None) -> int:
         made.append("sekil_deney4_yakinsama.png")
 
     s23 = _read(res / "exp23" / "summary.csv")
+    s23_k0 = _read(res / "exp23" / K0_DIR / "summary.csv")
     if s23 is not None:
-        table(s23[["veri_etiketi", "gurultu_ss", "bulaniklik_sigma", "n_goruntu", "precision", "recall", "F1", "serit_dogru_orani",
-                   "R2_ort", "LOO_ort_yuzde", "bp_hata_medyan_yuzde"]], "tablo_deney23", "Deney 2–3: bant tespiti ve kalibrasyon",
+        t23 = s23[["veri_etiketi", "gurultu_ss", "bulaniklik_sigma", "n_goruntu", "precision", "recall", "F1", "serit_dogru_orani",
+                   "R2_ort", "LOO_ort_yuzde", "bp_hata_medyan_yuzde"]].copy()
+        if s23_k0 is not None:  # comparison columns: the same grid cell before the edge rule
+            k0 = s23_k0[["gurultu_ss", "bulaniklik_sigma", "precision", "recall", "F1", "bp_hata_medyan_yuzde"]].rename(
+                columns={c: f"{c} (k=0)" for c in ("precision", "recall", "F1", "bp_hata_medyan_yuzde")})
+            t23 = t23.merge(k0, on=["gurultu_ss", "bulaniklik_sigma"], how="left")
+        table(t23, "tablo_deney23", f"Deney 2–3: bant tespiti ve kalibrasyon ({final_label()}; (k=0) sütunları: {K0})",
               folder, made)
         fig, axes = plt.subplots(1, 2, figsize=(7, 2.8))
-        for b, g in s23.groupby("bulaniklik_sigma"):
-            axes[0].plot(g["gurultu_ss"], g["F1"], marker="o", label=f"σ={b:g}")
-            axes[1].plot(g["gurultu_ss"], g["bp_hata_medyan_yuzde"], marker="o", label=f"σ={b:g}")
+        for i, (b, g) in enumerate(s23.groupby("bulaniklik_sigma")):
+            colour = f"C{i}"
+            axes[0].plot(g["gurultu_ss"], g["F1"], marker="o", color=colour, label=f"σ={b:g}")
+            axes[1].plot(g["gurultu_ss"], g["bp_hata_medyan_yuzde"], marker="o", color=colour, label=f"σ={b:g}")
+            if s23_k0 is not None:
+                h = s23_k0[s23_k0["bulaniklik_sigma"] == b]
+                axes[0].plot(h["gurultu_ss"], h["F1"], ls="--", lw=0.8, color=colour, alpha=0.7)
+                axes[1].plot(h["gurultu_ss"], h["bp_hata_medyan_yuzde"], ls="--", lw=0.8, color=colour, alpha=0.7)
         axes[0].set(xlabel="gürültü (SS)", ylabel="F1", title="Bant tespiti")
         axes[1].set(xlabel="gürültü (SS)", ylabel="medyan |% bp hatası|", title="Kalibrasyon")
-        axes[0].legend()
+        axes[0].legend(title=f"düz: {final_label()}; kesikli: k=0", title_fontsize=6)
         fig.tight_layout()
         save_fig(fig, folder / "sekil_deney23_gurbuzluk.png", str(s23["veri_etiketi"].iloc[0]))
         made.append("sekil_deney23_gurbuzluk.png")
@@ -106,16 +141,35 @@ def main(argv: list[str] | None = None) -> int:
     else:
         missing.append("ablation/fuzzy_vs_threshold_stats.csv")
     if ca is not None:
-        table(ca, "tablo_ablasyon_kalibrasyon", "Ablasyon: kalibrasyonlu ve kalibrasyonsuz bp tahmini", folder, made)
+        table(with_k0(ca, _read(res / "ablation" / K0_DIR / "calibration_ablation_summary.csv")), "tablo_ablasyon_kalibrasyon",
+              "Ablasyon: kalibrasyonlu ve kalibrasyonsuz bp tahmini", folder, made)
+    e2 = _read(res / "exp2_gelgenie" / "once_sonra.csv")
+    if e2 is not None:
+        table(e2, "tablo_deney2_gelgenie", "Deney 2 (gerçek, GelGenie): merdivensiz tespit, önce / sonra ve kenar kuralı",
+              folder, made)
+    else:
+        missing.append("exp2_gelgenie/once_sonra.csv")
+    e3 = _read(res / "exp3_real" / "summary.csv")
+    if e3 is not None:
+        cols3 = [c for c in ("veri_etiketi", "asama", "seviye", "yontem", "n_goruntu", "n_olculen", "n_bant", "kalibrasyon_disi_bant",
+                             "uyum_basarisiz_bant", "hata_ort_mutlak_yuzde", "hata_medyan_mutlak_yuzde", "hata_maks_mutlak_yuzde")
+                 if c in e3.columns]
+        table(with_k0(e3[cols3], _read(res / "exp3_real" / K0_DIR / "summary.csv")), "tablo_deney3_gercek",
+              "Deney 3 (gerçek, GelGenie): merdivene karşı merdiven kalibrasyonu", folder, made)
+    else:
+        missing.append("exp3_real/summary.csv")
     e1, e5 = _read(res / "exp1" / "comparison.csv"), _read(res / "exp5" / "cases.csv")
     if e1 is not None:
         table(e1, "tablo_deney1", "Deney 1: NEBcutter karşılaştırması", folder, made)
     else:
         missing.append("exp1/comparison.csv (veri bekleniyor)")
     if e5 is not None:
-        table(e5, "tablo_deney5", "Deney 5: uçtan uca", folder, made)
+        table(with_k0(e5, _read(res / "exp5" / K0_DIR / "cases.csv")), "tablo_deney5", "Deney 5: uçtan uca", folder, made)
     write_params(folder, "Makale tabloları ve şekilleri", {"girdi": str(res), "uretilen": made, "eksik": missing}, "karışık (her tabloda veri_etiketi)",
-                 notes=["Eksik girdiler uydurulmaz; ilgili tablo/şekil üretilmez."])
+                 notes=["Eksik girdiler uydurulmaz; ilgili tablo/şekil üretilmez.",
+                        f"Bant tespitine bağlı tablolar {final_label()} ile; karşılaştırma: {K0} "
+                        f"(<deney>/{K0_DIR}/). Deney 4 ve bulanık ablasyon bant tespitine bağlı değil.",
+                        "Literatür jeli testi (exp3_literature) burada yok: resmi sonucu k=0 (kör, tek seferlik)."])
     print(f"[{NAME}] üretilen: {len(made)}; eksik: {', '.join(missing) or 'yok'}")
     return 0
 

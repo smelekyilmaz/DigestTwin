@@ -68,7 +68,7 @@
     "serit_kurali": "bant sayısı merdivenle eşleşen en soldaki şerit = kalibrasyon, sonraki = bilinmeyen",
     "eslesme": "üstten alta otomatik eşleme yalnız bant sayıları eşitse; yoksa 'eşleme yapılamadı'",
     "ayarlar": "config/image.yaml varsayılanları",
-    "kod_durumu": "be8c2ca + kaydedilmemiş değişiklik",
+    "kod_durumu": "dc5bf33 + kaydedilmemiş değişiklik",
     "kaynak": "GelGenie (Aquilina vd., 2025), CC BY 4.0, Zenodo DOI 10.5281/zenodo.14641949"
   },
   "notlar": [
@@ -82,10 +82,10 @@
     "Test kümesinden 2 görüntü (1_Thermo, 25_NEB) daha önce Modül 04 tanı adımında görsel incelendi (docs/RUN_REPORT_2026-12-07c.md); kalibrasyon için ayar yapılmadı."
   ],
   "ortam": {
-    "tarih": "2026-12-08T13:25:36",
+    "tarih": "2026-12-08T16:32:39",
     "python": "3.12.10",
     "platform": "Windows-11-10.0.26300-SP0",
-    "git_commit": "be8c2ca",
+    "git_commit": "dc5bf33",
     "paketler": {
       "biopython": "1.88",
       "deap": "1.4.4",

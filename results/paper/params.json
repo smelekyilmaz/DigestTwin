@@ -13,20 +13,23 @@
       "tablo_ablasyon_bulanik.md/.csv",
       "sekil_ablasyon_ayirt_edicilik.png",
       "tablo_ablasyon_kalibrasyon.md/.csv",
+      "tablo_deney2_gelgenie.md/.csv",
+      "tablo_deney3_gercek.md/.csv",
+      "tablo_deney1.md/.csv",
       "tablo_deney5.md/.csv"
     ],
-    "eksik": [
-      "exp1/comparison.csv (veri bekleniyor)"
-    ]
+    "eksik": []
   },
   "notlar": [
-    "Eksik girdiler uydurulmaz; ilgili tablo/şekil üretilmez."
+    "Eksik girdiler uydurulmaz; ilgili tablo/şekil üretilmez.",
+    "Bant tespitine bağlı tablolar nihai (k=30) ile; karşılaştırma: kenar kuralı öncesi (k=0) (<deney>/k0_kenar_oncesi/). Deney 4 ve bulanık ablasyon bant tespitine bağlı değil.",
+    "Literatür jeli testi (exp3_literature) burada yok: resmi sonucu k=0 (kör, tek seferlik)."
   ],
   "ortam": {
-    "tarih": "2026-12-07T21:27:21",
+    "tarih": "2026-12-08T16:32:54",
     "python": "3.12.10",
     "platform": "Windows-11-10.0.26300-SP0",
-    "git_commit": "9223241",
+    "git_commit": "dc5bf33",
     "paketler": {
       "biopython": "1.88",
       "deap": "1.4.4",

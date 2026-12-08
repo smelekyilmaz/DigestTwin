@@ -493,3 +493,34 @@ Manuel testler 37, 38, 40, 41 geçti (Merve). Çıkan hatalar:
   OpenCV yazı tipinde Türkçe harf yok; en çok 12 karakter).
 - Testler: `tests/test_band_edge_and_overlay.py` (kenar tepesi k = 0'da bant, k > 0'da değil; kenar jel bölgesinden
   ölçülür; dev kanıt görüntüsünde y > 1010 bandı kalkıyor; görselde tablo adları).
+
+## Deneyler nihai ayarla yeniden üretildi: bant kenar kuralı k = 30 (2026-12-08)
+
+Karar (Melek/Merve): Deney 2 ve Deney 3 (gerçek + sentetik) ve results/paper/ nihai ayarla (`edge_margin_px: 30`);
+başka parametre değişmedi. k = 0 çıktıları silinmedi: `results/<deney>/k0_kenar_oncesi/` (exp23, exp3_real,
+ablation, exp5, paper). Paper tablolarında "kenar kuralı öncesi (k=0)" satırları (`kenar_kurali` sütunu) veya
+"(k=0)" sütunları (Deney 2–3); şekil Deney 2–3'te k = 0 kesikli çizgi. Deney 4 ve bulanık ablasyon bant tespitine
+bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test kenar30, exp3_real).
+
+- Deney 2 (gerçek, `once_sonra.md`, paper `tablo_deney2_gelgenie`): dev bant F1 0,603 → 0,604; test 0,765 → 0,771
+  (FP 689 → 606, TP 3788 → 3781). Eski koşular kural yokken yapıldı → k = 0 sayıldı.
+- Deney 2–3 (sentetik, 125 görüntü): 25 hücreden 8'i değişti (yüksek gürültü); TP 2425 aynı, FP 321 → 283,
+  ortalama F1 0,951 → 0,955; bp hatası değişmedi.
+- **Deney 3 (gerçek) — kötüleşme:** maske seviyesi (a) aynı. Uçtan uca (b), yerel interpolasyon medyan |% hata|
+  1,41 → 1,86, ortalama 6,22 → 11,78 (104 bant). Neden: 4_Thermo'da kenar kuralı şerit başına bir bant düşürdü
+  (18 → 17; k = 0'da bu görüntünün medyanı %0,17 idi → düşen bantlar büyük olasılıkla gerçek merdiven bantları);
+  bant sayısı eşleşen şeritler değişti, üstten alta eşleme kaydı (medyan %21,9). 10_Thermo'da da şerit seçimi
+  değişti (%24,8 → %35,1). Parametre değiştirilmedi; sonuç olduğu gibi raporlandı.
+- Ablasyon (kalibrasyon) ve Deney 5 (sentetik örnek): sayılar k = 0 ile aynı.
+- Paper'a yeni tablolar: `tablo_deney2_gelgenie`, `tablo_deney3_gercek` (ve önceden eksik olan `tablo_deney1`
+  artık üretiliyor; Deney 1 verisi daha önce girilmişti).
+- İstisna: literatür jeli testi resmi sonucu k = 0 (kör, tek seferlik); k = 30 koşusu `posthoc_kenar_marji/`
+  ("düzeltme sonrası, post-hoc, resmi değil").
+
+### Gelecek çalışma (kenar kuralı)
+
+1. k piksel yerine görüntü (veya jel bölgesi) yüksekliğinin yüzdesi olarak tanımlanabilir (30 px: 491 px'lik
+   literatür görüntüsünde %6, 1024 px'te %3).
+2. k ızgarası üst sınırda (30) bitti; daha geniş ızgara YENİ bir geliştirme kümesiyle denenmeli (mevcut kümede
+   genişletmek sonradan ayar olur). Deney 3'teki 4_Thermo durumu (kenara yakın gerçek bantların düşmesi) bu
+   denemede ölçüt olarak izlenmeli.

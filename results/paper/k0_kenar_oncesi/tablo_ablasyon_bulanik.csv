@@ -1,0 +1,7 @@
+﻿veri_etiketi,bozulma,yontem,spearman_rho,p,ayirt_edilebilir_ardisik_duzey_orani,puan_araligi,duzey_ortalamalari,not
+sentetik,eksik_bant,Bulanık mantık,-1.0,0.0,1.0,100.0,100.0; 70.9; 42.9; 17.8; 0.0,
+sentetik,eksik_bant,Basit eşik,-0.948683298050514,8.464798934029267e-51,0.5,100.0,100.0; 50.0; 50.0; 0.0; 0.0,
+sentetik,fazla_bant,Bulanık mantık,-0.8720815992723809,3.523196550372453e-32,0.5,57.065531280606905,100.0; 74.0; 74.0; 42.9; 42.9,
+sentetik,fazla_bant,Basit eşik,-0.8660254037844386,2.91952966326676e-31,0.25,50.0,100.0; 100.0; 50.0; 50.0; 50.0,
+sentetik,kayma_yuzde,Bulanık mantık,-0.9612740296024463,1.4493958677937534e-101,0.625,100.0,100.0; 99.8; 83.3; 74.1; 68.9; 22.9; 0.0; 0.0; 0.9,
+sentetik,kayma_yuzde,Basit eşik,-0.9366328243192352,5.216146207292119e-83,0.375,100.0,100.0; 100.0; 100.0; 50.0; 50.0; 15.0; 0.0; 0.0; 0.0,

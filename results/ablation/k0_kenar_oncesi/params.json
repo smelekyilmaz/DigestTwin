@@ -1,0 +1,101 @@
+{
+  "deney": "Ablasyon",
+  "durum": "tamamlandı",
+  "veri_etiketi": "sentetik",
+  "parametreler": {
+    "seed": 0,
+    "quick": false,
+    "A_seedler": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "A_duzeyler": {
+      "eksik_bant": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "fazla_bant": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "kayma_yuzde": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        15,
+        20
+      ]
+    },
+    "A_parca_sayisi": 6,
+    "A_temel_gurultu": "gözlenen = beklenen × (1 + N(0, %1))",
+    "B_seedler": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "B_kosu_faktorleri": [
+      0.8,
+      0.9,
+      1.0
+    ],
+    "B_kalibrasyonsuz_model": "d = y / görüntü yüksekliği; fitness.yaml görünür aralığı d_top/d_bottom'a eşlenir (Aşama 3)",
+    "fuzzy_yaml": "config/fuzzy.yaml (model tercihi)"
+  },
+  "notlar": [
+    "Sentetik, kontrollü bozulmalar; makale bulgusu değil, yöntem karşılaştırması.",
+    "B bölümünde sentetik geometri sabit olduğu için f = 1,0 kalibrasyonsuz model için en uygun durumdur; gerçek jelde koşu süresi ve agaroz değişir."
+  ],
+  "ortam": {
+    "tarih": "2026-12-07T21:27:18",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git_commit": "9223241",
+    "paketler": {
+      "biopython": "1.88",
+      "deap": "1.4.4",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "2.2.3",
+      "matplotlib": "3.11.2",
+      "opencv-python-headless": "5.1.0.95",
+      "scikit-image": "0.26.0",
+      "pyyaml": "6.0.4",
+      "streamlit": "1.68.0"
+    }
+  }
+}

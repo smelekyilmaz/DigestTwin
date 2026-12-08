@@ -1,0 +1,5 @@
+﻿veri_etiketi,ga_ayari,senaryo,eslestirme,n_dna,n_seed,n_cift,n_test,GA_iyi,rastgele_iyi,esit,fark_medyan,fark_ort,wilcoxon_W,p,etki_r_rb,etki_yonu,not
+sentetik,varsayilan,10/≤3,aynı DNA × aynı seed (GA ve rastgele aynı bütçe),9,10,90,41,41,0,49,0.0,0.0857619148593768,0.0,2.4103406014405788e-08,1.0,GA > rastgele,eşit çiftler testten çıkarıldı (wilcox)
+sentetik,varsayilan,25/≤3,aynı DNA × aynı seed (GA ve rastgele aynı bütçe),9,10,90,62,60,2,28,0.0587144649774226,0.1358470306595063,3.5,8.782013866367404e-12,0.996415770609319,GA > rastgele,eşit çiftler testten çıkarıldı (wilcox)
+sentetik,varsayilan,40/≤5,aynı DNA × aynı seed (GA ve rastgele aynı bütçe),9,10,90,89,89,0,1,0.3913250658593963,0.4068801657820614,0.0,2.550064452180434e-16,1.0,GA > rastgele,eşit çiftler testten çıkarıldı (wilcox)
+sentetik,pop50_nesil40,40/≤5,aynı DNA × aynı seed (GA ve rastgele aynı bütçe),9,10,90,87,87,0,3,0.3404890871619541,0.3625260529868805,0.0,5.457332444031203e-16,1.0,GA > rastgele,eşit çiftler testten çıkarıldı (wilcox)

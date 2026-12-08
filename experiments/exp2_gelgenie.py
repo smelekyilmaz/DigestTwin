@@ -25,6 +25,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from digesttwin.image.labels import parse_label  # noqa: E402
@@ -90,7 +91,7 @@ def run(set_name: str, tag: str, folder: Path) -> pd.DataFrame | None:
         rows.append(row)
     df = pd.DataFrame(rows)
     summary = pd.DataFrame([{"veri_etiketi": DATA_LABEL, "kume": set_name, "veri_seti": dataset, "etiket": tag,
-                             "kod": code_state(), "n_goruntu": len(df), "hata_sayisi": int((df["hata"] != "").sum()),
+                             "kod": code_state(), "kenar_marji_px": cfg.bands.edge_margin_px, "n_goruntu": len(df), "hata_sayisi": int((df["hata"] != "").sum()),
                              **totals(df, "serit"), **totals(df, "bant")}])
     write_csv(df, folder / "per_image.csv", DATA_LABEL)
     write_csv(summary, folder / "summary.csv", DATA_LABEL)
@@ -111,9 +112,13 @@ def table(root: Path) -> pd.DataFrame | None:
     if not frames:
         return None
     df = pd.concat(frames, ignore_index=True)
-    cols = ["kume", "veri_seti", "etiket", "kod", "n_goruntu", "serit_P", "serit_R", "serit_F1", "bant_P", "bant_R", "bant_F1",
+    if "kenar_marji_px" not in df.columns:
+        df["kenar_marji_px"] = np.nan
+    df["kenar_marji_px"] = df["kenar_marji_px"].fillna(0).astype(int)  # runs before the edge rule existed: k = 0
+    df["kenar_kurali"] = np.where(df["kenar_marji_px"] == 0, "kenar kuralı öncesi (k=0)", "nihai (k=" + df["kenar_marji_px"].astype(str) + ")")
+    cols = ["kume", "veri_seti", "etiket", "kod", "kenar_marji_px", "kenar_kurali", "n_goruntu", "serit_P", "serit_R", "serit_F1", "bant_P", "bant_R", "bant_F1",
             "serit_TP", "serit_FP", "serit_FN", "bant_TP", "bant_FP", "bant_FN"]
-    df = df.sort_values(["kume", "etiket"], key=lambda s: s.map({"dev": 0, "test": 1, "once": 0, "sonra": 1}).fillna(2))[cols]
+    df = df.sort_values(["kume", "etiket"], key=lambda s: s.map({"dev": 0, "test": 1, "once": 0, "sonra": 1, "kenar30": 2}).fillna(3))[cols]
     df.insert(0, "veri_etiketi", DATA_LABEL)
     df.to_csv(root / "once_sonra.csv", index=False, encoding="utf-8-sig")
     lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
