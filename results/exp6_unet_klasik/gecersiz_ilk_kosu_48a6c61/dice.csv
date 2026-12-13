@@ -1,0 +1,9 @@
+﻿veri_etiketi,alt_kume,yontem,n_goruntu,dice_toplam,dice_ortalama
+gerçek (GelGenie; U-Net'in görmediği görüntüler),GelGenie test,unet,50,0.838372186341249,0.816670970912428
+gerçek (GelGenie; U-Net'in görmediği görüntüler),GelGenie test,ara,50,0.838372186341249,0.816670970912428
+gerçek (GelGenie; U-Net'in görmediği görüntüler),external,unet,25,0.6909208800601246,0.722906732119671
+gerçek (GelGenie; U-Net'in görmediği görüntüler),external,ara,25,0.6909208800601246,0.722906732119671
+gerçek (GelGenie; U-Net'in görmediği görüntüler),toplam,unet,75,0.7952134459952112,0.795151309550156
+gerçek (GelGenie; U-Net'in görmediği görüntüler),toplam,ara,75,0.7952134459952112,0.795151309550156
+gerçek (GelGenie; U-Net'in görmediği görüntüler),toplam (8 görüntü hariç),unet,67,0.7966615577570949,0.7926114422080367
+gerçek (GelGenie; U-Net'in görmediği görüntüler),toplam (8 görüntü hariç),ara,67,0.7966615577570949,0.7926114422080367

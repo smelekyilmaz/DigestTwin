@@ -679,3 +679,36 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   - Smile veya smear olan jellerde komşu şeritler birleşebilir (Picture3'te x 64–192 ve 285–433).
   - Bu durumlar şerit tablosundan elle düzeltilir.
 - Testler: `tests/test_unet_bands.py` 11 test. Tam takım 387 passed.
+
+## Deney 6: klasik yöntem ile DigestTwin U-Net (v2) karşılaştırması (2026-12-13/14)
+
+- Veri: U-Net'in eğitimde ve model seçiminde görmediği GelGenie görüntüleri. 5 klasörün test_images kısmı (50) ve
+  external_gels (25). Etiketler el çizimi maskelerinden Deney 2 kurallarıyla türetildi; repodaki 8 etiketle birebir
+  aynı (`--etiket-kontrol`).
+- Yöntemler (config değişmedi):
+  - a) klasik şerit + klasik bant
+  - b) U-Net şerit + U-Net bant (uygulamanın varsayılanı)
+  - c) klasik şerit + U-Net bant (ablasyon)
+- Ölçütler: Deney 2 ölçütleri, U-Net için Dice ve görüntü başına süre.
+- Betik ve sürüm: `experiments/exp6_unet_klasik.py`; betik koşudan önce commit'lendi (`48a6c61`).
+- İlk koşu (48a6c61) GEÇERSİZ:
+  - Uygulamanın 5 MB dosya sınırı 14 görüntüyü okutmadı.
+  - Sonuçları `results/exp6_unet_klasik/gecersiz_ilk_kosu_48a6c61/` klasöründe; `kosular.log`'da not var.
+  - Düzeltme: sınır yalnızca deney betiğinde kaldırıldı (`0238968`); uygulamadaki sınır değişmedi.
+- Resmî koşu `0238968`: 75 görüntü, 0 hata, 2 664 sn.
+- Toplam bant F1: a 0,511 / b 0,613 / c 0,634. 8 görüntü hariç: 0,527 / 0,614 / 0,647.
+  - GelGenie test: 0,597 / 0,626 / 0,730.
+  - external: 0,315 / 0,590 / 0,417.
+- Dice (toplam): GelGenie test 0,796, external 0,715.
+- Süre medyanı: klasik 0,2 sn, U-Net 22,8 sn (CPU, TTA).
+- Wilcoxon (görüntü başına bant F1, Holm 9 test; `--istatistik` 55f9633, yeni koşu yok; sonuç commit'lenmemiş
+  koddan alınan ilk hesapla birebir aynı):
+  - U-Net bantları (b, c) klasik yöntemden her alt kümede anlamlı olarak iyi (Holm p ≤ 0,032).
+  - b–c: GelGenie test'te fark yok (p 0,82); external'de b iyi (Holm p 0,002); toplamda c iyi (Holm p 0,041).
+- Notlar (`ozet.md`):
+  - (i) Şerit kaynağının etkisi alt kümeye göre değişiyor. Klasik şerit ayarları Dunn Lab görüntülerinde
+    (nathan_gels) seçildi; GelGenie test kümesinin 43/50 görüntüsü Dunn Lab'den.
+  - (ii) Düşük recall kısmen etiketteki birleşik bantlardan kaynaklanabilir; incelenmedi.
+  - (iii) Varsayılan b kaldı (ekip değerlendirmesi).
+- Açık nokta: uygulamada 04'e 5 MB'tan büyük fotoğraf yüklenemiyor (Streamlit `maxUploadSize` ve
+  `limits.max_file_mb`); sonra konuşulacak.

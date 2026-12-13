@@ -1,0 +1,49 @@
+{
+  "deney": "Deney 6 — klasik / DigestTwin U-Net (v2)",
+  "durum": "tamamlandı",
+  "veri_etiketi": "gerçek (GelGenie; U-Net'in görmediği görüntüler)",
+  "parametreler": {
+    "kod": "48a6c61",
+    "veri_koku": "C:\\GelVeri\\gelgenie",
+    "n_goruntu": 75,
+    "yontemler": {
+      "klasik": "a) Klasik şerit + klasik bant",
+      "unet": "b) U-Net şerit + U-Net bant",
+      "ara": "c) Klasik şerit + U-Net bant (ablasyon)"
+    },
+    "tolerans_px": 4.0,
+    "goruntu_ayarlari": "config/image.yaml (değiştirilmedi)",
+    "unet": {
+      "model": "models/digesttwin_unet_v2.pt",
+      "girdi": "processed_no_invert",
+      "tta": true
+    },
+    "torch": "2.15.0+cpu",
+    "etiket": "scripts/import_gelgenie.py (min_area 10)",
+    "kaynak": "GelGenie (Aquilina vd., 2025), CC BY 4.0, Zenodo DOI 10.5281/zenodo.14641949",
+    "toplam_sure_s": 1104.4,
+    "sinirli_kosu": null
+  },
+  "notlar": [
+    "A) Klasik yöntemin ayarları Deney 2'de nathan_gels'in tamamında (37 görüntü) seçildi; nathan_gels'in 4 test görüntüsü bu 37 görüntünün içindedir. Klasik yöntem bu 4 görüntüyü ayar sırasında görmüştür.",
+    "B) U-Net'in girdi biçimi (ters çevirmesiz, medyansız) bu kümedeki 4 görüntünün Dice değerine bakılarak seçildi (matthew_gels 105 ve 13, external Picture3 ve Picture5); maskeden şerit prototipine 105 ve Picture3 ile bakıldı (ayar değiştirilmedi)."
+  ],
+  "ortam": {
+    "tarih": "2026-12-13T23:45:13",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git_commit": "48a6c61",
+    "paketler": {
+      "biopython": "1.88",
+      "deap": "1.4.4",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "2.2.3",
+      "matplotlib": "3.11.2",
+      "opencv-python-headless": "5.1.0.95",
+      "scikit-image": "0.26.0",
+      "pyyaml": "6.0.4",
+      "streamlit": "1.68.0"
+    }
+  }
+}
