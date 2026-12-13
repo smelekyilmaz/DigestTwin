@@ -70,6 +70,22 @@ Python 3.11 veya 3.12 (bilgisayarda hangisi kuruluysa; 3.13'te bütün paketler 
 - Demo verileri "gerçek", "referans" veya "sentetik" diye etiketlenir.
 - Testleri çalıştırmadan geçtiğini söyleme; gerçek çıktıyı göster.
 
+## DigestTwin U-Net (v2): eğitim verisi ve değerlendirme kuralı
+
+Modül 04'ün varsayılan bant tespiti ekibin eğittiği U-Net modelidir (`gel_model.py`, `models/digesttwin_unet_v2.pt`; hocanın şartı nedeniyle zorunlu). Eğitimde kullanılan GelGenie verisi şöyledir:
+
+- Eğitim (`images/` + `masks/`): matthew_gels, matthew_gels_2, nathan_gels, quantitation_ladder_gels, stella_gels_for_finetuning.
+- Model seçimi (`val_images/` + `val_masks/`): aynı 5 klasör.
+- Test (`test_images/` + `test_masks/`): aynı 5 klasör, eğitimde hiç kullanılmadı; Dice 0,80.
+- external_gels: eğitimde ve seçimde kullanılmadı; dış test, Dice 0,739.
+- lsdb_gels: kullanılmadı.
+
+Kurallar:
+
+- Deney 2–3'ün geliştirme ve test kümeleri (nathan_gels ve quantitation_ladder_gels) U-Net'in eğitim verisidir. U-Net bu kümelerde değerlendirilmez.
+- Deney 2–3'ün kayıtlı klasik yöntem sonuçları değiştirilmez.
+- U-Net ile klasik yöntemin karşılaştırması yalnızca U-Net'in görmediği görüntülerde yapılır: external_gels ve 5 klasörün `test_images/` kısmı. Bu ayrı bir iştir.
+
 ## Kod kuralları
 
 - Değişken/fonksiyon adları ve docstring'ler İngilizce; arayüz metinleri ve kullanıcı hata mesajları Türkçe.

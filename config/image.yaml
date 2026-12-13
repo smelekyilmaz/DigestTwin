@@ -47,6 +47,28 @@ bands:
                               # kümesinde (nathan_gels) seçildi, 2026-12-08: ızgara 0–30, en yüksek bant F1 (ızgaranın
                               # üst sınırı). experiments/exp2_edge_margin.py; model tercihi.
 
+unet:
+  # DigestTwin U-Net (v2): ekibin Colab'da eğittiği bant bölütleme modeli (gel_model.py, models/digesttwin_unet_v2.pt).
+  # Eğitim verisi GelGenie'nin 5 klasörü (images/); nathan_gels ve quantitation_ladder_gels dahil. Bu yüzden
+  # Deney 2–3'ün geliştirme/test kümeleri U-Net için görülmemiş veri DEĞİLDİR (CLAUDE.md notu).
+  default_method: "unet"      # unet | classic: Modül 04'ün varsayılan bant tespiti (torch veya model yoksa classic)
+  model_file: "models/digesttwin_unet_v2.pt"
+  input: "processed_no_invert" # Ağa verilen görüntü (koordinatlar işlenmiş görüntüyle aynı):
+                               #   processed_no_invert: kırpma/döndürme/jel bölgesi uygulanır; ters çevirme, medyan
+                               #     filtre ve CLAHE UYGULANMAZ (eğitimdeki gibi orijinal açık/koyu yönü).
+                               #   processed_no_median: aynısı ama uygulamanın ters çevirme kararı uygulanır.
+                               #   raw: ham gri görüntü (kırpma/döndürme varsa processed_no_invert kullanılır).
+                               # Seçim 2026-12-13, U-Net'in görmediği 4 görüntüde (matthew_gels test 105, 13;
+                               # external_gels Picture3, Picture5; GelGenie maskesine göre Dice) ekipçe yapıldı:
+                               #   raw 0,796/0,752/0,759/0,782; processed_no_median 0,796/0,753/0,016/0,023
+                               #   (ters çevrilen görüntülerde başarısız); processed_no_invert 0,796/0,753/0,748/0,748.
+                               # 4 görüntülük kontrol; genel başarı ölçümü değildir.
+  tta: true                    # 4 yönde çevirip ortalama (gel_model.predict_probability)
+  # Maskeden bant: şeridin orta kısmında (bands.center_frac) bir satırın en az bu oranı maske ise satır bant
+  # sayılır; ardışık bant satırları tek bant, y = örtüşme ağırlıklı merkez. Model tercihi, doğrulanmış değer değil.
+  min_row_cover_frac: 0.3
+  min_band_rows: 2
+
 calibration:
   min_points_linear: 3        # LOO hatası için en az 3 nokta
   min_points_quadratic: 5     # 2. derece için en az 5 nokta

@@ -631,3 +631,27 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   tabanlı ölçüm için bilinçli geniş tutulmuş model tercihi.
 - Güncellenen notlar: 02 yöntem metni (`ui/tab2.py`), 03 ölçek kaynağı (`ui/tab3.py`), `docs/RAPOR_SAYILARI.md`.
   Yeni test: `tests/test_config_sources.py` (değerler aynı, kaynaklar yazılı).
+
+## Modül 04: DigestTwin U-Net (v2) bant tespiti (2026-12-13; commit yok)
+
+- Önceki durum: uygulamada GelGenie modeli yoktu. GelGenie yalnızca veri kümesi ve etiket kaynağıydı; 04 bantları
+  klasik yöntemle buluyordu (profil, Savitzky–Golay, `find_peaks`).
+- Yeni: ekibin Colab'da eğittiği U-Net (`gel_model.py` birebir, `models/digesttwin_unet_v2.pt`, CPU) 04'ün varsayılan
+  bant tespiti oldu. Ekranda "Bant tespit yöntemi" seçimi var: DigestTwin U-Net (v2) / Klasik. torch veya model
+  dosyası yoksa ya da model hata verirse uyarıyla klasik yönteme geçilir.
+- Maskeden banda dönüşüm `digesttwin/image/unet_bands.py` dosyasında (torch import etmez). Şerit bulma, kalibrasyon,
+  05 ve rapor değişmedi. Rapor, JSON ve görsel altyazısı "Bant tespiti: …" satırını taşır.
+- Ağın girdisi (`config/image.yaml` `unet.input`): kırpma, döndürme ve jel bölgesi uygulanır; ters çevirme, medyan
+  filtre ve CLAHE uygulanmaz. Seçimi belirleyen kontrol U-Net'in görmediği 4 görüntüde yapıldı; Dice değerleri
+  yaml'da. Uygulamanın ters çevirdiği görüntülerde ters çevrilmiş girdi başarısız oldu (Dice 0,02).
+- Uçtan uca deneme (AppTest; U-Net'in görmediği görüntüler):
+  - matthew_gels test 105: 4 şerit, 17 bant, hata yok (klasik yöntem de 17).
+  - external_gels Picture3: maske iyi (bant pikseli %4,0), ama klasik şerit bulma tek şerit buldu ve 1 bant çıktı.
+- Sınırlılıklar:
+  - Kenarları birbirine değen bantlar tek bant sayılır (ör. 105 merdiven şeridinde 11 bant).
+  - Şerit bulma hâlâ klasik yöntemle yapılıyor.
+  - U-Net ile klasik yöntemin karşılaştırması yapılmadı. Ayrı iş; yalnızca görülmemiş görüntülerde yapılacak
+    (CLAUDE.md notu).
+- Bağımlılık: `torch==2.15.0` (CPU) ve `pillow==13.0.0`. torch güncel Visual C++ Redistributable ister; eski
+  (14.28) sürümle `shm.dll` WinError 126 hatası verdi.
+- Testler: `tests/test_unet_bands.py` (8 test; model testi torch yoksa atlanır). Tam takım 384 passed.

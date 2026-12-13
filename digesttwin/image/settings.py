@@ -77,12 +77,34 @@ class BandSettings:
     edge_margin_px: int = 0  # peaks closer than this to the gel region's top/bottom edge are not bands
 
 
+BAND_METHODS = ("unet", "classic")
+UNET_INPUTS = ("processed_no_invert", "processed_no_median", "raw")
+
+
+@dataclass(frozen=True)
+class UnetSettings:
+    """Turning the DigestTwin U-Net (v2) mask into bands (model preferences, not validated values)."""
+    default_method: str = "unet"  # unet | classic: band detection used by Module 04 by default
+    model_file: str = "models/digesttwin_unet_v2.pt"  # relative to the project root
+    input: str = "processed_no_invert"  # what the network sees (see config/image.yaml)
+    tta: bool = True  # 4 flips averaged (gel_model.predict_probability)
+    min_row_cover_frac: float = 0.3  # a row is band if this share of the lane's centre columns is mask
+    min_band_rows: int = 2  # shorter runs of band rows are dropped
+
+    def __post_init__(self) -> None:
+        if self.default_method not in BAND_METHODS:
+            raise ConfigError(f"Bant tespit yöntemi geçersiz: {self.default_method!r} (unet | classic)")
+        if self.input not in UNET_INPUTS:
+            raise ConfigError(f"U-Net girdisi geçersiz: {self.input!r} (processed_no_invert | processed_no_median | raw)")
+
+
 @dataclass(frozen=True)
 class ImageConfig:
     limits: ImageLimits = field(default_factory=ImageLimits)
     preprocess: PreprocessSettings = field(default_factory=PreprocessSettings)
     lanes: LaneSettings = field(default_factory=LaneSettings)
     bands: BandSettings = field(default_factory=BandSettings)
+    unet: UnetSettings = field(default_factory=UnetSettings)
     min_points_linear: int = 3
     min_points_quadratic: int = 5
     default_method: str = "local"  # local | linear | quadratic (Modül 04 varsayılanı)
@@ -104,6 +126,7 @@ def load_image_config(path: str | Path = DEFAULT_IMAGE_CONFIG) -> ImageConfig:
             preprocess=_pick(PreprocessSettings, data.get("preprocess")),
             lanes=_pick(LaneSettings, data.get("lanes")),
             bands=_pick(BandSettings, data.get("bands")),
+            unet=_pick(UnetSettings, data.get("unet")),
             min_points_linear=int(cal.get("min_points_linear", 3)),
             min_points_quadratic=int(cal.get("min_points_quadratic", 5)),
             default_method=str(cal.get("default_method", "local")),

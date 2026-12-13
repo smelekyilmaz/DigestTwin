@@ -68,6 +68,7 @@ class RealGelAnalysis:
     evaluation: EvalResult | None = None
     label: GelLabel | None = None
     warnings: tuple[str, ...] = field(default_factory=tuple)
+    band_method: str = "Klasik (profil + tepe bulma)"  # how the automatic bands were found (display name)
 
     def lane_bands(self, lane_index: int) -> list[DetectedBand]:
         return [b for b in self.bands if b.lane == lane_index]
@@ -115,7 +116,8 @@ def calibrate(bands: Sequence[DetectedBand], ladder: Ladder | None, ladder_lane:
 def analyse(*, image_name: str, image_sha: str, processed: Processed, lanes: Sequence[LaneBox],
             bands: Sequence[DetectedBand], ladder: Ladder | None, mapping: Sequence[tuple[float, int | None]] | None,
             label: GelLabel | None, tolerance_px: float, min_linear: int = 3, min_quadratic: int = 5,
-            warnings: Sequence[str] = (), method: str = METHOD_LINEAR) -> RealGelAnalysis:
+            warnings: Sequence[str] = (), method: str = METHOD_LINEAR,
+            band_method: str = "Klasik (profil + tepe bulma)") -> RealGelAnalysis:
     ladder_lanes = [i for i, lane in enumerate(lanes) if lane.is_ladder]
     extra = list(warnings)
     if len(ladder_lanes) > 1:
@@ -135,7 +137,7 @@ def analyse(*, image_name: str, image_sha: str, processed: Processed, lanes: Seq
         image_name=image_name, image_sha=image_sha, data_label=label.label if label else DATA_UNLABELLED,
         processed=processed, lanes=tuple(lanes), bands=tuple(bands), ladder=ladder, ladder_lane=ladder_lane,
         calibration=cal, calibration_note=note, needs_mapping=needs, evaluation=evaluation, label=label,
-        warnings=tuple(extra))
+        warnings=tuple(extra), band_method=band_method)
 
 
 _ASCII = str.maketrans("ŞşİıĞğÜüÖöÇç", "SsIiGgUuOoCc")

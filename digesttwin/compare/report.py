@@ -96,6 +96,7 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
     s.append(Section("Gerçek jel analizi", () if real is None else (
         f"Görüntü: {real.image_name} (SHA-256 {real.image_sha[:16]}…)", f"Veri etiketi: {real.data_label}",
         f"Şerit sayısı: {len(real.lanes)}, bant sayısı: {len(real.bands)} (manuel: {sum(b.manual for b in real.bands)})",
+        f"Bant tespiti: {real.band_method}",
         f"Ters çevirme: {real.processed.invert_reason}")))
     cal = real.calibration if real is not None else None
     s.append(Section("Kalibrasyon", () if cal is None else (

@@ -14,3 +14,9 @@ opencv-python-headless==5.1.0.95
 scikit-image==0.26.0
 pyyaml==6.0.4
 pytest==9.2.0
+# DigestTwin U-Net (v2) (gel_model.py): CPU sürümü ayrı dizinden kurulur:
+#   .venv\Scripts\python.exe -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+# torch güncel Microsoft Visual C++ Redistributable (2015–2022, x64) ister.
+torch==2.15.0
+# pillow: gel_model.py doğrudan kullanır (matplotlib bağımlılığı olarak zaten kurulu).
+pillow==13.0.0
