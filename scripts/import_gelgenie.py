@@ -114,11 +114,12 @@ def mask_to_lanes(mask: np.ndarray, min_area: int = MIN_AREA) -> tuple[list[Labe
     return lanes, dropped
 
 
-def make_label(pair: Pair, min_area: int = MIN_AREA) -> tuple[GelLabel, int]:
+def make_label(pair: Pair, min_area: int = MIN_AREA, root: Path = GELGENIE_DIR) -> tuple[GelLabel, int]:
+    """Label of one pair; ``root``: the GelGenie folder the paths in the notes are relative to."""
     lanes, dropped = mask_to_lanes(read_mask(pair.mask), min_area)
     notes = (
-        f"GelGenie {pair.dataset}/{pair.split}; görüntü {pair.image.relative_to(GELGENIE_DIR).as_posix()}, "
-        f"maske {pair.mask.relative_to(GELGENIE_DIR).as_posix()}.",
+        f"GelGenie {pair.dataset}/{pair.split}; görüntü {pair.image.relative_to(root).as_posix()}, "
+        f"maske {pair.mask.relative_to(root).as_posix()}.",
         "Bant maskesi GelGenie ekibince elle çizildi; şeritler ve bant merkezleri maskeden OTOMATİK çıkarıldı "
         "(scripts/import_gelgenie.py): bant = bağlı bileşen, merkez = ağırlık merkezi, şerit = x aralığı en az %50 örtüşen bantlar.",
         f"{min_area} px'ten küçük {dropped} bileşen atıldı.",

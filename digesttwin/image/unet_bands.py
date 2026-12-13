@@ -37,8 +37,11 @@ import numpy as np
 from scipy import ndimage as ndi
 
 from digesttwin.image.bands import DetectedBand, edge_limits, lane_band_profile, normalise
+from dataclasses import replace
+
 from digesttwin.image.lanes import LaneBox, LaneResult
-from digesttwin.image.settings import BandSettings, LaneSettings, UnetSettings
+from digesttwin.image.preprocess import preprocess
+from digesttwin.image.settings import BandSettings, LaneSettings, PreprocessSettings, UnetSettings
 
 ROOT = Path(__file__).resolve().parents[2]
 METHOD_UNET = "unet"
@@ -57,6 +60,20 @@ def unet_status(settings: UnetSettings) -> tuple[bool, str]:
     if not model_path(settings).is_file():
         return False, f"model dosyası bulunamadı ({settings.model_file})"
     return True, ""
+
+
+def network_input(gray: np.ndarray, settings: PreprocessSettings, unet: UnetSettings) -> tuple[np.ndarray, str]:
+    """Image given to the network, in processed-image coordinates, and a note (Turkish) for the screen."""
+    if unet.input == "raw" and settings.crop is None and not settings.rotate_deg:
+        return gray, "ham gri görüntü"
+    if unet.input == "processed_no_median":
+        img = preprocess(gray, replace(settings, median_ksize=0, clahe=False)).image
+        return img, "kırpılmış/döndürülmüş, gerekirse ters çevrilmiş görüntü (medyan filtre ve CLAHE yok)"
+    img = preprocess(gray, replace(settings, invert="off", median_ksize=0, clahe=False)).image
+    note = "kırpılmış/döndürülmüş görüntü; ters çevrilmedi, medyan filtre ve CLAHE yok (eğitimdeki gibi)"
+    if unet.input == "raw":
+        note += "; ham girdi kırpma/döndürme varken koordinat uyuşmadığı için kullanılmadı"
+    return img, note
 
 
 def _runs(rows: np.ndarray) -> list[tuple[int, int]]:

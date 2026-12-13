@@ -24,7 +24,7 @@ from digesttwin.image.plots import calibration_figure, caption_for, figure_png, 
 from digesttwin.image.preprocess import preprocess
 from digesttwin.image.settings import (BandSettings, ImageConfig, LaneSettings, PreprocessSettings, UnetSettings,
                                        load_image_config)
-from digesttwin.image.unet_bands import METHOD_CLASSIC, METHOD_UNET, bands_from_mask, lanes_from_mask, unet_status
+from digesttwin.image.unet_bands import METHOD_CLASSIC, METHOD_UNET, bands_from_mask, lanes_from_mask, network_input, unet_status
 from digesttwin.image.unet_bands import METHOD_LABELS as BAND_METHOD_LABELS
 from digesttwin.image.synthetic import SyntheticSettings, generate, load_test_ladder
 from ui.gel_lanes import current_gel_lanes
@@ -281,18 +281,7 @@ def _band_method(unet: UnetSettings) -> str:
     return method
 
 
-def unet_input(gray: np.ndarray, settings: PreprocessSettings, unet: UnetSettings) -> tuple[np.ndarray, str]:
-    """Image given to the network, in processed-image coordinates, and a note for the screen."""
-    if unet.input == "raw" and settings.crop is None and not settings.rotate_deg:
-        return gray, "ham gri görüntü"
-    if unet.input == "processed_no_median":
-        img = preprocess(gray, replace(settings, median_ksize=0, clahe=False)).image
-        return img, "kırpılmış/döndürülmüş, gerekirse ters çevrilmiş görüntü (medyan filtre ve CLAHE yok)"
-    img = preprocess(gray, replace(settings, invert="off", median_ksize=0, clahe=False)).image
-    note = "kırpılmış/döndürülmüş görüntü; ters çevrilmedi, medyan filtre ve CLAHE yok (eğitimdeki gibi)"
-    if unet.input == "raw":
-        note += "; ham girdi kırpma/döndürme varken koordinat uyuşmadığı için kullanılmadı"
-    return img, note
+unet_input = network_input  # kept name: the logic lives in digesttwin.image.unet_bands
 
 
 @st.cache_data(show_spinner="DigestTwin U-Net (v2) çalışıyor (CPU)…", max_entries=8)
