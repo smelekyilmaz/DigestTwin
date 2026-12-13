@@ -108,3 +108,39 @@ def test_file_size_limit_is_lifted_only_for_the_experiment(tmp_path: Path) -> No
     assert exp6.experiment_config(cfg).limits.max_pixels == cfg.limits.max_pixels
     assert load_image_config().limits.max_file_mb == 5  # the app's limit is unchanged
     assert exp6.NOTE_SIZE in (out / "ozet.md").read_text(encoding="utf-8")
+
+
+def test_band_f1_and_holm() -> None:
+    df = pd.DataFrame({"bant_TP": [3, 0, 0], "bant_FP": [1, 2, 0], "bant_FN": [1, 0, 0]})
+    f1 = exp6.band_f1(df)
+    assert f1[0] == 0.75 and f1[1] == 0.0 and np.isnan(f1[2])  # no label band and no detection: undefined
+    assert exp6.holm([0.01, 0.04, None, 0.03]) == [0.03, 0.06, None, 0.06]
+
+
+def test_wilcoxon_table_directions() -> None:
+    rows = []
+    for i in range(8):  # b better than a in every image, c equal to b
+        for m, tp in (("klasik", 2), ("unet", 6), ("ara", 6)):
+            rows.append({"alt_kume": exp6.SUBSET_TEST if i < 5 else exp6.SUBSET_EXTERNAL, "veri_seti": "v",
+                         "goruntu": f"g{i}", "yontem": m, "bant_TP": tp + i % 2, "bant_FP": 1, "bant_FN": 8 - tp})
+    stats = exp6.wilcoxon_table(pd.DataFrame(rows))
+    assert len(stats) == 9 and list(stats["karsilastirma"].unique()) == ["a–b", "a–c", "b–c"]
+    total_ab = stats[(stats["alt_kume"] == exp6.TOTAL) & (stats["karsilastirma"] == "a–b")].iloc[0]
+    assert total_ab["n_cift"] == 8 and total_ab["y_iyi"] == 8 and total_ab["etki_r_rb"] == 1.0
+    assert total_ab["p"] < 0.01 and total_ab["p_holm_9_test"] >= total_ab["p"]
+    total_bc = stats[(stats["alt_kume"] == exp6.TOTAL) & (stats["karsilastirma"] == "b–c")].iloc[0]
+    assert total_bc["esit"] == 8 and pd.isna(total_bc["p"]) and "test uygulanamaz" in total_bc["not"]
+
+
+def test_stats_only_rewrites_summary_without_a_new_run(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    out.mkdir()
+    assert exp6.stats_only(out) == 1  # nothing saved yet
+    exp6.run(_root(tmp_path), out, load_image_config(), _truth_predict)
+    before = (out / "per_image.csv").read_bytes()
+    assert exp6.main(["--istatistik", "--out", str(out)]) == 0
+    assert (out / "per_image.csv").read_bytes() == before  # no new run
+    text = (out / "ozet.md").read_text(encoding="utf-8")
+    for note in (exp6.NOTE_LANES, exp6.NOTE_RECALL, exp6.NOTE_DEFAULT, "Wilcoxon"):
+        assert note in text
+    assert (out / "wilcoxon.csv").is_file() and "istatistik" in (out / "kosular.log").read_text(encoding="utf-8")

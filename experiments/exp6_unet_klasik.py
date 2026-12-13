@@ -18,6 +18,11 @@ pooled over images; pixel Dice of the U-Net mask; CPU time per image.
 
     python -m experiments.exp6_unet_klasik                 # full run (about 30-45 min on CPU)
     python -m experiments.exp6_unet_klasik --etiket-kontrol # only: labels == the 8 labels in the repository
+    python -m experiments.exp6_unet_klasik --istatistik     # no new run: Wilcoxon from per_image.csv, ozet.md again
+
+Statistics (as Deney 4): per-image band F1 (2TP / (2TP + FP + FN); images with no label and no detection are
+dropped), paired two-sided Wilcoxon signed-rank test (zero_method "wilcox": tied pairs dropped) for a–b, a–c, b–c
+in each subset, matched-pairs rank-biserial effect size r_rb; Holm correction over the 9 tests is given as well.
 """
 
 from __future__ import annotations
@@ -36,8 +41,11 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import json  # noqa: E402
+
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from scipy.stats import wilcoxon  # noqa: E402
 
 from digesttwin.image.bands import detect_bands  # noqa: E402
 from digesttwin.image.evaluate import evaluate, transform_label  # noqa: E402
@@ -49,6 +57,7 @@ from digesttwin.image.settings import ImageConfig, load_image_config  # noqa: E4
 from digesttwin.image.unet_bands import bands_from_mask, lanes_from_mask, network_input, unet_status  # noqa: E402
 from experiments.common import ROOT, out_dir, parser, waiting, write_csv, write_params  # noqa: E402
 from experiments.exp2_gelgenie import totals  # noqa: E402
+from experiments.exp4_ga_scaling import EPS, rank_biserial  # noqa: E402
 from scripts.import_gelgenie import GELGENIE_DIR, MIN_AREA, SOURCE, Pair, find_pairs, label_path, make_label, read_mask  # noqa: E402
 
 NAME = "exp6_unet_klasik"
@@ -70,6 +79,17 @@ NOTE_B = ("B) U-Net'in girdi biçimi (ters çevirmesiz, medyansız) bu kümedeki
 NOTE_SIZE = ("Dosya boyutu sınırı (config/image.yaml limits.max_file_mb, uygulamanın 5 MB yükleme sınırı) bu deneyde "
              "uygulanmadı: 14 görüntü 7–31 MB. Bu bir yükleme korumasıdır, analiz ayarı değildir; piksel sınırı "
              "(max_pixels) uygulandı. Uygulamadaki sınır değişmedi.")
+NOTE_LANES = ("(i) Şerit kaynağının etkisi alt kümeye göre değişiyor: GelGenie test kümesinde klasik şerit + U-Net bant "
+              "(c), external kümesinde U-Net şerit + U-Net bant (b) daha yüksek bant F1 verdi. Klasik şerit ayarları "
+              "nathan_gels üzerinde seçildi; GelGenie readme'sine göre matthew_gels, matthew_gels_2 ve nathan_gels "
+              "Dunn Lab görüntüleridir (GelGenie test kümesinin 50 görüntüsünden 43'ü). Klasik şerit bulma bu yüzden "
+              "GelGenie test kümesinde avantajlı olabilir; bu incelenmedi.")
+NOTE_RECALL = ("(ii) Recall'un tüm yöntemlerde düşük olmasının bir kısmı, birbirine değen bantların etikette tek bant "
+               "sayılmasından (maske → etiket dönüşümü) kaynaklanabilir; bu incelenmedi.")
+NOTE_DEFAULT = ("(iii) Uygulamanın varsayılanı b) U-Net şerit + U-Net bant olarak kaldı. Gerekçe (ekip değerlendirmesi, "
+                "ölçülmedi): kullanıcıların jel fotoğrafları GelGenie test kümesinden çok external kümesine benziyor.")
+PAIRS = (("klasik", "unet"), ("klasik", "ara"), ("unet", "ara"))
+PAIR_NAMES = {"klasik": "a", "unet": "b", "ara": "c"}
 TOTAL = "toplam"
 TOTAL_SENS = "toplam (8 görüntü hariç)"
 Predict = Callable[[np.ndarray, bool], np.ndarray]
@@ -208,7 +228,79 @@ def _f(v, digits: int = 3) -> str:
     return "—" if v is None or (isinstance(v, float) and np.isnan(v)) else f"{v:.{digits}f}".replace(".", ",")
 
 
-def write_summary_md(summary: pd.DataFrame, folder: Path, state: str, cfg: ImageConfig, extra: list[str]) -> Path:
+def band_f1(df: pd.DataFrame) -> pd.Series:
+    """Per-row band F1 = 2TP / (2TP + FP + FN); NaN when the image has no label band and no detection."""
+    den = 2 * df["bant_TP"] + df["bant_FP"] + df["bant_FN"]
+    return (2 * df["bant_TP"] / den.where(den > 0)).astype(float)
+
+
+def holm(pvalues: list[float | None]) -> list[float | None]:
+    """Holm–Bonferroni adjusted p-values (None stays None)."""
+    idx = [i for i, p in enumerate(pvalues) if p is not None]
+    order = sorted(idx, key=lambda i: pvalues[i])
+    out: list[float | None] = [None] * len(pvalues)
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (len(order) - rank) * pvalues[i]))
+        out[i] = running
+    return out
+
+
+def wilcoxon_table(per: pd.DataFrame) -> pd.DataFrame:
+    """Paired Wilcoxon tests of per-image band F1 (Deney 4 style), per subset and in total."""
+    per = per.assign(bant_F1_goruntu=band_f1(per))
+    wide = per.pivot_table(index=["alt_kume", "veri_seti", "goruntu"], columns="yontem", values="bant_F1_goruntu",
+                           aggfunc="first").reset_index()
+    rows = []
+    for subset in (SUBSET_TEST, SUBSET_EXTERNAL, TOTAL):
+        g = wide if subset == TOTAL else wide[wide["alt_kume"] == subset]
+        for x, y in PAIRS:
+            pair = g[[x, y]].dropna()
+            diff = (pair[y] - pair[x]).to_numpy()
+            wins, losses = int((diff > EPS).sum()), int((diff < -EPS).sum())
+            ties = int(len(diff) - wins - losses)
+            if wins + losses == 0:
+                stat, p, note = None, None, "bütün çiftler eşit; test uygulanamaz"
+            else:
+                res = wilcoxon(diff, zero_method="wilcox", alternative="two-sided")
+                stat, p, note = float(res.statistic), float(res.pvalue), "eşit çiftler testten çıkarıldı (wilcox)"
+            rows.append({"alt_kume": subset, "karsilastirma": f"{PAIR_NAMES[x]}–{PAIR_NAMES[y]}", "x": x, "y": y,
+                         "n_cift": len(diff), "y_iyi": wins, "x_iyi": losses, "esit": ties,
+                         "medyan_x": float(np.median(pair[x])) if len(pair) else None,
+                         "medyan_y": float(np.median(pair[y])) if len(pair) else None,
+                         "medyan_fark_y_eksi_x": float(np.median(diff)) if len(diff) else None,
+                         "wilcoxon_W": stat, "p": p, "etki_r_rb": rank_biserial(diff), "not": note})
+    df = pd.DataFrame(rows)
+    df["p_holm_9_test"] = holm(df["p"].where(df["p"].notna(), None).tolist())
+    return df
+
+
+def _p(v) -> str:
+    if v is None or (isinstance(v, float) and np.isnan(v)):
+        return "—"
+    return f"{v:.2e}".replace(".", ",") if v < 0.001 else _f(v)
+
+
+def wilcoxon_md(stats: pd.DataFrame) -> list[str]:
+    lines = ["", "#### Görüntü başına bant F1: eşleştirilmiş Wilcoxon işaretli sıra testi\n",
+             "Fark = ikinci yöntem − birinci yöntem (ör. a–b: b − a); r_rb > 0 ikinci yöntemin lehine.\n",
+             "| Alt küme | Karşılaştırma | n çift | ikinci iyi / birinci iyi / eşit | Medyan F1 (birinci → ikinci) | "
+             "Medyan fark | W | p | p (Holm, 9 test) | r_rb |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    for r in stats.itertuples(index=False):
+        lines.append(f"| {r.alt_kume} | {r.karsilastirma} | {r.n_cift} | {r.y_iyi} / {r.x_iyi} / {r.esit} | "
+                     f"{_f(r.medyan_x)} → {_f(r.medyan_y)} | {_f(r.medyan_fark_y_eksi_x)} | {_f(r.wilcoxon_W, 1)} | "
+                     f"{_p(r.p)} | {_p(r.p_holm_9_test)} | {_f(r.etki_r_rb)} |")
+    lines += ["", "- Görüntü başına bant F1 = 2TP / (2TP + FP + FN); etiket bandı ve tespiti olmayan görüntü çıkarılır. "
+              "İki taraflı test; eşit çiftler testten çıkarılır (zero_method = wilcox), Deney 4 ile aynı. Etki "
+              "büyüklüğü eşleştirilmiş sıra-biserial korelasyon (r_rb). Holm düzeltmesi 9 testin tamamı üzerinden.",
+              "- Toplam satırı iki alt kümenin görüntülerini birlikte test eder; alt kümeler bağımsız değildir "
+              "(toplam, alt kümeleri içerir)."]
+    return lines
+
+
+def write_summary_md(summary: pd.DataFrame, folder: Path, state: str, cfg: ImageConfig, extra: list[str],
+                     stats: pd.DataFrame | None = None) -> Path:
     lines = [f"### Deney 6 — Klasik yöntem ile DigestTwin U-Net (v2) karşılaştırması\n",
              f"Veri: {DATA_LABEL}. Kod: `{state}`. Ayarlar: `config/image.yaml` (değiştirilmedi); tolerans "
              f"{_f(cfg.tolerance_px, 0)} px; TTA {'açık' if cfg.unet.tta else 'kapalı'}; CPU.\n",
@@ -231,12 +323,14 @@ def write_summary_md(summary: pd.DataFrame, folder: Path, state: str, cfg: Image
         "Dice: U-Net maskesi ile el çizimi maske arasında piksel düzeyinde; 'toplam' bütün piksellerden, 'ort.' "
         "görüntü başına ortalama. Klasik yöntemin maskesi olmadığı için onda yok; c) satırı aynı maskeyi kullanır.",
         "Süre: görüntü başına, okuma + ön işleme dahil; c) klasik şerit ve U-Net çıkarımının toplamıdır.",
-        NOTE_A, NOTE_B, NOTE_SIZE,
+        NOTE_A, NOTE_B, NOTE_SIZE, NOTE_LANES, NOTE_RECALL, NOTE_DEFAULT,
         f"'{TOTAL_SENS}' satırı bu 8 görüntü (nathan_gels test 4 + matthew_gels 105, 13 + external Picture3, "
         "Picture5) çıkarılarak hesaplandı.",
         f"Hata veren görüntü-yöntem satırı: {errors} (per_image.csv 'hata' sütunu).",
         f"Kaynak: {SOURCE}.", *extra]
     lines += ["", *[f"- {n}" for n in notes]]
+    if stats is not None:
+        lines += wilcoxon_md(stats)
     path = folder / "ozet.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
@@ -276,7 +370,9 @@ def run(root: Path, folder: Path, cfg: ImageConfig, predict: Predict, limit: int
     except metadata.PackageNotFoundError:
         torch_version = None
     extra = [] if limit is None else [f"Sınırlı koşu: ilk {limit} görüntü (test amaçlı; makale sonucu değil)."]
-    write_summary_md(summary, folder, state, cfg, extra)
+    stats = wilcoxon_table(df)
+    write_csv(stats, folder / "wilcoxon.csv", DATA_LABEL)
+    write_summary_md(summary, folder, state, cfg, extra, stats)
     write_params(folder, "Deney 6 — klasik / DigestTwin U-Net (v2)", {
         "kod": state, "veri_koku": str(root), "n_goruntu": len(chosen), "yontemler": METHODS,
         "tolerans_px": cfg.tolerance_px, "goruntu_ayarlari": "config/image.yaml (değiştirilmedi)",
@@ -291,12 +387,39 @@ def run(root: Path, folder: Path, cfg: ImageConfig, predict: Predict, limit: int
     return summary
 
 
+def stats_only(folder: Path) -> int:
+    """Wilcoxon and ozet.md from the saved per_image.csv / summary.csv / params.json (no new run)."""
+    files = [folder / n for n in ("per_image.csv", "summary.csv", "params.json")]
+    if not all(f.is_file() for f in files):
+        print(f"Kayıtlı koşu yok ({folder}); önce tam koşu gerekir.")
+        return 1
+    per = pd.read_csv(files[0], encoding="utf-8-sig").fillna({"hata": ""})
+    summary = pd.read_csv(files[1], encoding="utf-8-sig")
+    params = json.loads(files[2].read_text(encoding="utf-8"))["parametreler"]
+    stats = wilcoxon_table(per)
+    write_csv(stats, folder / "wilcoxon.csv", DATA_LABEL)
+    cfg = experiment_config(load_image_config())
+    extra = [] if params.get("sinirli_kosu") is None else [f"Sınırlı koşu: ilk {params['sinirli_kosu']} görüntü."]
+    extra.append(f"İstatistik ve notlar {datetime.now().date().isoformat()} tarihinde kayıtlı per_image.csv'den "
+                 f"yeniden yazıldı (kod {code_state()}; koşu tekrarlanmadı).")
+    write_summary_md(summary, folder, params["kod"], cfg, extra, stats)
+    with (folder / "kosular.log").open("a", encoding="utf-8") as log:
+        log.write(f"{datetime.now().isoformat(timespec='seconds')}\t{code_state()}\tistatistik: wilcoxon.csv ve ozet.md "
+                  f"kayıtlı per_image.csv'den (koşu {params['kod']}; yeni koşu yok)\n")
+    print(stats[["alt_kume", "karsilastirma", "n_cift", "medyan_fark_y_eksi_x", "p", "p_holm_9_test", "etki_r_rb"]]
+          .to_string(index=False))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = parser("Deney 6: klasik yöntem ile DigestTwin U-Net (v2), U-Net'in görmediği GelGenie görüntülerinde")
     p.add_argument("--data", type=Path, default=DEFAULT_DATA, help="açılmış GelGenie klasörü")
     p.add_argument("--etiket-kontrol", action="store_true", help="yalnız etiketlerin repodakilerle aynılığını göster")
     p.add_argument("--limit", type=int, default=None, help="yalnız ilk N görüntü (test için)")
+    p.add_argument("--istatistik", action="store_true", help="yeni koşu yok: kayıtlı per_image.csv'den Wilcoxon + ozet.md")
     args = p.parse_args(argv)
+    if args.istatistik:
+        return stats_only(out_dir(args, NAME))
     if args.etiket_kontrol:
         check = label_check(args.data)
         print(check.to_string(index=False) if len(check) else "Repoda karşılaştırılacak etiket yok.")
