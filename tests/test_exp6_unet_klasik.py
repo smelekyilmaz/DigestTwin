@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import cv2
@@ -94,3 +95,16 @@ def test_waits_without_data(tmp_path: Path) -> None:
     out.mkdir()
     assert exp6.run(tmp_path / "yok", out, load_image_config(), _truth_predict) is None
     assert (out / "DURUM.md").is_file()
+
+
+def test_file_size_limit_is_lifted_only_for_the_experiment(tmp_path: Path) -> None:
+    cfg = load_image_config()
+    tiny = replace(cfg, limits=replace(cfg.limits, max_file_mb=1e-6))  # every file would be "too large"
+    out = tmp_path / "out"
+    out.mkdir()
+    exp6.run(_root(tmp_path), out, tiny, _truth_predict, limit=1)
+    per = pd.read_csv(out / "per_image.csv", encoding="utf-8-sig").fillna({"hata": ""})
+    assert (per["hata"] == "").all()
+    assert exp6.experiment_config(cfg).limits.max_pixels == cfg.limits.max_pixels
+    assert load_image_config().limits.max_file_mb == 5  # the app's limit is unchanged
+    assert exp6.NOTE_SIZE in (out / "ozet.md").read_text(encoding="utf-8")

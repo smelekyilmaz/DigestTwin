@@ -22,11 +22,13 @@ pooled over images; pixel Dice of the U-Net mask; CPU time per image.
 
 from __future__ import annotations
 
+import math
 import os
 import subprocess
 import sys
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from importlib import metadata
 from pathlib import Path
@@ -65,6 +67,9 @@ NOTE_A = ("A) Klasik yöntemin ayarları Deney 2'de nathan_gels'in tamamında (3
 NOTE_B = ("B) U-Net'in girdi biçimi (ters çevirmesiz, medyansız) bu kümedeki 4 görüntünün Dice değerine bakılarak "
           "seçildi (matthew_gels 105 ve 13, external Picture3 ve Picture5); maskeden şerit prototipine 105 ve "
           "Picture3 ile bakıldı (ayar değiştirilmedi).")
+NOTE_SIZE = ("Dosya boyutu sınırı (config/image.yaml limits.max_file_mb, uygulamanın 5 MB yükleme sınırı) bu deneyde "
+             "uygulanmadı: 14 görüntü 7–31 MB. Bu bir yükleme korumasıdır, analiz ayarı değildir; piksel sınırı "
+             "(max_pixels) uygulandı. Uygulamadaki sınır değişmedi.")
 TOTAL = "toplam"
 TOTAL_SENS = "toplam (8 görüntü hariç)"
 Predict = Callable[[np.ndarray, bool], np.ndarray]
@@ -226,7 +231,7 @@ def write_summary_md(summary: pd.DataFrame, folder: Path, state: str, cfg: Image
         "Dice: U-Net maskesi ile el çizimi maske arasında piksel düzeyinde; 'toplam' bütün piksellerden, 'ort.' "
         "görüntü başına ortalama. Klasik yöntemin maskesi olmadığı için onda yok; c) satırı aynı maskeyi kullanır.",
         "Süre: görüntü başına, okuma + ön işleme dahil; c) klasik şerit ve U-Net çıkarımının toplamıdır.",
-        NOTE_A, NOTE_B,
+        NOTE_A, NOTE_B, NOTE_SIZE,
         f"'{TOTAL_SENS}' satırı bu 8 görüntü (nathan_gels test 4 + matthew_gels 105, 13 + external Picture3, "
         "Picture5) çıkarılarak hesaplandı.",
         f"Hata veren görüntü-yöntem satırı: {errors} (per_image.csv 'hata' sütunu).",
@@ -243,7 +248,13 @@ def torch_predict(image: np.ndarray, tta: bool) -> np.ndarray:
     return gel_model.predict_probability(image, tta=tta) > gel_model.ESIK
 
 
+def experiment_config(cfg: ImageConfig) -> ImageConfig:
+    """Same analysis settings; only the upload file-size limit is lifted (NOTE_SIZE). The pixel limit stays."""
+    return replace(cfg, limits=replace(cfg.limits, max_file_mb=math.inf))
+
+
 def run(root: Path, folder: Path, cfg: ImageConfig, predict: Predict, limit: int | None = None) -> pd.DataFrame | None:
+    cfg = experiment_config(cfg)
     chosen = select_pairs(root)[:limit] if limit else select_pairs(root)
     if not chosen:
         waiting(folder, "Deney 6 — U-Net / klasik", f"Görüntü bulunamadı ({root}); --data ile GelGenie klasörünü verin.")
@@ -269,10 +280,11 @@ def run(root: Path, folder: Path, cfg: ImageConfig, predict: Predict, limit: int
     write_params(folder, "Deney 6 — klasik / DigestTwin U-Net (v2)", {
         "kod": state, "veri_koku": str(root), "n_goruntu": len(chosen), "yontemler": METHODS,
         "tolerans_px": cfg.tolerance_px, "goruntu_ayarlari": "config/image.yaml (değiştirilmedi)",
+        "dosya_boyutu_siniri": "uygulanmadı (yalnız bu deney)", "piksel_siniri": cfg.limits.max_pixels,
         "unet": {"model": cfg.unet.model_file, "girdi": cfg.unet.input, "tta": cfg.unet.tta}, "torch": torch_version,
         "etiket": f"scripts/import_gelgenie.py (min_area {MIN_AREA})", "kaynak": SOURCE,
         "toplam_sure_s": round(time.perf_counter() - start, 1), "sinirli_kosu": limit},
-        DATA_LABEL, notes=[NOTE_A, NOTE_B, *extra])
+        DATA_LABEL, notes=[NOTE_A, NOTE_B, NOTE_SIZE, *extra])
     with (folder / "kosular.log").open("a", encoding="utf-8") as log:
         log.write(f"{datetime.now().isoformat(timespec='seconds')}\t{state}\tn={len(chosen)}"
                   f"{'' if limit is None else f' (sınırlı: {limit})'}\n")
