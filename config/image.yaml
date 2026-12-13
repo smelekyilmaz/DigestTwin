@@ -2,7 +2,9 @@
 source: "Görüntü işleme varsayılanları — ayarlanabilir, doğrulanmış değer değil"
 
 limits:
-  max_file_mb: 5          # .streamlit/config.toml maxUploadSize ile aynı
+  max_file_mb: 50         # jel görüntüsü; gerçek lab TIFF'leri 7–31 MB (GelGenie). .streamlit/config.toml
+                          # maxUploadSize ile aynı. Bellek koruması piksel sınırıdır (aşağıda).
+  label_max_mb: 5         # etiket dosyası (YAML) yükleme sınırı; değişmedi
   max_pixels: 40000000    # 40 megapiksel; daha büyük görüntü reddedilir (bellek koruması)
 
 preprocess:

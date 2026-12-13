@@ -8,5 +8,6 @@ gatherUsageStats = false
 [server]
 # Uygulama sadece bu bilgisayardan erişilebilir.
 address = "localhost"
-# FASTA yükleme sınırı (MB).
-maxUploadSize = 5
+# Genel yükleme sınırı (MB). Jel görüntüsü için config/image.yaml limits.max_file_mb (50) kullanılır;
+# FASTA ve etiket (YAML) yükleme kutuları kendi sınırlarını (5 MB) ayrıca belirtir.
+maxUploadSize = 50

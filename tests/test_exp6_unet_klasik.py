@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import replace
 from pathlib import Path
 
@@ -106,7 +107,7 @@ def test_file_size_limit_is_lifted_only_for_the_experiment(tmp_path: Path) -> No
     per = pd.read_csv(out / "per_image.csv", encoding="utf-8-sig").fillna({"hata": ""})
     assert (per["hata"] == "").all()
     assert exp6.experiment_config(cfg).limits.max_pixels == cfg.limits.max_pixels
-    assert load_image_config().limits.max_file_mb == 5  # the app's limit is unchanged
+    assert math.isfinite(load_image_config().limits.max_file_mb)  # the app keeps a file-size limit
     assert exp6.NOTE_SIZE in (out / "ozet.md").read_text(encoding="utf-8")
 
 

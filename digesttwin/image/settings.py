@@ -19,7 +19,8 @@ INVERT_OPTIONS = ("auto", "on", "off")
 
 @dataclass(frozen=True)
 class ImageLimits:
-    max_file_mb: float = 5.0
+    max_file_mb: float = 50.0  # gel image upload / read limit
+    label_max_mb: float = 5.0  # label (YAML) upload limit
     max_pixels: int = 40_000_000
 
 

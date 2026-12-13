@@ -101,8 +101,11 @@ def _image_section(cfg: ImageConfig) -> None:
     st.subheader("1. Görüntü")
     c1, c2 = st.columns(2)
     upload = c1.file_uploader("Jel görüntüsü (PNG, JPG, JPEG, TIFF)", type=["png", "jpg", "jpeg", "tif", "tiff"],
-                              key="gel4_upload")
-    label_file = c2.file_uploader("Etiket dosyası (isteğe bağlı, YAML)", type=["yaml", "yml"], key="gel4_label")
+                              key="gel4_upload", max_upload_size=int(cfg.limits.max_file_mb),
+                              help=f"En fazla {cfg.limits.max_file_mb:g} MB ve "
+                                   f"{cfg.limits.max_pixels / 1e6:g} megapiksel.")
+    label_file = c2.file_uploader("Etiket dosyası (isteğe bağlı, YAML)", type=["yaml", "yml"], key="gel4_label",
+                                  max_upload_size=int(cfg.limits.label_max_mb))
     if upload is not None:
         seen = f"{upload.name}:{upload.size}:{getattr(upload, 'file_id', '')}"
         label = None

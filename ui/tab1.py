@@ -82,6 +82,8 @@ Metilasyon duyarlılığı, yıldız (star) aktivitesi, kısmi kesim ve enzim ta
 Yalnızca A/C/G/T kabul edilir; N gibi belirsiz bazlar desteklenmez.
 """
 
+FASTA_MAX_MB = 5  # FASTA upload limit (unchanged when the global upload limit became 50 MB for gel images)
+
 
 def preview(seq: str, n: int = PREVIEW_BASES) -> str:
     """Short view of a long sequence: first/last ``n`` bases and the length."""
@@ -126,7 +128,7 @@ def _read_input() -> SequenceRecord | None:
             return parse_input(text) if text.strip() else None
         if mode == INPUT_FILE:
             upload = st.file_uploader("FASTA dosyası", type=["fasta", "fa", "fna", "txt"], key="dna_file",
-                                      on_change=_on_upload_change)
+                                      on_change=_on_upload_change, max_upload_size=FASTA_MAX_MB)
             if upload is None:
                 stored = st.session_state.get(UPLOAD_RECORD)
                 if stored is not None:

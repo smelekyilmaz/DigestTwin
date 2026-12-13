@@ -712,3 +712,20 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   - (iii) Varsayılan b kaldı (ekip değerlendirmesi).
 - Açık nokta: uygulamada 04'e 5 MB'tan büyük fotoğraf yüklenemiyor (Streamlit `maxUploadSize` ve
   `limits.max_file_mb`); sonra konuşulacak.
+
+## Yükleme sınırı: jel görüntüsü 50 MB (2026-12-14)
+
+- Gerçek laboratuvar TIFF'leri (GelGenie) 7–31 MB büyüklüğünde ve 04'e yüklenemiyordu.
+- Değişiklikler:
+  - `.streamlit/config.toml` `maxUploadSize` 5 → 50.
+  - `config/image.yaml` `limits.max_file_mb` 5 → 50.
+  - Piksel sınırı 40 MP aynı kaldı.
+- Etiket (YAML) ve FASTA yükleme kutularının ayrı bir sınırı yoktu; genel sınırı kullanıyorlardı. Değişmemeleri için
+  kutu başına `max_upload_size` ile 5 MB'ta tutuldular (Streamlit 1.68): `limits.label_max_mb: 5`, `ui/tab1.py`
+  `FASTA_MAX_MB = 5`.
+- Jel yükleme kutusunun yardım metninde sınır yazıyor: 50 MB ve 40 MP.
+- Deney 6 betiği ve sonuçları değişmedi. Deney 6 testindeki "uygulama sınırı = 5" kontrolü "uygulamada sonlu bir
+  sınır var" olarak güncellendi.
+- AppTest: external `20210131-[Cy2].tif` (19,1 MiB, 10 MP) 04'te hatasız işlendi; U-Net ile 7 şerit, 8 bant,
+  113 sn (CPU, TTA). AppTest tarayıcıdaki yükleme kutusunu değil, uygulamanın okuma kontrollerini sınar.
+- Not: 10 MP'lik görüntüde U-Net süresi (yaklaşık 2 dk) sergide canlı gösterim için uzun.

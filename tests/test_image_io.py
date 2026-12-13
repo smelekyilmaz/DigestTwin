@@ -79,3 +79,18 @@ def test_original_is_never_modified() -> None:
 def test_encode_png_roundtrip() -> None:
     data = encode_png(np.linspace(0, 1, 32 * 32, dtype=np.float32).reshape(32, 32))
     assert load_image(data, "r.png").gray.max() == pytest.approx(1.0)
+
+
+def test_upload_limits_are_consistent() -> None:
+    """Gel images up to 50 MB (real lab TIFFs are 7–31 MB); labels and FASTA stay at 5 MB; pixel guard unchanged."""
+    import tomllib
+    from pathlib import Path
+
+    from digesttwin.image.settings import load_image_config
+    from ui.tab1 import FASTA_MAX_MB
+
+    limits = load_image_config().limits
+    toml = tomllib.loads((Path(__file__).resolve().parents[1] / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
+    assert limits.max_file_mb == 50 == toml["server"]["maxUploadSize"]
+    assert limits.label_max_mb == 5 and FASTA_MAX_MB == 5
+    assert limits.max_pixels == 40_000_000
