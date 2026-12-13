@@ -24,7 +24,7 @@ from digesttwin.image.plots import calibration_figure, caption_for, figure_png, 
 from digesttwin.image.preprocess import preprocess
 from digesttwin.image.settings import (BandSettings, ImageConfig, LaneSettings, PreprocessSettings, UnetSettings,
                                        load_image_config)
-from digesttwin.image.unet_bands import METHOD_CLASSIC, METHOD_UNET, bands_from_mask, unet_status
+from digesttwin.image.unet_bands import METHOD_CLASSIC, METHOD_UNET, bands_from_mask, lanes_from_mask, unet_status
 from digesttwin.image.unet_bands import METHOD_LABELS as BAND_METHOD_LABELS
 from digesttwin.image.synthetic import SyntheticSettings, generate, load_test_ladder
 from ui.gel_lanes import current_gel_lanes
@@ -198,18 +198,22 @@ def _editor(df: pd.DataFrame, prefix: str, **kwargs) -> pd.DataFrame:
     return st.data_editor(df, key=key, hide_index=True, width="stretch", **kwargs)
 
 
-def _lanes_section(cfg: ImageConfig, img: np.ndarray, label: GelLabel | None, proc_fp: str) -> list[LaneBox]:
-    st.subheader("3. Şeritler")
+def _lanes_section(cfg: ImageConfig, img: np.ndarray, label: GelLabel | None, proc_fp: str,
+                   method: str = METHOD_CLASSIC, mask: np.ndarray | None = None) -> list[LaneBox]:
     _widget("gel4_expected", len(label.lanes) if label else 0)
     expected = st.number_input("Beklenen şerit sayısı (0 = otomatik)", 0, 30, step=1, key="gel4_expected")
     _remember("gel4_expected", expected)
     settings: LaneSettings = replace(cfg.lanes, expected=int(expected) or None)
-    result = detect_lanes(img, settings)
+    from_mask = method == METHOD_UNET and mask is not None
+    result = lanes_from_mask(mask, settings, cfg.unet) if from_mask else detect_lanes(img, settings)
+    st.caption("Şeritler " + ("DigestTwin U-Net (v2) maskesinden (bant lekelerinin x aralıkları birleştirildi)."
+                              if from_mask else "klasik yöntemle (sütun izdüşümü) bulundu."))
     for warning in result.warnings:
         st.warning(warning)
     auto_rows = [{"Şerit adı": lane.name, "x başlangıç": lane.x0, "x bitiş": lane.x1, "Merdiven": i == 0}
                  for i, lane in enumerate(result.lanes)]
-    base = payload_fingerprint([proc_fp, asdict(settings)])
+    base = payload_fingerprint([proc_fp, asdict(settings), method,
+                                asdict(cfg.unet) if from_mask else None])
     rows = _rows_state(LANE_ROWS, base, auto_rows)
     w = img.shape[1]
     df = pd.DataFrame(rows, columns=["Şerit adı", "x başlangıç", "x bitiş", "Merdiven"])
@@ -265,10 +269,11 @@ def _band_method(unet: UnetSettings) -> str:
     ok, reason = unet_status(unet)
     options = [METHOD_UNET, METHOD_CLASSIC]
     _widget("gel4_band_method", unet.default_method if ok else METHOD_CLASSIC, lambda v: v in options)
-    method = st.radio("Bant tespit yöntemi", options, format_func=BAND_METHOD_LABELS.get, horizontal=True,
+    method = st.radio("Şerit ve bant tespit yöntemi", options, format_func=BAND_METHOD_LABELS.get, horizontal=True,
                       key="gel4_band_method",
-                      help="DigestTwin U-Net (v2): ekibin eğittiği bant bölütleme modeli (CPU). "
-                           "Klasik: şerit profili + Savitzky–Golay + tepe bulma.")
+                      help="DigestTwin U-Net (v2): ekibin eğittiği bant bölütleme modeli (CPU); şeritler ve bantlar "
+                           "maskeden bulunur. Klasik: sütun izdüşümüyle şerit, profil + Savitzky–Golay + tepe "
+                           "bulmayla bant.")
     _remember("gel4_band_method", method)
     if method == METHOD_UNET and not ok:
         st.warning(f"DigestTwin U-Net (v2) çalıştırılamıyor: {reason}. Klasik yöntem kullanılıyor.")
@@ -481,8 +486,7 @@ def render() -> None:
     c2.image(processed.image, caption="İşlenmiş (açık bant / koyu zemin)", clamp=True)
     st.caption(f"Ters çevirme: {processed.invert_reason}.")
 
-    lanes = _lanes_section(cfg, processed.image, label, proc_fp)
-    band_settings = _band_settings(cfg)
+    st.subheader("3. Şeritler")
     band_method = _band_method(cfg.unet)
     mask = None
     if band_method == METHOD_UNET:
@@ -497,7 +501,9 @@ def render() -> None:
                 m1.image(prob, caption="Bant olasılığı (0–1)", clamp=True)
                 m2.image(mask.astype(np.float32), caption="Maske (eşik 0,5; beyaz = bant)", clamp=True)
                 st.caption(f"Ağa verilen görüntü: {unet_note}. Bant pikseli oranı: %{100 * mask.mean():.1f}. "
-                           "Maske bant konumu içindir; bp tahmini yine merdiven kalibrasyonundan gelir.")
+                           "Maskeden şeritler ve bant konumları bulunur; bp tahmini yine merdiven kalibrasyonundan gelir.")
+    lanes = _lanes_section(cfg, processed.image, label, proc_fp, band_method, mask)
+    band_settings = _band_settings(cfg)
     bands = _bands_section(processed.image, lanes, band_settings, proc_fp, processed.gel_region,
                            band_method, mask, cfg.unet)
 
@@ -555,7 +561,7 @@ def render() -> None:
 
     payload = {"görüntü": img.name, "sha256": img.sha256, "veri_etiketi": tag, "ön_işleme": asdict(settings),
                "ters_çevirme": processed.invert_reason, "şeritler": [asdict(lane) for lane in lanes],
-               "bant_ayarları": asdict(band_settings), "bant_tespit_yöntemi": BAND_METHOD_LABELS[band_method],
+               "bant_ayarları": asdict(band_settings), "şerit_ve_bant_tespit_yöntemi": BAND_METHOD_LABELS[band_method],
                "unet_ayarları": asdict(cfg.unet) if band_method == METHOD_UNET else None,
                "merdiven": None if ladder is None else {"ad": ladder.name, "kaynak": ladder.source,
                                                        "bantlar_bp": list(ladder.bands_bp),

@@ -11,8 +11,9 @@ import pytest
 
 from digesttwin.exceptions import ConfigError
 from digesttwin.image.lanes import LaneBox
-from digesttwin.image.settings import BandSettings, UnetSettings, load_image_config
-from digesttwin.image.unet_bands import METHOD_LABELS, METHOD_UNET, bands_from_mask, model_path, unet_status
+from digesttwin.image.settings import BandSettings, LaneSettings, UnetSettings, load_image_config
+from digesttwin.image.unet_bands import (METHOD_LABELS, METHOD_UNET, bands_from_mask, lanes_from_mask, model_path,
+                                         unet_status)
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = BandSettings(ignore_top_frac=0.0, edge_margin_px=0)
@@ -85,6 +86,43 @@ def test_config_and_labels() -> None:
 def test_status_reports_missing_model() -> None:
     ok, reason = unet_status(UnetSettings(model_file="models/yok.pt"))
     assert not ok and reason
+
+
+LANES = LaneSettings(merge_gap_px=3, min_width_frac=0.02)
+
+
+def test_lanes_are_column_union_of_band_blobs() -> None:
+    _, mask = _gel(200, 300)
+    mask[40:46, 20:60] = 1  # lane 1: two blobs with slightly different x ranges
+    mask[90:96, 25:65] = 1
+    mask[60:66, 120:160] = 1  # lane 2
+    mask[50:56, 220:262] = 1  # lane 3
+    result = lanes_from_mask(mask, LANES, UNET)
+    assert [(l.x0, l.x1, l.name) for l in result.lanes] == [(20, 65, "Şerit 1"), (120, 160, "Şerit 2"),
+                                                           (220, 262, "Şerit 3")]
+    assert not result.warnings
+
+
+def test_small_blobs_close_gaps_and_narrow_runs() -> None:
+    _, mask = _gel(200, 300)
+    mask[40:46, 20:60] = 1
+    mask[40:46, 62:100] = 1  # 2 px gap (<= merge_gap_px 3): same lane
+    mask[100:104, 150:155] = 1  # 20 px blob (< lane_min_area_px 30): dropped
+    mask[100:140, 200:204] = 1  # 4 px wide (< 2 % of 300 = 6): not a lane
+    result = lanes_from_mask(mask, LANES, UNET)
+    assert [(l.x0, l.x1) for l in result.lanes] == [(20, 100)]
+
+
+def test_expected_lane_count_and_empty_mask() -> None:
+    _, mask = _gel(200, 300)
+    mask[40:60, 20:60] = 1  # strongest
+    mask[40:46, 120:160] = 1
+    mask[40:50, 220:260] = 1
+    two = lanes_from_mask(mask, LaneSettings(expected=2), UNET)
+    assert [(l.x0, l.x1) for l in two.lanes] == [(20, 60), (220, 260)] and two.warnings
+    assert len(lanes_from_mask(mask, LaneSettings(expected=5), UNET).warnings) == 1
+    empty = lanes_from_mask(np.zeros((50, 50), np.uint8), LANES, UNET)
+    assert empty.lanes == () and empty.warnings
 
 
 HAS_TORCH = importlib.util.find_spec("torch") is not None

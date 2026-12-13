@@ -1,4 +1,4 @@
-"""Bands from the DigestTwin U-Net (v2) mask.
+"""Lanes and bands from the DigestTwin U-Net (v2) mask.
 
 The network itself lives in ``gel_model.py`` (project root, PyTorch); this module
 does not import torch. It only turns a band mask (1 = band, 0 = background, same
@@ -15,7 +15,16 @@ area is the baseline-corrected lane profile (same as the classical detector)
 summed over the band's mask rows; the classical half-height width is not used
 because the mask centre need not be a profile peak (width 0 there).
 
-Limitation: two bands whose masks touch inside a lane become one band.
+Lanes (``lanes_from_mask``): connected mask blobs smaller than
+``lane_min_area_px`` are dropped; the x ranges of the remaining blobs are joined
+column by column, and each run of covered columns is one lane. Runs closer than
+``LaneSettings.merge_gap_px`` are merged and runs narrower than
+``min_width_frac`` of the image are dropped, as in the classical detector; an
+expected lane count keeps the strongest runs (mask area).
+
+Limitations: two bands whose masks touch inside a lane become one band; a lane
+with no masked band is not found; smiling or smeared bands can join
+neighbouring lanes. Lanes can be corrected by hand in Module 04.
 """
 
 from __future__ import annotations
@@ -25,10 +34,11 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
+from scipy import ndimage as ndi
 
 from digesttwin.image.bands import DetectedBand, edge_limits, lane_band_profile, normalise
-from digesttwin.image.lanes import LaneBox
-from digesttwin.image.settings import BandSettings, UnetSettings
+from digesttwin.image.lanes import LaneBox, LaneResult
+from digesttwin.image.settings import BandSettings, LaneSettings, UnetSettings
 
 ROOT = Path(__file__).resolve().parents[2]
 METHOD_UNET = "unet"
@@ -54,6 +64,35 @@ def _runs(rows: np.ndarray) -> list[tuple[int, int]]:
     padded = np.concatenate([[False], rows, [False]]).astype(np.int8)
     change = np.flatnonzero(np.diff(padded))
     return list(zip(change[0::2].tolist(), change[1::2].tolist()))
+
+
+def lanes_from_mask(mask: np.ndarray, settings: LaneSettings, unet: UnetSettings) -> LaneResult:
+    """Lanes from the x ranges of the mask's band blobs (column union). ``profile``: kept mask pixels per column."""
+    band = mask.astype(bool)
+    labels, n = ndi.label(band)
+    areas = np.asarray(ndi.sum(band, labels, range(1, n + 1))) if n else np.zeros(0)
+    kept = np.isin(labels, np.flatnonzero(areas >= unet.lane_min_area_px) + 1)
+    profile = kept.sum(axis=0).astype(np.float64)
+    merged: list[list[int]] = []
+    for a, b in _runs(profile > 0):
+        if merged and a - merged[-1][1] <= settings.merge_gap_px:
+            merged[-1][1] = b
+        else:
+            merged.append([a, b])
+    min_width = max(3, int(band.shape[1] * settings.min_width_frac))
+    regions = [(a, b) for a, b in merged if b - a >= min_width]
+    warnings: list[str] = []
+    if settings.expected:
+        if len(regions) > settings.expected:
+            strength = sorted(regions, key=lambda r: float(profile[r[0]:r[1]].sum()), reverse=True)
+            regions = sorted(strength[: settings.expected])
+            warnings.append(f"{len(merged)} aday bölgeden en güçlü {settings.expected} tanesi şerit seçildi.")
+        elif len(regions) < settings.expected:
+            warnings.append(f"Beklenen {settings.expected} şerit, bulunan {len(regions)}. Şerit tablosundan elle düzeltin.")
+    if not regions:
+        warnings.append("U-Net maskesinde şerit bulunamadı (maskede bant yok).")
+    lanes = tuple(LaneBox(int(a), int(b), f"Şerit {i}") for i, (a, b) in enumerate(regions, start=1))
+    return LaneResult(lanes, profile, 0.0, tuple(warnings))
 
 
 def bands_from_mask(mask: np.ndarray, img: np.ndarray, lanes: Sequence[LaneBox], settings: BandSettings,

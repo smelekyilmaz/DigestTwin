@@ -21,7 +21,7 @@ def is_test_ladder(name: str | None) -> bool:
 
 
 def caption_for(analysis: RealGelAnalysis) -> str:
-    parts = [f"Veri: {analysis.data_label}", f"Bant tespiti: {analysis.band_method}"]
+    parts = [f"Veri: {analysis.data_label}", f"Şerit ve bant tespiti: {analysis.band_method}"]
     if analysis.ladder is not None:
         parts.append(f"Merdiven: {analysis.ladder.name}")
         if is_test_ladder(analysis.ladder.name):

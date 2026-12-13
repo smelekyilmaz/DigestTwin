@@ -90,6 +90,7 @@ class UnetSettings:
     tta: bool = True  # 4 flips averaged (gel_model.predict_probability)
     min_row_cover_frac: float = 0.3  # a row is band if this share of the lane's centre columns is mask
     min_band_rows: int = 2  # shorter runs of band rows are dropped
+    lane_min_area_px: int = 30  # mask blobs smaller than this (px) do not make lanes
 
     def __post_init__(self) -> None:
         if self.default_method not in BAND_METHODS:

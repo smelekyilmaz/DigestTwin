@@ -68,6 +68,10 @@ unet:
   # sayılır; ardışık bant satırları tek bant, y = örtüşme ağırlıklı merkez. Model tercihi, doğrulanmış değer değil.
   min_row_cover_frac: 0.3
   min_band_rows: 2
+  # Maskeden şerit: bu alandan (px) küçük maske lekeleri atılır; kalan lekelerin x aralıkları sütun bazında
+  # birleştirilir, her kesintisiz sütun aralığı bir şerittir (lanes.merge_gap_px ve min_width_frac uygulanır).
+  # Model tercihi; test görüntülerine göre ayarlanmadı.
+  lane_min_area_px: 30
 
 calibration:
   min_points_linear: 3        # LOO hatası için en az 3 nokta

@@ -655,3 +655,27 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Bağımlılık: `torch==2.15.0` (CPU) ve `pillow==13.0.0`. torch güncel Visual C++ Redistributable ister; eski
   (14.28) sürümle `shm.dll` WinError 126 hatası verdi.
 - Testler: `tests/test_unet_bands.py` (8 test; model testi torch yoksa atlanır). Tam takım 384 passed.
+
+## Modül 04: U-Net seçiliyken şeritler de maskeden (2026-12-13; commit yok)
+
+- Sorun (elle deneme, matthew 105): 13 kuyulu jelde klasik şerit bulma yalnızca 4 şerit buldu. x ≈ 600'daki soluk
+  bant hiçbir şeride girmedi; x 860–1227 aralığı birkaç şeridi tek şerit yaptı.
+- Yeni: `unet_bands.lanes_from_mask` şeritleri maskeden çıkarır.
+  - `unet.lane_min_area_px` (30) değerinden küçük lekeler atılır.
+  - Kalan bant lekelerinin x aralıkları sütun bazında birleştirilir.
+  - Klasik yöntemin `merge_gap_px`, `min_width_frac` ve beklenen şerit sayısı kuralları uygulanır.
+  - Genişlik bölme eklenmedi.
+  - Ayar test görüntülerine göre yapılmadı.
+- Arayüz: yöntem seçimi "Şerit ve bant tespit yöntemi" adıyla "3. Şeritler" bölümünün başına taşındı. Klasik yöntem
+  seçenek olarak duruyor. Yöntem değişince şerit tablosu ve sonuçlar geçersiz olur. Rapor, JSON ve altyazıda
+  "Şerit ve bant tespiti: …" yazar.
+- Önce/sonra (uygulama içinde AppTest; U-Net'in görmediği görüntüler; kıyas: GelGenie el çizimi maskesi):
+  - matthew 105: şerit 4 → 8, bant 17 → 26 (el çizimi: 9 şerit, 28 bant).
+  - external Picture3: şerit 3 → 7, bant 1 → 49 (el çizimi: 8 şerit, 64 bant).
+  - Klasik seçenek aynı kaldı: 105'te 4 şerit / 17 bant, Picture3'te 3 şerit / 6 bant.
+  - Bu iki görüntülük kontrol bir başarı ölçümü değildir.
+- Sınırlılıklar:
+  - Maskede hiç bant olmayan şerit bulunmaz (105'te x 426–483).
+  - Smile veya smear olan jellerde komşu şeritler birleşebilir (Picture3'te x 64–192 ve 285–433).
+  - Bu durumlar şerit tablosundan elle düzeltilir.
+- Testler: `tests/test_unet_bands.py` 11 test. Tam takım 387 passed.
