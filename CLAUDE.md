@@ -113,11 +113,13 @@ Bu CLAUDE.md dosyasını Melek'in onayı olmadan değiştirme.
 
 Commit kuralları:
 
-1. Birlikte yapılan işlerde commit mesajının sonuna boş bir satır ve şu satır eklenir:
-   `Co-authored-by: Merve Sude Kaya <mervesudekayaa@gmail.com>`
-2. Sadece Merve'nin yaptığı işler şu şekilde commit'lenir:
-   `git commit --author="Merve Sude Kaya <mervesudekayaa@gmail.com>"`
-3. Varsayılan: her commit Kural 1. Farklı bir kural sadece Melek açıkça isterse uygulanır.
+1. Ana yazar sırayla değişir. Son commit'in yazarı Melek ise sıradaki commit'in yazarı Merve olur, Merve ise Melek olur. Sıradaki yazar commit'ten önce `git log -1 --format="%an <%ae>"` ile bulunur.
+   - Yazar Melek ise: varsayılan yazarla commit'lenir, mesajın sonuna boş bir satır ve
+     `Co-authored-by: Merve Sude Kaya <mervesudekayaa@gmail.com>` eklenir.
+   - Yazar Merve ise: `git commit --author="Merve Sude Kaya <mervesudekayaa@gmail.com>"` ile commit'lenir, mesajın sonuna boş bir satır ve
+     `Co-authored-by: Sümeyye Melek Yılmaz <0508melek@gmail.com>` eklenir.
+2. Commit'ten önce yazar ve ortak yazar kullanıcıya gösterilir.
+3. Farklı bir kural sadece Melek açıkça isterse uygulanır.
 4. Commit mesajlarına Claude için `Co-Authored-By` (veya benzeri) satırı eklenmez.
 
 Her aşamanın sonunda şu başlıklarla Türkçe rapor ver:
