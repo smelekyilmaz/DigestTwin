@@ -197,16 +197,16 @@ def measure_image(subset: str, pair: Pair, root: Path, cfg: ImageConfig, predict
     return [{**rows[m], **_counts(evs[m], n_band)} for m in METHODS]
 
 
-def _group(df: pd.DataFrame, name: str) -> list[dict]:
+def _group(df: pd.DataFrame, name: str, methods: dict[str, str] = METHODS) -> list[dict]:
     out = []
-    for m in METHODS:
+    for m in methods:
         d = df[df["yontem"] == m]
         if d.empty:
             continue
         dice = d.dropna(subset=["dice_kesisim"])
         pooled = (2 * dice["dice_kesisim"].sum() / (dice["dice_tahmin"].sum() + dice["dice_etiket"].sum())
                   if len(dice) and (dice["dice_tahmin"].sum() + dice["dice_etiket"].sum()) else None)
-        out.append({"alt_kume": name, "yontem": m, "yontem_adi": METHODS[m], "n_goruntu": len(d),
+        out.append({"alt_kume": name, "yontem": m, "yontem_adi": methods[m], "n_goruntu": len(d),
                     "hata_sayisi": int((d["hata"] != "").sum()), **totals(d, "serit"), **totals(d, "bant"),
                     "dice_toplam": pooled if m != "klasik" else None,
                     "dice_ortalama": float(dice["dice"].mean()) if m != "klasik" and len(dice) else None,
@@ -215,12 +215,12 @@ def _group(df: pd.DataFrame, name: str) -> list[dict]:
     return out
 
 
-def summarise(df: pd.DataFrame) -> pd.DataFrame:
+def summarise(df: pd.DataFrame, methods: dict[str, str] = METHODS) -> pd.DataFrame:
     rows = []
     for subset in (SUBSET_TEST, SUBSET_EXTERNAL):
-        rows += _group(df[df["alt_kume"] == subset], subset)
-    rows += _group(df, TOTAL)
-    rows += _group(df[~df["onceden_bakildi"].astype(bool)], TOTAL_SENS)
+        rows += _group(df[df["alt_kume"] == subset], subset, methods)
+    rows += _group(df, TOTAL, methods)
+    rows += _group(df[~df["onceden_bakildi"].astype(bool)], TOTAL_SENS, methods)
     return pd.DataFrame(rows)
 
 
@@ -246,15 +246,19 @@ def holm(pvalues: list[float | None]) -> list[float | None]:
     return out
 
 
-def wilcoxon_table(per: pd.DataFrame) -> pd.DataFrame:
-    """Paired Wilcoxon tests of per-image band F1 (Deney 4 style), per subset and in total."""
+def holm_column(stats: pd.DataFrame) -> str:
+    return next(c for c in stats.columns if c.startswith("p_holm_"))
+
+
+def wilcoxon_table(per: pd.DataFrame, pairs: tuple = PAIRS, names: dict[str, str] = PAIR_NAMES) -> pd.DataFrame:
+    """Paired Wilcoxon tests of per-image band F1 (Deney 4 style), per subset and in total; Holm over all tests."""
     per = per.assign(bant_F1_goruntu=band_f1(per))
     wide = per.pivot_table(index=["alt_kume", "veri_seti", "goruntu"], columns="yontem", values="bant_F1_goruntu",
                            aggfunc="first").reset_index()
     rows = []
     for subset in (SUBSET_TEST, SUBSET_EXTERNAL, TOTAL):
         g = wide if subset == TOTAL else wide[wide["alt_kume"] == subset]
-        for x, y in PAIRS:
+        for x, y in pairs:
             pair = g[[x, y]].dropna()
             diff = (pair[y] - pair[x]).to_numpy()
             wins, losses = int((diff > EPS).sum()), int((diff < -EPS).sum())
@@ -264,14 +268,14 @@ def wilcoxon_table(per: pd.DataFrame) -> pd.DataFrame:
             else:
                 res = wilcoxon(diff, zero_method="wilcox", alternative="two-sided")
                 stat, p, note = float(res.statistic), float(res.pvalue), "eşit çiftler testten çıkarıldı (wilcox)"
-            rows.append({"alt_kume": subset, "karsilastirma": f"{PAIR_NAMES[x]}–{PAIR_NAMES[y]}", "x": x, "y": y,
+            rows.append({"alt_kume": subset, "karsilastirma": f"{names[x]}–{names[y]}", "x": x, "y": y,
                          "n_cift": len(diff), "y_iyi": wins, "x_iyi": losses, "esit": ties,
                          "medyan_x": float(np.median(pair[x])) if len(pair) else None,
                          "medyan_y": float(np.median(pair[y])) if len(pair) else None,
                          "medyan_fark_y_eksi_x": float(np.median(diff)) if len(diff) else None,
                          "wilcoxon_W": stat, "p": p, "etki_r_rb": rank_biserial(diff), "not": note})
     df = pd.DataFrame(rows)
-    df["p_holm_9_test"] = holm(df["p"].where(df["p"].notna(), None).tolist())
+    df[f"p_holm_{len(df)}_test"] = holm(df["p"].where(df["p"].notna(), None).tolist())
     return df
 
 
@@ -282,18 +286,21 @@ def _p(v) -> str:
 
 
 def wilcoxon_md(stats: pd.DataFrame) -> list[str]:
+    col = holm_column(stats)
+    n_tests = len(stats)
     lines = ["", "#### Görüntü başına bant F1: eşleştirilmiş Wilcoxon işaretli sıra testi\n",
              "Fark = ikinci yöntem − birinci yöntem (ör. a–b: b − a); r_rb > 0 ikinci yöntemin lehine.\n",
              "| Alt küme | Karşılaştırma | n çift | ikinci iyi / birinci iyi / eşit | Medyan F1 (birinci → ikinci) | "
-             "Medyan fark | W | p | p (Holm, 9 test) | r_rb |",
+             f"Medyan fark | W | p | p (Holm, {n_tests} test) | r_rb |",
              "|---|---|---|---|---|---|---|---|---|---|"]
-    for r in stats.itertuples(index=False):
-        lines.append(f"| {r.alt_kume} | {r.karsilastirma} | {r.n_cift} | {r.y_iyi} / {r.x_iyi} / {r.esit} | "
-                     f"{_f(r.medyan_x)} → {_f(r.medyan_y)} | {_f(r.medyan_fark_y_eksi_x)} | {_f(r.wilcoxon_W, 1)} | "
-                     f"{_p(r.p)} | {_p(r.p_holm_9_test)} | {_f(r.etki_r_rb)} |")
+    for r in stats.to_dict("records"):
+        lines.append(f"| {r['alt_kume']} | {r['karsilastirma']} | {r['n_cift']} | {r['y_iyi']} / {r['x_iyi']} / "
+                     f"{r['esit']} | {_f(r['medyan_x'])} → {_f(r['medyan_y'])} | {_f(r['medyan_fark_y_eksi_x'])} | "
+                     f"{_f(r['wilcoxon_W'], 1)} | {_p(r['p'])} | {_p(r[col])} | {_f(r['etki_r_rb'])} |")
     lines += ["", "- Görüntü başına bant F1 = 2TP / (2TP + FP + FN); etiket bandı ve tespiti olmayan görüntü çıkarılır. "
               "İki taraflı test; eşit çiftler testten çıkarılır (zero_method = wilcox), Deney 4 ile aynı. Etki "
-              "büyüklüğü eşleştirilmiş sıra-biserial korelasyon (r_rb). Holm düzeltmesi 9 testin tamamı üzerinden.",
+              "büyüklüğü eşleştirilmiş sıra-biserial korelasyon (r_rb). Holm düzeltmesi "
+              f"{n_tests} testin tamamı üzerinden.",
               "- Toplam satırı iki alt kümenin görüntülerini birlikte test eder; alt kümeler bağımsız değildir "
               "(toplam, alt kümeleri içerir)."]
     return lines
@@ -406,7 +413,7 @@ def stats_only(folder: Path) -> int:
     with (folder / "kosular.log").open("a", encoding="utf-8") as log:
         log.write(f"{datetime.now().isoformat(timespec='seconds')}\t{code_state()}\tistatistik: wilcoxon.csv ve ozet.md "
                   f"kayıtlı per_image.csv'den (koşu {params['kod']}; yeni koşu yok)\n")
-    print(stats[["alt_kume", "karsilastirma", "n_cift", "medyan_fark_y_eksi_x", "p", "p_holm_9_test", "etki_r_rb"]]
+    print(stats[["alt_kume", "karsilastirma", "n_cift", "medyan_fark_y_eksi_x", "p", holm_column(stats), "etki_r_rb"]]
           .to_string(index=False))
     return 0
 

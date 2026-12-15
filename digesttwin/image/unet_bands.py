@@ -42,6 +42,7 @@ from dataclasses import replace
 from digesttwin.image.lanes import LaneBox, LaneResult
 from digesttwin.image.preprocess import preprocess
 from digesttwin.image.settings import BandSettings, LaneSettings, PreprocessSettings, UnetSettings
+from digesttwin.image.unet_post import PostSettings, split_run
 
 ROOT = Path(__file__).resolve().parents[2]
 METHOD_UNET = "unet"
@@ -113,8 +114,14 @@ def lanes_from_mask(mask: np.ndarray, settings: LaneSettings, unet: UnetSettings
 
 
 def bands_from_mask(mask: np.ndarray, img: np.ndarray, lanes: Sequence[LaneBox], settings: BandSettings,
-                    unet: UnetSettings, region: tuple[int, int, int, int] | None = None) -> list[DetectedBand]:
-    """Bands per lane from a band mask aligned with ``img`` (the processed image)."""
+                    unet: UnetSettings, region: tuple[int, int, int, int] | None = None,
+                    prob: np.ndarray | None = None, post: PostSettings | None = None) -> list[DetectedBand]:
+    """Bands per lane from a band mask aligned with ``img`` (the processed image).
+
+    ``prob`` + ``post`` (optional, ``unet_post``): with ``post.split`` a run of band rows is split at valleys of
+    the probability profile. Without them the result is exactly the unprocessed one. Small components are removed
+    by the caller (``unet_post.clean_mask``) so that lanes and bands see the same mask.
+    """
     if mask.shape != img.shape:
         raise ValueError(f"Maske boyutu {mask.shape} görüntü boyutuyla {img.shape} aynı değil.")
     band = mask.astype(bool)
@@ -127,14 +134,22 @@ def bands_from_mask(mask: np.ndarray, img: np.ndarray, lanes: Sequence[LaneBox],
         b = min(img.shape[1], max(a + 1, int(round(lane.x1 - margin))))
         cover = band[:, a:b].mean(axis=1)
         corrected = None
-        for start, end in _runs(cover >= unet.min_row_cover_frac):
-            if end - start < unet.min_band_rows:
+        splitting = post is not None and post.split and prob is not None
+        for run_start, run_end in _runs(cover >= unet.min_row_cover_frac):
+            if run_end - run_start < unet.min_band_rows:
                 continue
-            w = cover[start:end]
-            y = float(np.sum(np.arange(start, end) * w) / np.sum(w))
-            if y < top or y < lo or y > hi:
-                continue
-            if corrected is None:
-                corrected, _ = lane_band_profile(img, lane, settings)
-            bands.append(DetectedBand(index, y, 0.0, False, float(corrected[start:end].sum())))
+            pieces = [(run_start, run_end)]
+            if splitting:
+                profile = prob[run_start:run_end, a:b].mean(axis=1)
+                pieces = [(run_start + s0, run_start + s1) for s0, s1 in split_run(profile, post)]
+            for start, end in pieces:
+                if end - start < unet.min_band_rows:
+                    continue
+                w = cover[start:end]
+                y = float(np.sum(np.arange(start, end) * w) / np.sum(w))
+                if y < top or y < lo or y > hi:
+                    continue
+                if corrected is None:
+                    corrected, _ = lane_band_profile(img, lane, settings)
+                bands.append(DetectedBand(index, y, 0.0, False, float(corrected[start:end].sum())))
     return normalise(bands)
