@@ -1,0 +1,43 @@
+{
+  "deney": "U-Net son işleme ayar seçimi (val)",
+  "durum": "tamamlandı",
+  "veri_etiketi": "gerçek (GelGenie val; U-Net'in model seçiminde kullanıldı)",
+  "parametreler": {
+    "kod": "6ac2454",
+    "model": {
+      "dosya": "models/digesttwin_unet_v2.pt",
+      "sha256": "796ec437cccf80efbd9c42e6b51d16763adfa1b6f41ae4972d9f0b1f32a32191"
+    },
+    "veri_koku": "C:\\GelVeri\\gelgenie",
+    "n_goruntu": 47,
+    "izgara_boyu": 50,
+    "tolerans_px": 4.0,
+    "unet": {
+      "girdi": "processed_no_invert",
+      "tta": true
+    },
+    "toplam_sure_s": 864.8,
+    "sinirli_kosu": null
+  },
+  "notlar": [
+    "Val görüntüleri (5 klasörün val_images kısmı, 47) U-Net'in eğitiminde kullanılmadı ama MODEL SEÇİMİNDE kullanıldı; ağ için tamamen görülmemiş değildir. Deney 6'da yoktur; son işleme ayarı yalnızca bunlarda seçildi."
+  ],
+  "ortam": {
+    "tarih": "2026-12-15T21:45:15",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git_commit": "6ac2454",
+    "paketler": {
+      "biopython": "1.88",
+      "deap": "1.4.4",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pandas": "2.2.3",
+      "matplotlib": "3.11.2",
+      "opencv-python-headless": "5.1.0.95",
+      "scikit-image": "0.26.0",
+      "pyyaml": "6.0.4",
+      "streamlit": "1.68.0"
+    }
+  }
+}

@@ -144,3 +144,26 @@ def test_exp6d_network_failure_is_reported(tmp_path: Path) -> None:
     per = pd.read_csv(out / "per_image.csv", encoding="utf-8-sig").fillna({"hata": ""})
     assert (per[per["yontem"] == "klasik"]["hata"] == "").all()
     assert per[per["yontem"] != "klasik"]["hata"].str.contains("MemoryError|olasılık").all()
+
+
+def test_tied_best_settings_are_named_and_ordered_like_the_rule() -> None:
+    a3, a5 = PostSettings(0, True, 0.1, 3), PostSettings(0, True, 0.1, 5)
+    table = _table({OFF: 0.6935, a3: 0.6981, a5: 0.6981})  # gain 0.0046 < 0.005
+    chosen, reason = sel.choose(table)
+    assert chosen == OFF and "2 ayar eşit" in reason and a5.label() in reason and a3.label() not in reason
+    first = PostSettings.from_dict(sel.ordered(table).iloc[0].to_dict())
+    assert first == a5  # the table's first row is the setting named in the reason
+
+
+def test_rewrite_keeps_the_choice_and_marks_ties(tmp_path: Path) -> None:
+    out = tmp_path / "secim"
+    out.mkdir()
+    assert sel.rewrite(out) == 1  # nothing saved yet
+    sel.run(_with_val(tmp_path), out, load_image_config(), _prob, 0.5, MODEL)
+    grid_before = (out / "izgara.csv").read_bytes()
+    assert sel.main(["--yeniden-yaz", "--out", str(out)]) == 0
+    assert (out / "izgara.csv").read_bytes() == grid_before
+    saved = json.loads((out / "secim.json").read_text(encoding="utf-8"))
+    assert saved["secilen"] == OFF.as_dict() and "50 ayar eşit" in saved["gerekce"] and "yeniden_yazim" in saved
+    text = (out / "ozet.md").read_text(encoding="utf-8")
+    assert "koşu tekrarlanmadı" in text and "| 1.000 = |" in text

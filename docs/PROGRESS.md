@@ -729,3 +729,33 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - AppTest: external `20210131-[Cy2].tif` (19,1 MiB, 10 MP) 04'te hatasız işlendi; U-Net ile 7 şerit, 8 bant,
   113 sn (CPU, TTA). AppTest tarayıcıdaki yükleme kutusunu değil, uygulamanın okuma kontrollerini sınar.
 - Not: 10 MP'lik görüntüde U-Net süresi (yaklaşık 2 dk) sergide canlı gösterim için uzun.
+
+## U-Net maske son işleme: val üzerinde ayar seçimi (2026-12-15)
+
+- Amaç: model (v2) değişmeden, U-Net maskesine iki son işleme adımı denemek.
+  - Küçük lekeleri silmek (`min_area_px`).
+  - Birbirine değen bantları olasılık profilindeki çukurdan bölmek (`find_peaks`).
+  - Kod: `digesttwin/image/unet_post.py`. Son işleme kapalıyken bant tespiti eskisiyle birebir aynı.
+- Veri: 5 klasörün val_images + val_masks kısmı (47 görüntü), Deney 6'da yok.
+  - Bu görüntüler U-Net'in eğitiminde kullanılmadı, ama MODEL SEÇİMİNDE kullanıldı. Ağ için tamamen görülmemiş
+    değil; son işleme ayarı yalnızca bunlarda seçildi.
+  - Deney 6'nın test ve external görüntülerine bakılmadı.
+- Izgara ve kural koşudan önce sabitlendi (betik ve testler `6ac2454`).
+  - Izgara: 50 ayar.
+  - Kural: en yüksek val bant F1. Son işlemesizden kazanç < 0,005 ise "son işleme yok". Eşitlikte daha basit ayar.
+- Koşu `6ac2454`: 47 görüntü, 0 hata, 865 sn (`results/unet_son_isleme/digesttwin_unet_v2/`).
+  - Son işleme yok: bant P 0,794, R 0,616, F1 0,6935.
+  - En iyi: bölme (belirginlik 0,1), F1 0,6981, P 0,787, R 0,627. Bu F1'e 4 ayar eşit olarak sahip (aralık 3 ve
+    5 px; "leke < 10 px" ile ve onsuz; TP/FP/FN aynı). Kurala göre en basiti aralık 5 px.
+  - Küçük leke silme neredeyse etkisiz: 10 px'te F1 değişmiyor, 80 px'te 0,6928.
+- **Sonuç: v2 için son işleme anlamlı katkı sağlamadı (+0,0046 < 0,005); "son işleme yok" seçildi.**
+  - Bölme recall'u biraz artırıyor (+0,011), precision'ı düşürüyor (−0,007).
+- Deney 6d (a/b/c + d) koşulmadı: seçim "son işleme yok" olduğu için d, b ile birebir aynı olurdu. Betik
+  (`experiments/exp6d_son_isleme.py`) hazır; Holm 15 test üzerinden (a–b, a–c, b–c, b–d, a–d × 3 satır).
+- Uygulama değişmedi.
+- `ozet.md` düzeltmesi: tablo F1'e göre sıralanıyor, gerekçe ise kurala göre en basit ayarı (5 px) yazıyordu; tabloda
+  3 px öndeydi. Tablo artık kuralın sırasıyla (F1, sonra sadelik) veriliyor ve eşit F1'li ayarlar işaretleniyor.
+  - Gerekçe ve `ozet.md` kayıtlı `izgara.csv`'den yeniden yazıldı (`--yeniden-yaz`). Koşu tekrarlanmadı, seçim
+    değişmedi; `izgara.csv`, `per_image.csv` ve `params.json` aynı kaldı.
+- Sonraki adım: v5 bitince aynı seçim `--model models/<v5>.pt` ile v5 için yapılacak. Seçim "son işleme var" çıkarsa
+  Deney 6d o model için koşulacak.

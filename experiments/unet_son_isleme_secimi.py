@@ -70,15 +70,29 @@ def simplicity(post: PostSettings) -> tuple:
             -post.split_min_distance_px if post.split else 0)
 
 
+def rank_key(post: PostSettings, f1: float) -> tuple:
+    """Order of the rule: higher F1 first, then the simpler setting (used for the choice and for the tables)."""
+    return (-round(f1, 12), simplicity(post))
+
+
+def ordered(table: pd.DataFrame) -> pd.DataFrame:
+    keys = [rank_key(PostSettings.from_dict(r), float(r["bant_F1"])) for r in table.to_dict("records")]
+    return table.iloc[sorted(range(len(table)), key=keys.__getitem__)]
+
+
 def choose(table: pd.DataFrame) -> tuple[PostSettings, str]:
     """The fixed rule; ``table`` has one row per setting with the PostSettings columns and bant_F1."""
     rows = [(PostSettings.from_dict(r), float(r["bant_F1"])) for r in table.to_dict("records")]
     base = next(f1 for post, f1 in rows if post.is_off)
-    best_post, best_f1 = sorted(rows, key=lambda pf: (-round(pf[1], 12), simplicity(pf[0])))[0]
+    best_post, best_f1 = sorted(rows, key=lambda pf: rank_key(*pf))[0]
+    n_tied = sum(round(f1, 12) == round(best_f1, 12) for _, f1 in rows)
+    best = (f"en iyi ayar: {best_post.label()}, F1 {best_f1:.4f}" if n_tied == 1 else
+            f"en iyi F1 {best_f1:.4f}; bu F1'e {n_tied} ayar eşit olarak sahip, kurala göre en basiti: "
+            f"{best_post.label()}")
     if best_f1 - base < MIN_GAIN:
-        return OFF, f"en iyi ayar ({best_post.label()}, F1 {best_f1:.4f}) son işlemesizden (F1 {base:.4f}) " \
-                    f"{MIN_GAIN} kadar iyi değil; son işleme yok seçildi"
-    return best_post, f"en yüksek val bant F1 {best_f1:.4f} (son işlemesiz {base:.4f}, fark {best_f1 - base:+.4f})"
+        return OFF, (f"{best}; son işlemesiz F1 {base:.4f}, fark {best_f1 - base:+.4f} < {MIN_GAIN}; "
+                     "son işleme yok seçildi")
+    return best_post, f"{best}; son işlemesiz F1 {base:.4f}, fark {best_f1 - base:+.4f}"
 
 
 def val_pairs(root: Path) -> list[Pair]:
@@ -125,6 +139,58 @@ def evaluate_grid(pairs: list[Pair], root: Path, cfg: ImageConfig, prob_fn: Prob
     return per, pd.DataFrame(table)
 
 
+def write_summary(folder: Path, table: pd.DataFrame, chosen: PostSettings, reason: str, model: dict, state: str,
+                  n_images: int, errors: int, extra: list[str] = ()) -> Path:
+    """ozet.md: top 10 in the order of the rule (F1, then simplicity), tied F1 values marked."""
+    base = table[(table["min_area_px"] == 0) & (~table["split"].astype(bool))].iloc[0]
+    top = ordered(table).head(10)
+    best_f1 = round(float(table["bant_F1"].max()), 12)
+    n_tied = int((table["bant_F1"].round(12) == best_f1).sum())
+    lines = [f"### U-Net son işleme ayar seçimi ({model['dosya']})\n",
+             f"Veri: {DATA_LABEL}, n = {n_images}. Kod: `{state}`. Model SHA-256: `{model['sha256'][:16]}…`.\n",
+             f"**Seçilen:** {chosen.label()}. Gerekçe: {reason}.\n",
+             "Sıra kuralın sırasıdır: önce bant F1 (büyükten küçüğe), eşitlikte daha basit ayar. "
+             "= işaretli satırlar en yüksek F1'e eşit olarak sahiptir.\n",
+             "| # | Ayar | Bant P | Bant R | Bant F1 | Şerit F1 |", "|---|---|---|---|---|---|"]
+    lines += [f"| {int(r.ayar)} | {r.aciklama} | {r.bant_P:.3f} | {r.bant_R:.3f} | {r.bant_F1:.3f}"
+              f"{' =' if round(r.bant_F1, 12) == best_f1 and n_tied > 1 else ''} | {r.serit_F1:.3f} |"
+              for r in top.itertuples(index=False)]
+    lines += [f"| — | son işleme yok (karşılaştırma) | {base['bant_P']:.3f} | {base['bant_R']:.3f} | "
+              f"{base['bant_F1']:.3f} | {base['serit_F1']:.3f} |", "",
+              f"- {NOTE_VAL}", "- Izgara ve seçim kuralı koşudan önce sabitlendi (betiğin başındaki açıklama).",
+              "- Yöntem: U-Net şerit + U-Net bant (b), şeritler ve bantlar son işlenmiş maskeden. Etiketler Deney 2/6 "
+              f"kurallarıyla; tolerans config evaluate.tolerance_px. Hata veren görüntü: {errors}.",
+              f"- Kaynak: {SOURCE}.", *[f"- {e}" for e in extra]]
+    path = folder / "ozet.md"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def rewrite(folder: Path) -> int:
+    """secim.json reason and ozet.md again from the saved izgara.csv (no new run; the choice must not change)."""
+    files = [folder / n for n in ("izgara.csv", "secim.json")]
+    if not all(f.is_file() for f in files):
+        print(f"Kayıtlı seçim yok ({folder}).")
+        return 1
+    table = pd.read_csv(files[0], encoding="utf-8-sig")
+    result = json.loads(files[1].read_text(encoding="utf-8"))
+    chosen, reason = choose(table)
+    if chosen.as_dict() != result["secilen"]:
+        print("Kayıtlı seçim ile yeniden hesaplanan seçim farklı; dosyalar değiştirilmedi.")
+        return 1
+    note = (f"Gerekçe metni ve bu özet {datetime.now().date().isoformat()} tarihinde kayıtlı izgara.csv'den yeniden "
+            f"yazıldı (koşu {result['kod']}; koşu tekrarlanmadı, seçim değişmedi).")
+    result.update(gerekce=reason, yeniden_yazim=note)
+    files[1].write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_summary(folder, table, chosen, reason, result["model"], result["kod"], result["n_goruntu"],
+                  result["hata_sayisi"], [note])
+    with (folder / "kosular.log").open("a", encoding="utf-8") as log:
+        log.write(f"{datetime.now().isoformat(timespec='seconds')}\tyeniden yazım: secim.json gerekçesi ve ozet.md "
+                  f"kayıtlı izgara.csv'den (koşu {result['kod']}; yeni koşu yok)\n")
+    print(reason)
+    return 0
+
+
 def run(root: Path, folder: Path, cfg: ImageConfig, prob_fn: Prob, threshold: float, model: dict,
         limit: int | None = None) -> dict | None:
     cfg = experiment_config(cfg)
@@ -138,7 +204,7 @@ def run(root: Path, folder: Path, cfg: ImageConfig, prob_fn: Prob, threshold: fl
     chosen, reason = choose(table)
     write_csv(per, folder / "per_image.csv", DATA_LABEL)
     write_csv(table, folder / "izgara.csv", DATA_LABEL)
-    base = table[(table["min_area_px"] == 0) & (~table["split"])].iloc[0]
+    base = table[(table["min_area_px"] == 0) & (~table["split"].astype(bool))].iloc[0]
     best = table.loc[table["bant_F1"].idxmax()]
     sel = table[[PostSettings.from_dict(r) == chosen for r in table.to_dict("records")]].iloc[0]
     result = {"secilen": chosen.as_dict(), "secilen_aciklama": chosen.label(), "gerekce": reason,
@@ -148,20 +214,7 @@ def run(root: Path, folder: Path, cfg: ImageConfig, prob_fn: Prob, threshold: fl
               "tarih": datetime.now().isoformat(timespec="seconds"), "kural": f"en yüksek val bant F1; son işlemesizden "
               f"< {MIN_GAIN} iyi ise son işleme yok; eşitlikte daha basit ayar", "sinirli_kosu": limit}
     (folder / "secim.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    top = table.sort_values("bant_F1", ascending=False).head(10)
-    lines = [f"### U-Net son işleme ayar seçimi ({model['dosya']})\n",
-             f"Veri: {DATA_LABEL}, n = {len(pairs)}. Kod: `{state}`. Model SHA-256: `{model['sha256'][:16]}…`.\n",
-             f"**Seçilen:** {chosen.label()}. Gerekçe: {reason}.\n",
-             "| # | Ayar | Bant P | Bant R | Bant F1 | Şerit F1 |", "|---|---|---|---|---|---|"]
-    lines += [f"| {int(r.ayar)} | {r.aciklama} | {r.bant_P:.3f} | {r.bant_R:.3f} | {r.bant_F1:.3f} | {r.serit_F1:.3f} |"
-              for r in top.itertuples(index=False)]
-    lines += [f"| — | son işleme yok (karşılaştırma) | {base['bant_P']:.3f} | {base['bant_R']:.3f} | "
-              f"{base['bant_F1']:.3f} | {base['serit_F1']:.3f} |", "",
-              f"- {NOTE_VAL}", "- Izgara ve seçim kuralı koşudan önce sabitlendi (betiğin başındaki açıklama).",
-              "- Yöntem: U-Net şerit + U-Net bant (b), şeritler ve bantlar son işlenmiş maskeden. Etiketler Deney 2/6 "
-              "kurallarıyla; tolerans config evaluate.tolerance_px. Hata veren görüntü: "
-              f"{result['hata_sayisi']}.", f"- Kaynak: {SOURCE}."]
-    (folder / "ozet.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_summary(folder, table, chosen, reason, model, state, len(pairs), result["hata_sayisi"])
     write_params(folder, "U-Net son işleme ayar seçimi (val)", {
         "kod": state, "model": model, "veri_koku": str(root), "n_goruntu": len(pairs), "izgara_boyu": len(table),
         "tolerans_px": cfg.tolerance_px, "unet": {"girdi": cfg.unet.input, "tta": cfg.unet.tta},
@@ -178,11 +231,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", type=Path, default=None, help="U-Net ağırlık dosyası (varsayılan config unet.model_file)")
     p.add_argument("--cache", type=Path, default=DEFAULT_CACHE, help="olasılık haritası önbelleği (repo dışı)")
     p.add_argument("--limit", type=int, default=None, help="yalnız ilk N görüntü (test için)")
+    p.add_argument("--yeniden-yaz", action="store_true", help="yeni koşu yok: kayıtlı izgara.csv'den gerekçe + ozet.md")
     args = p.parse_args(argv)
     cfg = load_image_config()
     model_file = args.model or ROOT / cfg.unet.model_file
     model_file = model_file if model_file.is_absolute() else ROOT / model_file
     folder = Path(args.out) if args.out else RESULTS / NAME / model_file.stem
+    if args.yeniden_yaz:
+        return rewrite(folder)
     folder.mkdir(parents=True, exist_ok=True)
     try:
         predictor = ProbPredictor(model_file, args.cache)
@@ -198,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-__all__ = ["choose", "grid", "run", "val_pairs", "evaluate_grid", "file_sha256"]
+__all__ = ["choose", "grid", "ordered", "rewrite", "run", "val_pairs", "evaluate_grid", "file_sha256"]
 
 if __name__ == "__main__":
     raise SystemExit(main())

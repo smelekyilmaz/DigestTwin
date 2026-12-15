@@ -1,0 +1,24 @@
+{
+  "secilen": {
+    "min_area_px": 0,
+    "split": false,
+    "split_prominence": 0.1,
+    "split_min_distance_px": 5
+  },
+  "secilen_aciklama": "son işleme yok",
+  "gerekce": "en iyi F1 0.6981; bu F1'e 4 ayar eşit olarak sahip, kurala göre en basiti: bölme (belirginlik 0.1, aralık 5 px); son işlemesiz F1 0.6935, fark +0.0046 < 0.005; son işleme yok seçildi",
+  "val_bant_F1_secilen": 0.6934875534322354,
+  "val_bant_F1_son_islemesiz": 0.6934875534322354,
+  "val_bant_F1_en_iyi": 0.698136645962733,
+  "n_goruntu": 47,
+  "hata_sayisi": 0,
+  "model": {
+    "dosya": "models/digesttwin_unet_v2.pt",
+    "sha256": "796ec437cccf80efbd9c42e6b51d16763adfa1b6f41ae4972d9f0b1f32a32191"
+  },
+  "kod": "6ac2454",
+  "tarih": "2026-12-15T21:45:15",
+  "kural": "en yüksek val bant F1; son işlemesizden < 0.005 iyi ise son işleme yok; eşitlikte daha basit ayar",
+  "sinirli_kosu": null,
+  "yeniden_yazim": "Gerekçe metni ve bu özet 2026-12-15 tarihinde kayıtlı izgara.csv'den yeniden yazıldı (koşu 6ac2454; koşu tekrarlanmadı, seçim değişmedi)."
+}
