@@ -110,6 +110,18 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"] {{
     background: #f4f2ff; border-radius: 18px; padding: 1.3rem 1.4rem; border: 1px solid #d9d3fb;
 }}
 .st-key-dt_best_ga [data-testid="stMetricValue"] {{ font-size: 2.2rem; font-weight: 800; color: {PRIMARY_DARK}; }}
+/* comparison: score card and colour bar (continuous scale, no thresholds) */
+.st-key-dt_score_card {{
+    background: {CARD_BG}; border-radius: 18px; padding: 1.3rem 1.5rem; border: 1px solid #d9d3fb;
+    box-shadow: 0 2px 12px rgba(23, 36, 60, 0.07);
+}}
+.st-key-dt_score_card [data-testid="stMetricValue"] {{ font-size: 2.2rem; font-weight: 800; color: {PRIMARY_DARK}; }}
+.dt-scorebar {{
+    position: relative; height: 18px; border-radius: 9px; overflow: hidden; margin: 0.3rem 0 0.2rem 0;
+    background: linear-gradient(90deg, #d64545 0%, #e8a33d 50%, #2e9e5b 100%);
+}}
+.dt-scorebar-rest {{ position: absolute; right: 0; top: 0; bottom: 0; background: #e6eaf3; }}
+.dt-scorebar-scale {{ display: flex; justify-content: space-between; font-size: 0.85rem; color: {MUTED}; }}
 </style>
 """
 

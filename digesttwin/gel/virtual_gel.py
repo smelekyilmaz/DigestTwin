@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import io
 import math
+import textwrap
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -270,8 +271,13 @@ def draw_gel(result: GelResult, visual: GelVisual | None = None) -> Figure:
     fig, ax = plt.subplots(figsize=(width, visual.height_in))
     fig.patch.set_facecolor(visual.background)
     ax.set_facecolor(visual.background)
-    ax.set_xlim(-0.9, n)
-    ax.set_ylim(1.02, -0.06)
+    # Drawing only: lanes are centred (equal free space left and right, ladder labels fit on the left).
+    span = width / visual.lane_width_in
+    left, right = n / 2 - span / 2, n / 2 + span / 2
+    names = [textwrap.wrap(lay.lane.name, 14)[:3] or [""] for lay in result.layouts]
+    lines = max((len(w) for w in names), default=1)
+    ax.set_xlim(left, right)
+    ax.set_ylim(1.02, -0.05 - 0.032 * lines)  # room for the lane names above the wells
     ax.set_xticks([])
     ax.set_yticks([])
     for spine in ax.spines.values():
@@ -279,11 +285,12 @@ def draw_gel(result: GelResult, visual: GelVisual | None = None) -> Figure:
 
     core_alpha, glow_alpha = _band_alpha(visual)
     half = 0.36
+    label_bp = visual.show_band_labels or result.ladder is None  # without a ladder the bands carry their bp
     for i, lay in enumerate(result.layouts):
         x = i + 0.5
         ax.add_patch(Rectangle((x - half, 0.0), 2 * half, 0.025, color=visual.well_color))
-        ax.text(x, -0.015, lay.lane.name, ha="center", va="bottom", fontsize=7, color=visual.text_color,
-                rotation=30 if len(lay.lane.name) > 8 else 0, rotation_mode="anchor")
+        ax.text(x, -0.012, "\n".join(names[i]), ha="center", va="bottom", fontsize=7, color=visual.text_color,
+                linespacing=1.1)
         for band in lay.bands:
             t = visual.band_thickness
             if glow_alpha > 0:
@@ -293,7 +300,7 @@ def draw_gel(result: GelResult, visual: GelVisual | None = None) -> Figure:
                                    alpha=core_alpha, linewidth=0))
             if lay.lane.source == SOURCE_LADDER:
                 ax.text(-0.05, band.d, str(band.members[0]), ha="right", va="center", fontsize=6, color=visual.text_color)
-            elif visual.show_band_labels:
+            elif label_bp:
                 ax.text(x + half + 0.03, band.d, "+".join(str(m) for m in band.members), ha="left", va="center",
                         fontsize=5, color=visual.text_color)
         if lay.above:
@@ -306,8 +313,9 @@ def draw_gel(result: GelResult, visual: GelVisual | None = None) -> Figure:
             ax.text(x, 0.5, lay.lane.note, ha="center", va="center", fontsize=6, color=visual.marker_color,
                     rotation=90, wrap=True)
 
-    ax.text(n, 1.0, "SİMÜLASYON", ha="right", va="bottom", fontsize=9, fontweight="bold", color=visual.marker_color)
-    ax.text(-0.9, 1.0, f"d = a − b·log10(bp) · ölçek: {result.scale.bp_max:g}–{result.scale.bp_min:g} bp"
+    ax.text(right - 0.1, 1.0, "SİMÜLASYON", ha="right", va="bottom", fontsize=9, fontweight="bold",
+            color=visual.marker_color)
+    ax.text(left + 0.1, 1.0, f"d = a − b·log10(bp) · ölçek: {result.scale.bp_max:g}–{result.scale.bp_min:g} bp"
             f"{'' if result.ladder else ' (merdiven yok)'} · ▲/▼ = ölçek dışı parça",
             ha="left", va="bottom", fontsize=5, color=visual.text_color)
     fig.tight_layout(pad=0.4)

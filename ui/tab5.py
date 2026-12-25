@@ -18,8 +18,9 @@ from digesttwin.enzymes import load_catalog
 from digesttwin.compare.fuzzy import INPUT_LABELS, INPUT_NAMES, SCALE_FORMULA, SCORE_NOTE, FuzzyConfig, describe_rules, load_fuzzy_config, membership_curves
 from digesttwin.compare.report import collect, to_html, to_markdown
 from digesttwin.exceptions import DigestTwinError
-from digesttwin.gel.virtual_gel import SOURCE_DIGEST, SOURCE_GA, SOURCE_LADDER, GelResult, load_gel_settings
-from digesttwin.image.analysis import RealGelAnalysis
+from digesttwin.gel.virtual_gel import (SOURCE_DIGEST, SOURCE_GA, SOURCE_LADDER, GelResult, GelVisual, draw_gel,
+                                        load_gel_settings, png_bytes)
+from digesttwin.image.analysis import RealGelAnalysis, overlay
 from ui.gel_lanes import current_gel_lanes
 from ui.session import (
     COMPARISON,
@@ -171,34 +172,61 @@ def _membership_figure(cfg: FuzzyConfig, outcome: Outcome) -> plt.Figure:
     return fig
 
 
-def _score_section(cfg: FuzzyConfig, outcome: Outcome) -> None:
-    st.subheader("3. Uyum puanı")
-    st.warning(SCORE_NOTE)
+def _score_bar(score: float) -> str:
+    """Coloured bar: a continuous red–amber–green scale with the unreached part greyed out (no thresholds)."""
+    rest = max(0.0, min(100.0, 100.0 - score))
+    return (f'<div class="dt-scorebar"><div class="dt-scorebar-rest" style="width:{rest:.1f}%"></div></div>'
+            '<div class="dt-scorebar-scale"><span>0</span><span>100</span></div>')
+
+
+def _score_card(outcome: Outcome) -> None:
+    """Big result card: score (0–100) with the app's own category, bar and note; matched/missing/extra counts."""
     f = outcome.fuzzy
+    m = outcome.match
+    with st.container(key="dt_score_card"):
+        left, right = st.columns([3, 2], gap="large")
+        with left:
+            if f.score is None:
+                st.error(f.reason or "Puan hesaplanamadı.")
+            else:
+                st.metric("Uyum puanı (0–100)", f"{f.score:.1f}", f.category, delta_color="off")
+                st.html(_score_bar(f.score))
+            st.caption(SCORE_NOTE)
+        with right:
+            if m is None:
+                st.markdown("_Eşleştirme yapılamadı._")
+            else:
+                st.metric("Eşleşen (yeşil)", len(m.pairs))
+                st.metric("Eksik (kırmızı)", len(m.missing))
+                st.metric("Fazla (turuncu)", len(m.extra))
     cov = outcome.coverage
     if cov is not None:
         st.markdown(f"**Kapsama:** {outcome.match.comparable_expected}/{outcome.total_expected} beklenen bant karşılaştırılabilir "
                     f"({cov:.0%}; eşik {outcome.min_coverage:.0%}, model tercihi).")
     if outcome.coverage_warning:
         st.warning(outcome.coverage_warning)
+    if m is not None:
+        st.caption(f"Karşılaştırma dışı: {len(m.excluded_expected)} beklenen, {len(m.excluded_observed)} gözlenen bant. "
+                   "Birlikte göç eden beklenen parçalar tek bant sayılır.")
+
+
+def _score_details(cfg: FuzzyConfig, outcome: Outcome) -> None:
+    f = outcome.fuzzy
     if f.score is None:
-        st.error(f.reason or "Puan hesaplanamadı.")
         return
-    c1, c2 = st.columns([1, 2])
-    c1.metric("Uyum puanı (0–100)", f"{f.score:.1f}", f.category, delta_color="off")
-    c1.caption(f"Ham ağırlık merkezi {f.raw_score:.2f}; {SCALE_FORMULA} (c_min = {cfg.centroid_bounds[0]:.2f}, "
-               f"c_max = {cfg.centroid_bounds[1]:.2f}: en düşük ve en yüksek çıktı kümesinin ağırlık merkezi).")
-    c1.metric("Basit eşik puanı (ablasyon)", f"{outcome.simple_score:.0f}")
-    rows = []
-    for name in INPUT_NAMES:
-        value = f.inputs.as_dict()[name]
-        mus = ", ".join(f"{k} {v:.2f}" for k, v in f.memberships[name].items() if v > 0) or "—"
-        rows.append({"Girdi": INPUT_LABELS[name], "Değer": round(value, 3), "Üyelik dereceleri": mus})
-    c2.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-    c2.markdown("**Tetiklenen kurallar:** " + ", ".join(f"{rid} (derece {deg:.2f} → {out})" for rid, deg, out in f.fired))
-    for note in f.inputs.notes:
-        c2.caption(note)
-    with st.expander("Puan nasıl hesaplandı?"):
+    with st.expander("Puan ayrıntıları ve puan nasıl hesaplandı?"):
+        st.caption(f"Ham ağırlık merkezi {f.raw_score:.2f}; {SCALE_FORMULA} (c_min = {cfg.centroid_bounds[0]:.2f}, "
+                   f"c_max = {cfg.centroid_bounds[1]:.2f}: en düşük ve en yüksek çıktı kümesinin ağırlık merkezi).")
+        st.metric("Basit eşik puanı (ablasyon)", f"{outcome.simple_score:.0f}")
+        rows = []
+        for name in INPUT_NAMES:
+            value = f.inputs.as_dict()[name]
+            mus = ", ".join(f"{k} {v:.2f}" for k, v in f.memberships[name].items() if v > 0) or "—"
+            rows.append({"Girdi": INPUT_LABELS[name], "Değer": round(value, 3), "Üyelik dereceleri": mus})
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+        st.markdown("**Tetiklenen kurallar:** " + ", ".join(f"{rid} (derece {deg:.2f} → {out})" for rid, deg, out in f.fired))
+        for note in f.inputs.notes:
+            st.caption(note)
         st.markdown(
             "Mamdani bulanık çıkarımı: girdiler üçgen/yamuk üyelik fonksiyonlarıyla bulanıklaştırılır; her kuralın derecesi "
             "koşullarının en küçüğüdür (VE = min); kural çıktıları birleştirilir (max) ve ağırlık merkezi puanı verir. "
@@ -207,6 +235,22 @@ def _score_section(cfg: FuzzyConfig, outcome: Outcome) -> None:
         fig = _membership_figure(cfg, outcome)
         st.pyplot(fig)
         plt.close(fig)
+
+
+def _status_style(value: object) -> str:
+    return {STATUS_MATCHED: "background-color: #dff3e4; color: #14532d", STATUS_MISSING: "background-color: #fbe0e0; color: #7f1d1d",
+            STATUS_EXTRA: "background-color: #ffe9d2; color: #7c2d12"}.get(value, "")
+
+
+def _matching_table(outcome: Outcome) -> None:
+    table = outcome.table()
+    if table.empty:
+        return
+    st.subheader("Eşleştirme tablosu")
+    st.dataframe(table.style.format(na_rep="—", precision=2).map(_status_style, subset=["Durum"]),
+                 hide_index=True, width="stretch")
+    st.caption("Durum: eşleşti (yeşil), eksik (kırmızı: beklenen bant jelde yok), fazla (turuncu: beklenmeyen bant), "
+               "karşılaştırma dışı (renksiz).")
 
 
 def source_markdown(source: str) -> str:
@@ -222,7 +266,9 @@ def _methylation_table() -> dict[str, dict[str, str]]:
 
 
 def _expert_section(outcome: Outcome) -> None:
-    st.subheader("4. Uzman sistem: olası açıklamalar")
+    st.subheader("Olası nedenler")
+    st.caption("Uzman sistemin (kural tabanı) önerdiği olası açıklamalar; kesin tanı değildir. Her kartta gözlem, "
+               "sınırlılık ve kaynak yazar.")
     ex = outcome.expert
     if ex is None:
         st.markdown("_Uzman sistem çalıştırılmadı: veri yetersiz._")
@@ -246,10 +292,34 @@ def _expert_section(outcome: Outcome) -> None:
     st.caption("Açıklamalar olası açıklamalardır, kesin neden değildir.")
 
 
+def _report_images(analysis: RealGelAnalysis) -> tuple[bytes | None, bytes | None]:
+    """PNG of the current virtual gel (None if there is no valid gel) and of the marked real gel (drawing only)."""
+    gel = current_gel(st.session_state)
+    gel_png = None
+    if gel is not None:
+        fig = draw_gel(gel, GelVisual())
+        gel_png = png_bytes(fig, dpi=150)
+        plt.close(fig)
+    ladder_lane = analysis.ladder_lane if analysis.ladder is not None else None
+    rgb = overlay(analysis.processed.image, analysis.lanes, analysis.bands, ladder_lane)
+    if rgb.shape[1] > 1000:  # keep the report file small
+        scale = 1000 / rgb.shape[1]
+        rgb = cv2.resize(rgb, (1000, max(1, round(rgb.shape[0] * scale))), interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".png", cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+    return gel_png, (buf.tobytes() if ok else None)
+
+
+ABOUT = ("**Bu modül ne yapar:** Hesaplanan bantları jelde bulunan bantlarla eşleştirir, uyum puanı verir ve farkların "
+         "olası nedenlerini gösterir.")
+TECHNICAL_ABOUT = ("Beklenen (hesaplanan) bantları gözlenen (gerçek jel) bantlarla Macar algoritmasıyla eşleştirir, bulanık "
+                   "mantıkla 0–100 uyum puanı verir ve kural tabanından olası açıklamaları gösterir.")
+
+
 def render() -> None:
     st.title(MENU_LABELS[MODULE_COMPARE])
-    st.markdown("**Bu modül ne yapar:** Beklenen (hesaplanan) bantları gözlenen (gerçek jel) bantlarla Macar algoritmasıyla eşleştirir, bulanık mantıkla 0–100 uyum puanı verir ve kural tabanından olası açıklamaları gösterir.")
-    st.warning(SCORE_NOTE)
+    st.markdown(ABOUT)
+    with st.expander("Teknik açıklama (Macar algoritması, bulanık mantık, uzman sistem)"):
+        st.markdown(TECHNICAL_ABOUT)
     try:
         fuzzy_cfg = load_fuzzy_config()
         rules = load_rules()
@@ -260,23 +330,24 @@ def render() -> None:
 
     sources = expected_sources(st.session_state)
     analysis: RealGelAnalysis | None = st.session_state.get(REALGEL_RESULT)
+    if not sources or analysis is None:
+        st.caption(SCORE_NOTE)
     if not sources:
-        st.markdown("_Beklenen sonuç yok: önce 01'de kesim yapın veya 02'de optimizasyon çalıştırın._")
+        st.info("Beklenen sonuç yok: önce 01'de kesim yapın veya 02'de optimizasyon çalıştırın.")
         b1, b2, _ = st.columns([1, 1, 1])
         with b1:
             nav_button(MODULE_DNA, "goto_dna_tab5")
         with b2:
             nav_button(MODULE_GA, "goto_ga_tab5")
     if analysis is None:
-        st.markdown("_Gözlenen sonuç yok: önce 04'te bir jel görüntüsü analiz edin._")
+        st.info("Gözlenen sonuç yok: önce 04'te bir jel görüntüsü analiz edin.")
         nav_button(MODULE_REALGEL, "goto_realgel_tab5")
     if not sources or analysis is None:
         invalidate_result(st.session_state, COMPARISON, None)
         st.markdown("_Henüz hesaplanmadı._")
         return
 
-    st.subheader("1. Karşılaştırılanlar")
-    c1, c2, c3 = st.columns([2, 2, 1])
+    c1, c2 = st.columns(2)
     labels = list(sources)
     _widget("cmp_source", labels[0], labels)
     choice = c1.radio("Beklenen kaynak", labels, key="cmp_source")
@@ -289,17 +360,17 @@ def render() -> None:
     _widget("cmp_lane", names[0], names)
     lane_name = c2.selectbox("Gözlenen şerit (Modül 04)", names, key="cmp_lane")
     remember_widget(st.session_state, "cmp_lane", lane_name)
-    _widget("cmp_tol", float(fuzzy_cfg.tolerance_pct))
-    tol = c3.number_input("Tolerans (% bp)", 1.0, 50.0, step=1.0, key="cmp_tol")
-    remember_widget(st.session_state, "cmp_tol", tol)
+    with st.expander("Gelişmiş ayarlar (tolerans)"):
+        _widget("cmp_tol", float(fuzzy_cfg.tolerance_pct))
+        tol = st.number_input("Tolerans (% bp)", 1.0, 50.0, step=1.0, key="cmp_tol",
+                              help="Beklenen ve gözlenen bp arasındaki en büyük göreli fark (model tercihi; config/fuzzy.yaml).")
+        remember_widget(st.session_state, "cmp_tol", tol)
     src = sources[choice]
     record = st.session_state.get(DNA_RECORD)
     st.caption(f"DNA: {record.name if record else '—'} ({len(record.sequence) if record else '—'} bp, "
                f"{'halkasal' if st.session_state.get(DNA_CIRCULAR) else 'doğrusal'}; kaynak: "
                f"{DNA_SOURCE_LABELS.get(st.session_state.get(DNA_SOURCE) or DNA_SOURCE_UNKNOWN)}) · enzimler: {', '.join(src['enzymes'])} · "
                f"görüntü: {analysis.image_name} · veri etiketi: **{analysis.data_label}**")
-    if analysis.data_label == "sentetik":
-        st.caption("Gözlenen veri SENTETİK: sonuç yazılım testidir, gerçek deney sonucu değildir.")
 
     lane_index = lanes[names.index(lane_name)]
     dna_source = st.session_state.get(DNA_SOURCE) or DNA_SOURCE_UNKNOWN
@@ -315,44 +386,42 @@ def render() -> None:
                           methylation=_methylation_table(), dna_source=dna_source)
         store_result(st.session_state, COMPARISON, outcome, fp)
 
-    st.subheader("2. Beklenen ve gözlenen")
-    k1, k2, k3 = st.columns([1.3, 1, 1])
-    fig = _expected_figure(outcome)
-    k1.pyplot(fig)
-    plt.close(fig)
-    k2.image(_observed_image(analysis, lane_index, outcome),
-             caption="Gözlenen şerit: yeşil eşleşti, turuncu fazla, gri karşılaştırma dışı (bp yazılı)")
-    m = outcome.match
-    if m is None:
-        k3.markdown("_Eşleştirme yapılamadı._")
-    else:
-        k3.metric("Eşleşen (yeşil)", len(m.pairs))
-        k3.metric("Eksik (kırmızı)", len(m.missing))
-        k3.metric("Fazla (turuncu)", len(m.extra))
-        k3.caption(f"Karşılaştırma dışı: {len(m.excluded_expected)} beklenen, {len(m.excluded_observed)} gözlenen bant. "
-                   "Birlikte göç eden beklenen parçalar tek bant sayılır.")
-    table = outcome.table()
-    if not table.empty:
-        st.dataframe(table, hide_index=True, width="stretch")
-    fig = _bp_chart(outcome)
-    st.pyplot(fig)
-    plt.close(fig)
+    st.subheader("Sonuç")
+    if analysis.data_label == "sentetik":
+        st.warning("**Sentetik örnek, gerçek deney değildir.** Gözlenen veri SENTETİK: sonuç yazılım testidir, "
+                   "gerçek deney sonucu değildir.")
+    _score_card(outcome)
+    _score_details(fuzzy_cfg, outcome)
+    _matching_table(outcome)
 
-    _score_section(fuzzy_cfg, outcome)
+    with st.expander("Bant çizimleri (beklenen bantlar, gözlenen şerit, bp karşılaştırması)"):
+        k1, k2, k3 = st.columns([1.3, 1, 1.6])
+        fig = _expected_figure(outcome)
+        k1.pyplot(fig)
+        plt.close(fig)
+        k2.image(_observed_image(analysis, lane_index, outcome),
+                 caption="Gözlenen şerit: yeşil eşleşti, turuncu fazla, gri karşılaştırma dışı (bp yazılı)")
+        fig = _bp_chart(outcome)
+        k3.pyplot(fig)
+        plt.close(fig)
+
     _expert_section(outcome)
 
-    st.subheader("5. Rapor")
+    st.subheader("Rapor")
+    gel_png, marked_png = _report_images(analysis)
     report = collect(analysis_id=fp[:12], record=record, circular=bool(st.session_state.get(DNA_CIRCULAR)),
                      digest=src.get("digest"), ga=st.session_state.get(GA_RESULT), gel=current_gel(st.session_state),
-                     real=analysis, outcome=outcome,
+                     real=analysis, outcome=outcome, gel_png=gel_png, marked_png=marked_png,
                      parameters={"Tolerans (% bp)": tol, "Birlikte göç eşiği (log10)": gel_cfg.comigration_log10_threshold,
                                  "fuzzy.yaml kaynağı": fuzzy_cfg.source, "expert_rules.yaml kaynağı": rules.source or "—",
                                  "Etkin uzman kuralı": len(rules.active)})
-    r1, r2, r3 = st.columns(3)
-    r1.download_button("Rapor (HTML)", to_html(report).encode("utf-8"), f"digesttwin_rapor_{fp[:8]}.html", "text/html",
-                       key="dl_report_html")
+    r1, r2, r3 = st.columns([2, 1, 1])
+    r1.download_button("Raporu indir (HTML)", to_html(report).encode("utf-8"), f"digesttwin_rapor_{fp[:8]}.html",
+                       "text/html", key="dl_report_html", type="primary", width="stretch",
+                       help="Tek HTML dosyası; internetsiz açılır, tarayıcıdan yazdırılıp PDF yapılabilir.")
     r2.download_button("Rapor (Markdown)", to_markdown(report).encode("utf-8"), f"digesttwin_rapor_{fp[:8]}.md",
-                       "text/markdown", key="dl_report_md")
+                       "text/markdown", key="dl_report_md", width="stretch")
     r3.download_button("Sonuç özeti (JSON)", json.dumps(outcome.summary(), ensure_ascii=False, indent=2).encode("utf-8"),
-                       f"digesttwin_karsilastirma_{fp[:8]}.json", "application/json", key="dl_compare_json")
-    st.caption("Rapor internetsiz açılır; kullanıcı girdileri kaçışlanır (escape). Olmayan bölümler 'mevcut değil' yazar.")
+                       f"digesttwin_karsilastirma_{fp[:8]}.json", "application/json", key="dl_compare_json", width="stretch")
+    st.caption("Rapor yalnızca bu oturumdaki sonuçları içerir; olmayan bölümler 'hesaplanmadı' yazar. Kullanıcı girdileri "
+               "kaçışlanır (escape). Sanal jel ve işaretli jel dosyanın içine gömülüdür; internet gerekmez.")

@@ -24,6 +24,7 @@ from ui.session import (
     invalidate_dna_dependents,
 )
 
+GEL_PRIMARY_SEEN = "p_gel_primary_seen"  # default lanes already offered once
 GEL_LANES_PERSIST = "p_gel_lanes"  # persistent copy of the lane multiselect ("gel_lanes")
 GEL_LANES_WIDGET = "gel_lanes"
 NAV_KEY = "nav_module"
@@ -96,11 +97,26 @@ def build_candidates(state: MutableMapping[str, Any]) -> dict[str, LaneCandidate
     return out
 
 
+def with_new_primaries(state: MutableMapping[str, Any], candidates: dict[str, LaneCandidate],
+                       selected: list[str] | None) -> list[str]:
+    """Gel selection plus every default lane (Module 01 result, GA recommendation) not offered before.
+
+    A default lane the user removed is not added again; a new result (new id) is selected once by default.
+    """
+    seen = set(state.get(GEL_PRIMARY_SEEN) or ())
+    ids = list(selected or [])
+    for cid, cand in candidates.items():
+        if cand.primary and cid not in seen and cid not in ids:
+            ids.append(cid)
+    state[GEL_PRIMARY_SEEN] = sorted(seen | {cid for cid, c in candidates.items() if c.primary})
+    return ids
+
+
 def send_to_gel(state: MutableMapping[str, Any], lane_id: str | None) -> None:
     """Button callback: add the lane to the gel selection and switch to Module 03."""
     if not lane_id:
         return
-    ids = list(state.get(GEL_LANES_PERSIST) or [])
+    ids = with_new_primaries(state, build_candidates(state), state.get(GEL_LANES_PERSIST))
     if lane_id not in ids:
         ids.append(lane_id)
     state[GEL_LANES_PERSIST] = ids[-MAX_LANES:]

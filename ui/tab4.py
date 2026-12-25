@@ -585,7 +585,6 @@ def render() -> None:
         method = _calibration_method(cfg.default_method)
 
     with card_ladder:
-        st.markdown("**Merdiven**")
         ladder = _ladder_select(is_synthetic, label)
 
     common = dict(image_name=img.name, image_sha=img.sha256, processed=processed, lanes=lanes, bands=bands,
@@ -617,12 +616,13 @@ def render() -> None:
     if current_result(st.session_state, REALGEL, fp) is None:
         store_result(st.session_state, REALGEL, analysis, fp)
 
-    rgb = overlay(processed.image, lanes, bands, analysis.ladder_lane)
+    # Drawing only: without a chosen ladder no lane is shown as the (yellow) ladder lane; the analysis is unchanged.
+    rgb = overlay(processed.image, lanes, bands, analysis.ladder_lane if ladder is not None else None)
     with gel_col:
         st.subheader("İşaretli jel")
         shown = rgb
         if mask is not None:  # classic method: no mask, no option
-            _widget("gel4_tint_mask", False)
+            _widget("gel4_tint_mask", True)
             tint = st.checkbox("Modelin bulduğu bantları renklendir", key="gel4_tint_mask",
                                help="Modelin bant maskesini yarı saydam kırmızıyla gösterir (yalnızca görüntü; "
                                     "ölçümleri değiştirmez, model yeniden çalışmaz).")
@@ -647,7 +647,7 @@ def render() -> None:
 
     with details:
         if analysis.calibration is None:
-            if not analysis.needs_mapping:
+            if not analysis.needs_mapping and ladder is not None:  # "no ladder" is said once, in the result card
                 st.info(analysis.calibration_note)
         else:
             cal = analysis.calibration
@@ -661,12 +661,12 @@ def render() -> None:
             st.pyplot(fig)
             plt.close(fig)
 
-        st.subheader("Bant tablosu")
         table = analysis.table()
-        if table.empty:
-            st.markdown("_Bant yok._")
-        else:
-            st.dataframe(table, hide_index=True, width="stretch")
+        with st.expander(f"Bant tablosu ({len(table)} satır)"):
+            if table.empty:
+                st.markdown("_Bant yok._")
+            else:  # empty cells show "—" on screen; the CSV download keeps the table as it is
+                st.dataframe(table.style.format(na_rep="—", precision=2), hide_index=True, width="stretch")
         _metrics(analysis)
 
         payload = {"görüntü": img.name, "sha256": img.sha256, "veri_etiketi": tag, "ön_işleme": asdict(settings),

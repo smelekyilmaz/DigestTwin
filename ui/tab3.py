@@ -22,7 +22,8 @@ from digesttwin.gel.virtual_gel import (
     png_bytes,
 )
 from digesttwin.optimize.fitness import load_fitness_config
-from ui.gel_lanes import GEL_LANES_PERSIST, GEL_LANES_WIDGET, MAX_LANES, LaneCandidate, build_candidates
+from ui.gel_lanes import (GEL_LANES_PERSIST, GEL_LANES_WIDGET, MAX_LANES, LaneCandidate, build_candidates,
+                          with_new_primaries)
 from ui.session import GEL, current_result, gel_fingerprint, invalidate_result, remember_widget, restore_widget, store_result
 from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_REALGEL, nav_button
 
@@ -38,9 +39,8 @@ def order_lanes(ids: list[str], meta: dict[str, dict]) -> list[str]:
 
 
 def _select_lanes(candidates: dict[str, LaneCandidate], limit: int) -> list[str]:
-    persisted = st.session_state.get(GEL_LANES_PERSIST)
-    if persisted is None:  # first visit: Module 01 result and GA recommendation
-        persisted = [c.id for c in candidates.values() if c.primary]
+    # Module 01 result and GA recommendation are selected by default when they appear (both if both exist)
+    persisted = with_new_primaries(st.session_state, candidates, st.session_state.get(GEL_LANES_PERSIST))
     dropped = [i for i in persisted if i not in candidates]
     if dropped:
         st.info(f"Kaynak sonuç değiştiği veya geçersiz sayıldığı için {len(dropped)} şerit kaldırıldı.")

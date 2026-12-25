@@ -877,3 +877,16 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   (`ui/mask_overlay.py`; yalnızca çizim, model yeniden çalışmaz; klasik yöntemde görünmez).
 - 1_Thermo.tif: 12 şerit / 218 bant (değişmedi).
 - Testler: `test_demo.py` puan etiketi beklentisi güncellendi ("Uygunluk puanı (0–1)" = "0.95"); 4 yeni test. 446 test geçti.
+
+## Arayüz yenileme, 4. parça (dal: `arayuz-yenileme`)
+
+- Modül 3: sanal jelde şeritler ortalı, şerit adları kuyucuğun üstünde, merdiven yokken bantların yanında bp
+  (`draw_gel`, yalnızca çizim; göç hesabı, konumlar ve CSV değişmedi). 01 kesimi ve GA önerisi ikisi de varsayılan seçili
+  (`with_new_primaries`; kullanıcının kaldırdığı şerit geri gelmez).
+- Modül 4: renklendirme varsayılan açık; "Merdiven seçilmedi" yalnızca kartta; merdiven yokken 1. şerit mavi çizilir
+  (analiz aynı); bant tablosu kapalı bölümde, boş hücrede "—".
+- Modül 5: büyük puan kartı (uygulamanın kendi kategorisi, eşiksiz renk çubuğu, puan notu, eşleşen/eksik/fazla),
+  renkli + yazılı eşleştirme tablosu, "Olası nedenler", sentetik uyarısı, tolerans "Gelişmiş ayarlar"da.
+- Rapor (`digesttwin/compare/report.py`): gömülü sanal jel ve işaretli jel (base64 PNG), yazdırma CSS'i, eksik bölümde
+  "hesaplanmadı", kalibrasyon durumu, beklenen parçalar, veri kaynağı, sentetik bandı. "Raporu indir (HTML)".
+- Testler: `test_ui_tab5.py` düğme etiketi güncellendi; yeni `tests/test_report.py` (4) ve 4 arayüz testi. 454 test geçti.

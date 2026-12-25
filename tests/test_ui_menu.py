@@ -168,3 +168,49 @@ def test_module_04_tint_option_only_with_model_mask() -> None:
     assert not any(c.key == "gel4_tint_mask" for c in at.checkbox)  # classic: no mask, no option
     metrics = {m.label: m.value for m in at.metric}
     assert int(metrics["Şerit sayısı"]) > 0 and int(metrics["Bant sayısı"]) > 0
+
+
+def test_module_03_selects_digest_and_ga_lanes_by_default() -> None:
+    at = _digest()
+    at = goto(at, MODULE_GA, timeout=T)
+    at.button(key="run_ga").click().run(timeout=T)
+    at = goto(at, MODULE_GEL, timeout=T)
+    chosen = at.multiselect(key="gel_lanes").value
+    assert len(chosen) == 2 and any(c.startswith("digest:") for c in chosen) and any(c.startswith("ga:") for c in chosen)
+
+
+def test_virtual_gel_labels_bands_with_bp_without_ladder() -> None:
+    import matplotlib.pyplot as plt
+
+    from digesttwin.gel.virtual_gel import SOURCE_DIGEST, GelVisual, Lane, compute_gel, draw_gel, load_gel_settings
+    cfg, _ = load_gel_settings()
+    result = compute_gel([Lane("01: XbaI + SmaI uzun ad", (250, 1500), SOURCE_DIGEST)], None, cfg, (100, 10000), "test")
+    fig = draw_gel(result, GelVisual())
+    texts = [t.get_text() for t in fig.axes[0].texts]
+    plt.close(fig)
+    assert "250" in texts and "1500" in texts  # bp next to the bands although no ladder is chosen
+    left, right = fig.axes[0].get_xlim()
+    assert abs((0.5 - left) - (right - 0.5)) < 1e-9  # the single lane is centred
+
+
+def test_module_04_tint_on_by_default_and_band_table_closed() -> None:
+    at = goto(AppTest.from_file(APP).run(timeout=T), MODULES[3], timeout=T)
+    at.button(key="gel4_syn_make").click().run(timeout=T)
+    assert at.checkbox(key="gel4_tint_mask").value is True
+    assert any(e.label.startswith("Bant tablosu") for e in at.expander)
+
+
+def test_module_05_empty_shows_buttons_and_synthetic_banner_after_flow() -> None:
+    at = goto(AppTest.from_file(APP).run(timeout=T), MODULES[4], timeout=T)
+    assert at.button(key="goto_dna_tab5") and at.button(key="goto_realgel_tab5")
+    at = open_module_01(APP, timeout=T)
+    at.button(key="load_demo").click().run(timeout=T)  # synthetic 2 000 bp demo DNA
+    at.button(key="run_digest").click().run(timeout=T)
+    at.button(key="send_gel_tab1").click().run(timeout=T)
+    at = goto(at, MODULES[3], timeout=T)
+    at.button(key="gel4_syn_make").click().run(timeout=T)
+    at.button(key="send_compare").click().run(timeout=T)
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("Sentetik örnek, gerçek deney değildir" in w.value for w in at.warning)
+    assert any(e.label.startswith("Gelişmiş ayarlar") for e in at.expander)
+    assert at.get("download_button")[0].proto.label == "Raporu indir (HTML)"
