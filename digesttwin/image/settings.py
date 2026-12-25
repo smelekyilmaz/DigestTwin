@@ -78,15 +78,16 @@ class BandSettings:
     edge_margin_px: int = 0  # peaks closer than this to the gel region's top/bottom edge are not bands
 
 
-BAND_METHODS = ("unet", "classic")
+BAND_METHODS = ("unetpp_v16", "unet", "classic")
 UNET_INPUTS = ("processed_no_invert", "processed_no_median", "raw")
 
 
 @dataclass(frozen=True)
 class UnetSettings:
-    """Turning the DigestTwin U-Net (v2) mask into bands (model preferences, not validated values)."""
-    default_method: str = "unet"  # unet | classic: band detection used by Module 04 by default
-    model_file: str = "models/digesttwin_unet_v2.pt"  # relative to the project root
+    """Band segmentation models (V16.1, v2) and turning their mask into bands (model preferences, not validated values)."""
+    default_method: str = "unetpp_v16"  # unetpp_v16 | unet | classic: band detection used by Module 04 by default
+    model_file: str = "models/digesttwin_unet_v2.pt"  # DigestTwin U-Net (v2), relative to the project root
+    v16_model_file: str = "models/digesttwin_unetpp_v16_1.pt"  # DigestTwin V16.1 (U-Net++), relative to the root
     input: str = "processed_no_invert"  # what the network sees (see config/image.yaml)
     tta: bool = True  # 4 flips averaged (gel_model.predict_probability)
     min_row_cover_frac: float = 0.3  # a row is band if this share of the lane's centre columns is mask
@@ -95,7 +96,7 @@ class UnetSettings:
 
     def __post_init__(self) -> None:
         if self.default_method not in BAND_METHODS:
-            raise ConfigError(f"Bant tespit yöntemi geçersiz: {self.default_method!r} (unet | classic)")
+            raise ConfigError(f"Bant tespit yöntemi geçersiz: {self.default_method!r} (unetpp_v16 | unet | classic)")
         if self.input not in UNET_INPUTS:
             raise ConfigError(f"U-Net girdisi geçersiz: {self.input!r} (processed_no_invert | processed_no_median | raw)")
 

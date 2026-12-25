@@ -1,7 +1,9 @@
-"""Lanes and bands from the DigestTwin U-Net (v2) mask.
+"""Lanes and bands from a band-segmentation mask: DigestTwin V16.1 (U-Net++) or U-Net (v2).
 
-The network itself lives in ``gel_model.py`` (project root, PyTorch); this module
-does not import torch. It only turns a band mask (1 = band, 0 = background, same
+The networks live in ``gel_model_v16.py`` (V16.1) and ``gel_model.py`` (v2) in the
+project root (PyTorch); this module imports torch only inside ``model_probability``.
+Each model keeps its own input, scaling and threshold (V16.1: raw cropped/rotated
+image, its own ``prepare_image``, prob >= 0.55; v2: ``network_input``, prob > 0.5). It only turns a band mask (1 = band, 0 = background, same
 size and coordinates as the processed image) into the ``DetectedBand`` list the
 rest of Module 04 already uses, so lanes, calibration, Module 05 and the report
 work unchanged.
@@ -34,37 +36,92 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
+import cv2
 from scipy import ndimage as ndi
 
 from digesttwin.image.bands import DetectedBand, edge_limits, lane_band_profile, normalise
 from dataclasses import replace
 
 from digesttwin.image.lanes import LaneBox, LaneResult
-from digesttwin.image.preprocess import preprocess
+from digesttwin.image.preprocess import _crop_box, preprocess
 from digesttwin.image.settings import BandSettings, LaneSettings, PreprocessSettings, UnetSettings
 from digesttwin.image.unet_post import PostSettings, split_run
 
 ROOT = Path(__file__).resolve().parents[2]
+METHOD_V16 = "unetpp_v16"
 METHOD_UNET = "unet"
 METHOD_CLASSIC = "classic"
-METHOD_LABELS = {METHOD_UNET: "DigestTwin U-Net (v2)", METHOD_CLASSIC: "Klasik (profil + tepe bulma)"}
+METHOD_LABELS = {METHOD_V16: "DigestTwin V16.1 (U-Net++)", METHOD_UNET: "DigestTwin U-Net (v2)",
+                 METHOD_CLASSIC: "Klasik (profil + tepe bulma)"}
+MODEL_METHODS = (METHOD_V16, METHOD_UNET)  # methods that use a network mask
+FALLBACK = {METHOD_V16: METHOD_UNET, METHOD_UNET: METHOD_CLASSIC}  # used when a model cannot run
 
 
-def model_path(settings: UnetSettings) -> Path:
-    return ROOT / settings.model_file
+def is_model(method: str) -> bool:
+    return method in MODEL_METHODS
 
 
-def unet_status(settings: UnetSettings) -> tuple[bool, str]:
+def model_file(settings: UnetSettings, method: str = METHOD_UNET) -> str:
+    return settings.v16_model_file if method == METHOD_V16 else settings.model_file
+
+
+def model_path(settings: UnetSettings, method: str = METHOD_UNET) -> Path:
+    return ROOT / model_file(settings, method)
+
+
+def unet_status(settings: UnetSettings, method: str = METHOD_UNET) -> tuple[bool, str]:
     """(available, reason in Turkish). Checks torch and the weight file without importing torch."""
+    if method == METHOD_CLASSIC:
+        return True, ""
     if importlib.util.find_spec("torch") is None:
         return False, "PyTorch (torch) kurulu değil"
-    if not model_path(settings).is_file():
-        return False, f"model dosyası bulunamadı ({settings.model_file})"
+    if not model_path(settings, method).is_file():
+        return False, f"model dosyası bulunamadı ({model_file(settings, method)})"
     return True, ""
 
 
-def network_input(gray: np.ndarray, settings: PreprocessSettings, unet: UnetSettings) -> tuple[np.ndarray, str]:
-    """Image given to the network, in processed-image coordinates, and a note (Turkish) for the screen."""
+def resolve_method(settings: UnetSettings, wanted: str) -> tuple[str, list[str]]:
+    """(method that can run, Turkish notes): V16.1 -> v2 -> classic when a model is missing."""
+    method, notes = wanted, []
+    while method != METHOD_CLASSIC:
+        ok, reason = unet_status(settings, method)
+        if ok:
+            break
+        nxt = FALLBACK[method]
+        notes.append(f"{METHOD_LABELS[method]} çalıştırılamıyor: {reason}. {METHOD_LABELS[nxt]} kullanılıyor.")
+        method = nxt
+    return method, notes
+
+
+def model_gray(raw: np.ndarray) -> np.ndarray:
+    """Grey float32 copy with the file's own values (colour -> channel mean, as V16.1's prepare_image)."""
+    a = np.asarray(raw).astype(np.float32)
+    return a[..., :3].mean(-1) if a.ndim == 3 else a
+
+
+def geometry(img: np.ndarray, settings: PreprocessSettings) -> np.ndarray:
+    """Only the crop and rotation of ``preprocess`` (same box, matrix and interpolation): same coordinates."""
+    x0, y0, x1, y1 = _crop_box(img.shape[:2], settings.crop)
+    out = img[y0:y1, x0:x1].astype(np.float32, copy=True)
+    if settings.rotate_deg:
+        h, w = out.shape[:2]
+        m = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), float(settings.rotate_deg), 1.0)
+        out = cv2.warpAffine(out, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    return out
+
+
+def network_input(gray: np.ndarray, settings: PreprocessSettings, unet: UnetSettings, method: str = METHOD_UNET,
+                  raw: np.ndarray | None = None) -> tuple[np.ndarray, str]:
+    """Image given to the network, in processed-image coordinates, and a note (Turkish) for the screen.
+
+    V16.1 needs ``raw`` (LoadedImage.raw): it gets the cropped/rotated file values and scales them itself.
+    """
+    if method == METHOD_V16:
+        if raw is None:
+            raise ValueError("V16.1 için ham görüntü (raw) gerekli")
+        return (geometry(model_gray(raw), settings),
+                "kırpılmış/döndürülmüş ham görüntü (dosyadaki değerler; ters çevirme, jel bölgesi doldurma, medyan, "
+                "CLAHE ve 0–1 ölçekleme yok; ölçeklemeyi model kendisi yapar)")
     if unet.input == "raw" and settings.crop is None and not settings.rotate_deg:
         return gray, "ham gri görüntü"
     if unet.input == "processed_no_median":
@@ -75,6 +132,44 @@ def network_input(gray: np.ndarray, settings: PreprocessSettings, unet: UnetSett
     if unet.input == "raw":
         note += "; ham girdi kırpma/döndürme varken koordinat uyuşmadığı için kullanılmadı"
     return img, note
+
+
+_NETS: dict[tuple[str, int], object] = {}
+
+
+def model_probability(method: str, image: np.ndarray, unet: UnetSettings) -> np.ndarray:
+    """Band probability (0–1), same size as ``image`` (from ``network_input``). Imports torch."""
+    image = np.ascontiguousarray(image, dtype=np.float32)
+    if method == METHOD_V16:
+        import gel_model_v16  # torch is imported only here
+
+        path = model_path(unet, method)
+        key = (str(path), path.stat().st_mtime_ns)
+        if key not in _NETS:
+            _NETS.clear()
+            _NETS[key] = gel_model_v16.load_model(path)  # checks the SHA-256
+        return np.asarray(gel_model_v16.predict_probability(_NETS[key], image, tta=bool(unet.tta)), np.float32)
+    if method == METHOD_UNET:
+        import gel_model  # torch is imported only here
+
+        return np.asarray(gel_model.predict_probability(image, tta=bool(unet.tta)), np.float32)
+    raise ValueError(f"Model yöntemi değil: {method!r}")
+
+
+def model_threshold(method: str) -> float:
+    if method == METHOD_V16:
+        import gel_model_v16
+
+        return float(gel_model_v16.ESIK)
+    import gel_model
+
+    return float(gel_model.ESIK)
+
+
+def model_mask(method: str, prob: np.ndarray) -> np.ndarray:
+    """Boolean mask with each model's own threshold rule (V16.1: >= 0.55, v2: > 0.5)."""
+    t = model_threshold(method)
+    return prob >= t if method == METHOD_V16 else prob > t
 
 
 def _runs(rows: np.ndarray) -> list[tuple[int, int]]:

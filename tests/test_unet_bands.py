@@ -74,9 +74,11 @@ def test_mask_must_match_image() -> None:
 
 def test_config_and_labels() -> None:
     cfg = load_image_config()
-    assert cfg.unet.default_method == METHOD_UNET
-    assert cfg.unet.model_file == "models/digesttwin_unet_v2.pt"
+    assert cfg.unet.default_method == "unetpp_v16"  # V16.1 is the default since v16-entegrasyon
+    assert cfg.unet.model_file == "models/digesttwin_unet_v2.pt"  # v2 (experiments) unchanged
+    assert cfg.unet.v16_model_file == "models/digesttwin_unetpp_v16_1.pt"
     assert METHOD_LABELS[METHOD_UNET] == "DigestTwin U-Net (v2)"
+    assert METHOD_LABELS["unetpp_v16"] == "DigestTwin V16.1 (U-Net++)"
     with pytest.raises(ConfigError):
         UnetSettings(default_method="gelgenie")
     with pytest.raises(ConfigError):

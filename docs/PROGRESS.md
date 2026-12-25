@@ -759,3 +759,43 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
     değişmedi; `izgara.csv`, `per_image.csv` ve `params.json` aynı kaldı.
 - Sonraki adım: v5 bitince aynı seçim `--model models/<v5>.pt` ile v5 için yapılacak. Seçim "son işleme var" çıkarsa
   Deney 6d o model için koşulacak.
+
+## Modül 04: DigestTwin V16.1 (U-Net++) varsayılan bant tespiti (2026-12-26; dal `v16-entegrasyon`)
+
+- Başlangıç noktası: etiket `v16-oncesi` (`f9e297b`). Dal `v16-entegrasyon`; ana dala birleştirilmedi.
+- Model: Melek'in eğittiği Residual U-Net++ (`gel_model_v16.py`, verildiği gibi; mimari ve hesap değiştirilmedi).
+  - Ağırlıklar `models/digesttwin_unetpp_v16_1.pt`, SHA-256 `04cdff47…6b21`; yükleme SHA-256'yı denetler.
+  - Dosya ~100 MB, depoya eklenmedi (commit dışında; `.gitignore`'da da yok).
+- Yöntem seçimi (04): DigestTwin V16.1 (U-Net++) [varsayılan] / DigestTwin U-Net (v2) / Klasik.
+  - Model çalıştırılamazsa (torch veya dosya yok, ya da çalışma hatası) V16.1 → v2 → klasik; ekranda hangi
+    yöntemin kullanıldığı yazıyor.
+  - Eşikler modellerin kendi kodundan: V16.1 olasılık ≥ 0,55, v2 olasılık > 0,5; birbirini etkilemiyor.
+  - Olasılık önbelleği modele (yöntem, dosya, boyut, değişme zamanı) göre ayrı.
+  - Analiz sürerken "Jel analiz ediliyor: <model> (CPU…)" göstergesi var.
+- V16.1 girdisi: dosyadaki değerler (renkli ise kanal ortalaması), yalnız kırpma ve döndürme (`preprocess` ile
+  aynı kutu, matris ve enterpolasyon; maske koordinatları işlenmiş görüntüyle aynı). Ters çevirme, jel bölgesi
+  doldurma, medyan, CLAHE ve uygulamanın 0–1 ölçeklemesi uygulanmıyor; ölçeklemeyi modelin `prepare_image`'ı yapıyor.
+  v2'nin girdisi değişmedi.
+- `lanes_from_mask` / `bands_from_mask` ayarları değişmedi. Deney betikleri v2 (`model_file`) ile çalışmaya devam ediyor.
+- Kontrol testi (sentetik görüntü, Melek'in referansı): maske 29 891 px, ortalama olasılık 0,03585, 40 ayrı parça;
+  referansla birebir aynı (`tests/test_gel_model_v16.py`; model dosyası yoksa atlanır).
+- Süre / şerit / bant (uygulama ayarlarıyla, CPU, TTA; V16.1'in ilk satırı model yüklemeyi de içerir):
+
+  | Görüntü | Boyut | v2: s / şerit / bant | V16.1: s / şerit / bant |
+  |---|---|---|---|
+  | literature/dibartolomeis2011_fig3.jpg | 480×516 | 2,8 / 2 / 2 | 6,1 / 3 / 9 |
+  | gelgenie nathan_gels test UVP01944May172019.jpg | 1360×1024 | 15,5 / 4 / 9 | 15,2 / 4 / 10 |
+  | gelgenie quantitation_ladder_gels test 1_Thermo.tif | 1360×1024 | 17,4 / 4 / 72 | 15,2 / 4 / 73 |
+
+  Sayılar doğruluk ölçüsü değildir. İki GelGenie görüntüsü v2'nin eğitim verisinden; V16.1'in eğitim verisi bu
+  kayıtta yok.
+- external_gels (25 görüntü, GelGenie maskeleri), V16.1 Dice: görüntü başına ortalama 0,779 (beklenen 0,779),
+  toplam 0,770; görüntü başına 0,597–0,928. 10 MP görüntülerde süre ~2 dk.
+- Testler: 428 geçti (önceki 413 + 15 yeni). Önceki testlerden yalnız `test_unet_bands.py::test_config_and_labels`
+  içindeki varsayılan yöntem beklentisi `unet` → `unetpp_v16` olarak güncellendi.
+- Açık noktalar:
+  - CLAUDE.md'deki U-Net eğitim verisi notu yalnız v2'yi anlatıyor; V16.1'in eğitim/val/test ayrımı yazılmalı
+    (CLAUDE.md'yi Melek günceller).
+  - V16.1'e jel bölgesi doldurma uygulanmıyor (v2'ye uygulanıyor). Bant tespiti jel bölgesini yine sınırlıyor;
+    şerit bulma sınırlamıyor.
+  - Küçük literatür görüntüsünde V16.1 v2'den çok daha fazla bant buldu (9 / 2); doğruluğu incelenmedi.

@@ -24,7 +24,9 @@ from digesttwin.image.plots import calibration_figure, caption_for, figure_png, 
 from digesttwin.image.preprocess import preprocess
 from digesttwin.image.settings import (BandSettings, ImageConfig, LaneSettings, PreprocessSettings, UnetSettings,
                                        load_image_config)
-from digesttwin.image.unet_bands import METHOD_CLASSIC, METHOD_UNET, bands_from_mask, lanes_from_mask, network_input, unet_status
+from digesttwin.image.unet_bands import (FALLBACK, METHOD_CLASSIC, METHOD_UNET, METHOD_V16, bands_from_mask, is_model,
+                                         lanes_from_mask, model_file, model_mask, model_path, model_probability,
+                                         model_threshold, network_input, resolve_method)
 from digesttwin.image.unet_bands import METHOD_LABELS as BAND_METHOD_LABELS
 from digesttwin.image.synthetic import SyntheticSettings, generate, load_test_ladder
 from ui.gel_lanes import current_gel_lanes
@@ -207,9 +209,9 @@ def _lanes_section(cfg: ImageConfig, img: np.ndarray, label: GelLabel | None, pr
     expected = st.number_input("Beklenen şerit sayısı (0 = otomatik)", 0, 30, step=1, key="gel4_expected")
     _remember("gel4_expected", expected)
     settings: LaneSettings = replace(cfg.lanes, expected=int(expected) or None)
-    from_mask = method == METHOD_UNET and mask is not None
+    from_mask = is_model(method) and mask is not None
     result = lanes_from_mask(mask, settings, cfg.unet) if from_mask else detect_lanes(img, settings)
-    st.caption("Şeritler " + ("DigestTwin U-Net (v2) maskesinden (bant lekelerinin x aralıkları birleştirildi)."
+    st.caption("Şeritler " + (f"{BAND_METHOD_LABELS[method]} maskesinden (bant lekelerinin x aralıkları birleştirildi)."
                               if from_mask else "klasik yöntemle (sütun izdüşümü) bulundu."))
     for warning in result.warnings:
         st.warning(warning)
@@ -267,40 +269,64 @@ def _band_settings(cfg: ImageConfig) -> BandSettings:
                    center_frac=float(center))
 
 
+BAND_OPTIONS = [METHOD_V16, METHOD_UNET, METHOD_CLASSIC]
+
+
 def _band_method(unet: UnetSettings) -> str:
-    """Band detection method chosen in the UI; falls back to classic when the U-Net cannot run."""
-    ok, reason = unet_status(unet)
-    options = [METHOD_UNET, METHOD_CLASSIC]
-    _widget("gel4_band_method", unet.default_method if ok else METHOD_CLASSIC, lambda v: v in options)
-    method = st.radio("Şerit ve bant tespit yöntemi", options, format_func=BAND_METHOD_LABELS.get, horizontal=True,
-                      key="gel4_band_method",
-                      help="DigestTwin U-Net (v2): ekibin eğittiği bant bölütleme modeli (CPU); şeritler ve bantlar "
-                           "maskeden bulunur. Klasik: sütun izdüşümüyle şerit, profil + Savitzky–Golay + tepe "
-                           "bulmayla bant.")
-    _remember("gel4_band_method", method)
-    if method == METHOD_UNET and not ok:
-        st.warning(f"DigestTwin U-Net (v2) çalıştırılamıyor: {reason}. Klasik yöntem kullanılıyor.")
-        return METHOD_CLASSIC
+    """Band detection method chosen in the UI; a model that cannot run falls back V16.1 -> v2 -> classic."""
+    default, _ = resolve_method(unet, unet.default_method)
+    _widget("gel4_band_method", default, lambda v: v in BAND_OPTIONS)
+    chosen = st.radio("Şerit ve bant tespit yöntemi", BAND_OPTIONS, format_func=BAND_METHOD_LABELS.get,
+                      horizontal=True, key="gel4_band_method",
+                      help="DigestTwin V16.1 (U-Net++) ve DigestTwin U-Net (v2): ekibin eğittiği bant bölütleme "
+                           "modelleri (CPU); şeritler ve bantlar maskeden bulunur. Klasik: sütun izdüşümüyle şerit, "
+                           "profil + Savitzky–Golay + tepe bulmayla bant.")
+    _remember("gel4_band_method", chosen)
+    method, notes = resolve_method(unet, chosen)
+    for note in notes:
+        st.warning(note)
     return method
 
 
 unet_input = network_input  # kept name: the logic lives in digesttwin.image.unet_bands
 
 
-@st.cache_data(show_spinner="DigestTwin U-Net (v2) çalışıyor (CPU)…", max_entries=8)
-def _unet_probability(image: np.ndarray, tta: bool) -> np.ndarray:
-    import gel_model  # torch is imported only here
+def model_stamp(unet: UnetSettings, method: str) -> str:
+    """Size and modification time of the weight file (a replaced file gives a new cache entry)."""
+    stat = model_path(unet, method).stat()
+    return f"{stat.st_size}|{stat.st_mtime_ns}"
 
-    return gel_model.predict_probability(image, tta=tta)
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def _unet_probability(method: str, weights: str, stamp: str, image: np.ndarray, tta: bool) -> np.ndarray:
+    """Cached per model: ``method``, ``weights`` and ``stamp`` are part of the key, so switching models never
+    shows the other model's result."""
+    field = "v16_model_file" if method == METHOD_V16 else "model_file"
+    return model_probability(method, image, replace(UnetSettings(), tta=tta, **{field: weights}))
 
 
-def unet_mask(gray: np.ndarray, settings: PreprocessSettings, unet: UnetSettings) -> tuple[np.ndarray, np.ndarray, str]:
-    """(mask 0/1, probability, input note) for the current image and preprocessing."""
-    import gel_model
+def unet_mask(gray: np.ndarray, settings: PreprocessSettings, unet: UnetSettings, method: str = METHOD_UNET,
+              raw: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray, str]:
+    """(mask 0/1, probability, input note) for the current image and preprocessing, with the model's own threshold."""
+    image, note = unet_input(gray, settings, unet, method, raw)
+    prob = _unet_probability(method, model_file(unet, method), model_stamp(unet, method),
+                             np.ascontiguousarray(image, dtype=np.float32), bool(unet.tta))
+    return model_mask(method, prob).astype(np.uint8), prob, note
 
-    image, note = unet_input(gray, settings, unet)
-    prob = _unet_probability(np.ascontiguousarray(image, dtype=np.float32), bool(unet.tta))
-    return (prob > gel_model.ESIK).astype(np.uint8), prob, note
+
+def _run_model(img, settings: PreprocessSettings, unet: UnetSettings, method: str):
+    """(method used, mask, prob, note); a model that fails at run time falls back V16.1 -> v2 -> classic."""
+    while is_model(method):
+        label = BAND_METHOD_LABELS[method]
+        try:
+            with st.spinner(f"Jel analiz ediliyor: {label} (CPU; büyük görüntüde bir dakikadan uzun sürebilir)…"):
+                mask, prob, note = unet_mask(img.gray, settings, unet, method, img.raw)
+            return method, mask, prob, note
+        except Exception as exc:  # noqa: BLE001 - model load or inference failure must not break the screen
+            nxt, _ = resolve_method(unet, FALLBACK[method])
+            st.error(f"{label} çalıştırılamadı ({type(exc).__name__}: {exc}). {BAND_METHOD_LABELS[nxt]} kullanılıyor.")
+            method = nxt
+    return METHOD_CLASSIC, None, None, ""
 
 
 def _bands_section(img: np.ndarray, lanes: list[LaneBox], settings: BandSettings, proc_fp: str,
@@ -308,7 +334,7 @@ def _bands_section(img: np.ndarray, lanes: list[LaneBox], settings: BandSettings
                    mask: np.ndarray | None = None, unet: UnetSettings | None = None) -> list[DetectedBand]:
     st.subheader("4. Bantlar")
     st.caption(f"Bant tespit yöntemi: **{BAND_METHOD_LABELS[method]}**")
-    if method == METHOD_UNET and mask is not None:
+    if is_model(method) and mask is not None:
         auto = bands_from_mask(mask, img, lanes, settings, unet or UnetSettings(), region) if lanes else []
     else:
         auto = detect_bands(img, lanes, settings, region) if lanes else []
@@ -317,7 +343,7 @@ def _bands_section(img: np.ndarray, lanes: list[LaneBox], settings: BandSettings
     names = [lane.name for lane in lanes]
     auto_rows = [{"Şerit": names[b.lane], "y (px)": round(b.y, 2), "Manuel": False} for b in auto]
     base = payload_fingerprint([proc_fp, [asdict(lane) for lane in lanes], asdict(settings), method,
-                                asdict(unet) if method == METHOD_UNET and unet else None])
+                                asdict(unet) if is_model(method) and unet else None])
     rows = _rows_state(BAND_ROWS, base, auto_rows)
     if not lanes:
         return []
@@ -479,21 +505,18 @@ def render() -> None:
     st.caption(f"Ters çevirme: {processed.invert_reason}.")
 
     st.subheader("3. Şeritler")
-    band_method = _band_method(cfg.unet)
-    mask = None
-    if band_method == METHOD_UNET:
-        try:
-            mask, prob, unet_note = unet_mask(img.gray, settings, cfg.unet)
-        except Exception as exc:  # noqa: BLE001 - model load or inference failure must not break the screen
-            st.error(f"DigestTwin U-Net (v2) çalıştırılamadı ({type(exc).__name__}: {exc}). Klasik yöntem kullanılıyor.")
-            band_method = METHOD_CLASSIC
-        else:
-            with st.expander("DigestTwin U-Net (v2) maskesi"):
-                m1, m2 = st.columns(2)
-                m1.image(prob, caption="Bant olasılığı (0–1)", clamp=True)
-                m2.image(mask.astype(np.float32), caption="Maske (eşik 0,5; beyaz = bant)", clamp=True)
-                st.caption(f"Ağa verilen görüntü: {unet_note}. Bant pikseli oranı: %{100 * mask.mean():.1f}. "
-                           "Maskeden şeritler ve bant konumları bulunur; bp tahmini yine merdiven kalibrasyonundan gelir.")
+    band_method, mask, prob, unet_note = _run_model(img, settings, cfg.unet, _band_method(cfg.unet))
+    st.caption(f"Kullanılan şerit ve bant tespit yöntemi: **{BAND_METHOD_LABELS[band_method]}**")
+    if mask is not None:
+        model_label = BAND_METHOD_LABELS[band_method]
+        rule = "≥" if band_method == METHOD_V16 else ">"
+        with st.expander(f"{model_label} maskesi"):
+            m1, m2 = st.columns(2)
+            m1.image(prob, caption="Bant olasılığı (0–1)", clamp=True)
+            m2.image(mask.astype(np.float32), caption=f"Maske (olasılık {rule} "
+                     f"{model_threshold(band_method):g}".replace(".", ",") + "; beyaz = bant)", clamp=True)
+            st.caption(f"Ağa verilen görüntü: {unet_note}. Bant pikseli oranı: %{100 * mask.mean():.1f}. "
+                       "Maskeden şeritler ve bant konumları bulunur; bp tahmini yine merdiven kalibrasyonundan gelir.")
     lanes = _lanes_section(cfg, processed.image, label, proc_fp, band_method, mask)
     band_settings = _band_settings(cfg)
     bands = _bands_section(processed.image, lanes, band_settings, proc_fp, processed.gel_region,
@@ -554,7 +577,8 @@ def render() -> None:
     payload = {"görüntü": img.name, "sha256": img.sha256, "veri_etiketi": tag, "ön_işleme": asdict(settings),
                "ters_çevirme": processed.invert_reason, "şeritler": [asdict(lane) for lane in lanes],
                "bant_ayarları": asdict(band_settings), "şerit_ve_bant_tespit_yöntemi": BAND_METHOD_LABELS[band_method],
-               "unet_ayarları": asdict(cfg.unet) if band_method == METHOD_UNET else None,
+               "unet_ayarları": ({**asdict(cfg.unet), "model_dosyası": model_file(cfg.unet, band_method),
+                                  "eşik": model_threshold(band_method)} if is_model(band_method) else None),
                "merdiven": None if ladder is None else {"ad": ladder.name, "kaynak": ladder.source,
                                                        "bantlar_bp": list(ladder.bands_bp),
                                                        "test_merdiveni": is_test_ladder(ladder.name)},
