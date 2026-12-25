@@ -39,6 +39,12 @@ def go_to(page: str) -> None:
     st.session_state[NAV_KEY] = page
 
 
+def nav_button(page: str, key: str, label: str | None = None, primary: bool = False) -> None:
+    """In-page button that opens ``page`` (same as its menu button; inputs and results stay)."""
+    st.button(label or f"{MENU_LABELS[page]} →", key=key, type="primary" if primary else "secondary",
+              on_click=go_to, args=(page,))
+
+
 def menu_label(page: str, done: set[int]) -> str:
     label = MENU_LABELS[page]
     if page in MODULES and MODULES.index(page) + 1 in done:

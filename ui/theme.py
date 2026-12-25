@@ -71,8 +71,42 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"] {{
 .dt-step .dt-sub {{ font-size: 1rem; color: {MUTED}; }}
 .st-key-home_start button {{ padding: 0.75rem 1.6rem; border-radius: 14px; }}
 .st-key-home_start button p {{ font-size: 1.2rem; font-weight: 700; }}
+.dt-cards {{
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: stretch;
+    margin-top: 2.2rem;
+}}
+.dt-card {{
+    background: {CARD_BG}; border-radius: 16px; padding: 1.3rem 1.4rem; border: 1px solid #e1e7f4;
+    box-shadow: 0 2px 10px rgba(23, 36, 60, 0.05);
+}}
+.dt-card h3 {{ font-size: 1.3rem; font-weight: 750; color: {TEXT}; margin: 0 0 0.5rem 0; padding: 0; }}
+.dt-card p {{ font-size: 1.05rem; color: {TEXT}; margin: 0; }}
 .dt-note {{ font-size: 0.95rem; color: {MUTED}; margin-top: 1.2rem; }}
-@media (max-width: 900px) {{ .dt-steps {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+@media (max-width: 900px) {{
+    .dt-steps {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+    .dt-cards {{ grid-template-columns: minmax(0, 1fr); }}
+}}
+
+/* module pages: white input cards (st.container with key dt_card_*) */
+[class*="st-key-dt_card_"] {{
+    background: {CARD_BG}; border-radius: 16px; padding: 1.2rem 1.3rem; border: 1px solid #e1e7f4;
+    box-shadow: 0 2px 10px rgba(23, 36, 60, 0.05);
+}}
+/* main action buttons: large and purple */
+.st-key-run_digest button, .st-key-run_ga button {{ padding: 0.8rem 1.6rem; border-radius: 14px; min-height: 3.2rem; }}
+.st-key-run_digest button p, .st-key-run_ga button p {{ font-size: 1.25rem; font-weight: 700; }}
+/* big result numbers (st.metric inside a container with key dt_stats_*) */
+[class*="st-key-dt_stats_"] [data-testid="stMetric"] {{
+    background: {CARD_BG}; border-radius: 16px; padding: 1rem 1.2rem; border: 1px solid #e1e7f4;
+    box-shadow: 0 2px 10px rgba(23, 36, 60, 0.05);
+}}
+[class*="st-key-dt_stats_"] [data-testid="stMetricValue"] {{ font-size: 2.4rem; font-weight: 800; color: {PRIMARY_DARK}; }}
+[class*="st-key-dt_stats_"] [data-testid="stMetricLabel"] p {{ font-size: 1.05rem; }}
+/* GA best-result card */
+.st-key-dt_best_ga {{
+    background: #f4f2ff; border-radius: 18px; padding: 1.3rem 1.4rem; border: 1px solid #d9d3fb;
+}}
+.st-key-dt_best_ga [data-testid="stMetricValue"] {{ font-size: 2.2rem; font-weight: 800; color: {PRIMARY_DARK}; }}
 </style>
 """
 

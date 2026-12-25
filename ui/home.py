@@ -13,7 +13,7 @@ STEPS = [("Keşfet", "DNA + enzimler"), ("Tasarla", "Genetik algoritma"), ("Tahm
          ("Analiz et", "Jel fotoğrafı"), ("Karşılaştır", "Uyum puanı")]
 CARDS = [
     ("Kimler için?", "Moleküler biyoloji öğrencileri ve laboratuvarda restriksiyon kesimi planlayan "
-                     "araştırmacılar; dersler ve sergi gösterimi."),
+                     "araştırmacılar."),
     ("Ne gerekir?", "Bir DNA dizisi (FASTA veya düz metin) ve enzim seçimi. Gerçek jel analizi için bir jel "
                     "fotoğrafı (PNG, JPG, TIFF). İnternet bağlantısı gerekmez."),
     ("Ne elde edilir?", "Kesim noktaları ve parça boyları, önerilen enzim kombinasyonu, sanal jel, fotoğraftaki "
@@ -29,9 +29,7 @@ def render() -> None:
     st.html(f'<div class="dt-steps">{steps}</div>')
     st.button("Yeni deney başlat →", key="home_start", type="primary", on_click=go_to, args=(MODULE_DNA,),
               help="1. modüle (DNA ve enzimler) geçer; oturumdaki veriler silinmez.")
-    columns = st.columns(3)
-    for column, (title, text) in zip(columns, CARDS):
-        with column.container(border=True):
-            st.subheader(title)
-            st.write(text)
+    # One HTML grid: the three cards are white and always the same height (static text, nothing to escape).
+    cards = "".join(f'<div class="dt-card"><h3>{title}</h3><p>{text}</p></div>' for title, text in CARDS)
+    st.html(f'<div class="dt-cards">{cards}</div>')
     st.html(f'<div class="dt-note">{NOTE}</div>')

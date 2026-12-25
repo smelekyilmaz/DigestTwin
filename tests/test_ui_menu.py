@@ -8,7 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 from tests.nav import current_page, goto, open_module_01
 from ui.home import HERO_TITLE, NOTE
-from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GEL, MODULE_HOME, PAGES
+from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_HOME, MODULES, PAGES
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 T = 60
@@ -62,7 +62,7 @@ def test_start_page_texts_and_start_button() -> None:
     at.button(key="home_start").click().run(timeout=T)
     assert not at.exception
     assert current_page(at) == MODULE_DNA
-    assert at.title[0].value == MODULE_DNA
+    assert at.title[0].value == "1 · DNA ve enzimler"
 
 
 def test_start_button_keeps_existing_inputs_and_result() -> None:
@@ -94,3 +94,29 @@ def test_reset_clears_marks_and_returns_to_start() -> None:
     assert not at.exception
     assert current_page(at) == MODULE_HOME
     assert not any("✓" in label for label in _labels(at))
+
+
+def test_module_titles_match_menu() -> None:
+    at = AppTest.from_file(APP).run(timeout=T)
+    for page in MODULES:
+        at = goto(at, page, timeout=T)
+        assert at.title[0].value == MENU_LABELS[page], page
+
+
+def test_redirect_button_opens_module_01() -> None:
+    at = goto(AppTest.from_file(APP).run(timeout=T), MODULE_GA, timeout=T)  # no DNA yet
+    assert at.button(key="goto_dna_tab2").label == "1 · DNA ve enzimler →"
+    at.button(key="goto_dna_tab2").click().run(timeout=T)
+    assert current_page(at) == MODULE_DNA
+
+
+def test_module_01_result_buttons() -> None:
+    at = _digest()
+    assert at.multiselect(key="enzymes").placeholder == "Enzim seçin"
+    metrics = {m.label: m.value for m in at.metric}
+    assert [metrics[k] for k in ("DNA uzunluğu", "Kesim noktası", "Parça sayısı")] == [f"{len(SEQ)} bp", "1", "2"]
+    at.button(key="goto_ga_tab1").click().run(timeout=T)
+    assert current_page(at) == MODULE_GA
+    at = goto(at, MODULE_DNA, timeout=T)
+    at.button(key="send_gel_tab1").click().run(timeout=T)
+    assert current_page(at) == MODULE_GEL

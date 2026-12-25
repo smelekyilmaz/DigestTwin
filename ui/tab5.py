@@ -42,6 +42,7 @@ from ui.session import (
     restore_widget,
     store_result,
 )
+from ui.sidebar import MENU_LABELS, MODULE_COMPARE, MODULE_DNA, MODULE_GA, MODULE_REALGEL, nav_button
 
 COLORS = {STATUS_MATCHED: "#2ca02c", STATUS_MISSING: "#d62728", STATUS_EXTRA: "#ff7f0e", STATUS_EXCLUDED: "#888888"}
 RGB = {k: tuple(int(v[i:i + 2], 16) for i in (1, 3, 5)) for k, v in COLORS.items()}
@@ -246,7 +247,7 @@ def _expert_section(outcome: Outcome) -> None:
 
 
 def render() -> None:
-    st.title("05 Karşılaştırma ve Uzman Sistem")
+    st.title(MENU_LABELS[MODULE_COMPARE])
     st.markdown("**Bu modül ne yapar:** Beklenen (hesaplanan) bantları gözlenen (gerçek jel) bantlarla Macar algoritmasıyla eşleştirir, bulanık mantıkla 0–100 uyum puanı verir ve kural tabanından olası açıklamaları gösterir.")
     st.warning(SCORE_NOTE)
     try:
@@ -261,8 +262,14 @@ def render() -> None:
     analysis: RealGelAnalysis | None = st.session_state.get(REALGEL_RESULT)
     if not sources:
         st.markdown("_Beklenen sonuç yok: önce 01'de kesim yapın veya 02'de optimizasyon çalıştırın._")
+        b1, b2, _ = st.columns([1, 1, 1])
+        with b1:
+            nav_button(MODULE_DNA, "goto_dna_tab5")
+        with b2:
+            nav_button(MODULE_GA, "goto_ga_tab5")
     if analysis is None:
         st.markdown("_Gözlenen sonuç yok: önce 04'te bir jel görüntüsü analiz edin._")
+        nav_button(MODULE_REALGEL, "goto_realgel_tab5")
     if not sources or analysis is None:
         invalidate_result(st.session_state, COMPARISON, None)
         st.markdown("_Henüz hesaplanmadı._")

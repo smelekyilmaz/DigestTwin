@@ -24,6 +24,7 @@ from digesttwin.gel.virtual_gel import (
 from digesttwin.optimize.fitness import load_fitness_config
 from ui.gel_lanes import GEL_LANES_PERSIST, GEL_LANES_WIDGET, MAX_LANES, LaneCandidate, build_candidates
 from ui.session import GEL, current_result, gel_fingerprint, invalidate_result, remember_widget, restore_widget, store_result
+from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GA, MODULE_GEL, nav_button
 
 NO_LADDER = "Merdiven yok"
 META_KEY = "p_gel_meta"  # {lane id: {"Sıra": int, "Şerit adı": str}}
@@ -51,7 +52,7 @@ def _select_lanes(candidates: dict[str, LaneCandidate], limit: int) -> list[str]
         st.session_state[GEL_LANES_WIDGET] = [i for i in st.session_state[GEL_LANES_WIDGET] if i in candidates][:limit]
     chosen = st.multiselect(
         f"Şeritler (en fazla {limit})", list(candidates), key=GEL_LANES_WIDGET, max_selections=limit,
-        format_func=lambda i: f"{candidates[i].lane.name} — {candidates[i].lane.source}",
+        format_func=lambda i: f"{candidates[i].lane.name} — {candidates[i].lane.source}", placeholder="Şerit seçin",
     )
     st.session_state[GEL_LANES_PERSIST] = chosen
     return chosen
@@ -111,7 +112,7 @@ def _downloads(result: GelResult, visual: GelVisual, png: bytes) -> None:
 
 
 def render() -> None:
-    st.title("03 Sanal Jel")
+    st.title(MENU_LABELS[MODULE_GEL])
     st.markdown("**Bu modül ne yapar:** Kesim parçalarının agaroz jelde nerede görüneceğini d = a − b·log10(bp) göç modeliyle çizer; DNA merdiveniyle birlikte PNG ve CSV olarak indirilebilir.")
     st.warning(LIMITATION_NOTE)
 
@@ -142,6 +143,11 @@ def render() -> None:
     limit = MAX_LANES - (1 if ladder else 0)
     if not candidates:
         st.markdown("_Şerit yok: önce 01'de kesim yapın veya 02'de optimizasyon çalıştırın._")
+        b1, b2, _ = st.columns([1, 1, 1])
+        with b1:
+            nav_button(MODULE_DNA, "goto_dna_tab3")
+        with b2:
+            nav_button(MODULE_GA, "goto_ga_tab3")
     chosen = _select_lanes(candidates, limit) if candidates else []
     ordered = _order_editor(chosen, candidates) if chosen else []
     if ladder:

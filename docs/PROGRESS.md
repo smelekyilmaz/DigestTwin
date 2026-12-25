@@ -851,3 +851,15 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Testler (Melek'in onayıyla): arayüz testlerinin gezinmesi menü düğmelerine uyarlandı (`tests/nav.py`); kontrol
   koşullarında yalnızca okunan yer değişti (sayfa bilgisi oturumdan, modül listesi menü düğmelerinden). Sıfırlama
   testinde sıfırlamadan sonra 1. modüle gitme adımı eklendi. Yeni `tests/test_ui_menu.py` (6 test). 439 test geçti.
+
+## Arayüz yenileme, 2. parça (dal: `arayuz-yenileme`)
+
+- Başlangıç: üç kart tek HTML ızgarada (beyaz, eşit boy); "Kimler için?" kısaltıldı.
+- Modül başlıkları menü etiketleriyle aynı (`MENU_LABELS`). "Önce 01'de..." yazılarının altında ilgili modüle götüren
+  düğmeler (`nav_button`). Enzim seçme kutusunda "Enzim seçin", şerit seçme kutusunda "Şerit seçin".
+- Modül 1: iki beyaz kart (DNA girdisi | özellikler ve enzimler), büyük "Kesim analizi yap", sonuçta büyük sayılar →
+  harita → tablolar, sonra "Enzim kombinasyonuna geç →" ve "Sanal jele geç →" (eski "Sanal jel oluştur" düğmesi, aynı key).
+- Modül 2: sade açıklama (teknik açıklama ve formül kapalı bölümde), seed ve model tercihleri "Gelişmiş ayarlar"da;
+  GA parametreleri orada yazı olarak (arayüzden değiştirilmez). Önerilen kombinasyon büyük kartta; sonda "Sanal jele geç →".
+- Yükleme kutusunun İngilizce yazıları ("Upload", "per file") değişmedi: Streamlit'te ayarı yok.
+- Testler: `test_ui_menu.py` başlık beklentisi güncellendi, 3 yeni test. 442 test geçti.

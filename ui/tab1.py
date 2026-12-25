@@ -36,6 +36,7 @@ from ui.session import (
     restore_widget,
     store_digest,
 )
+from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GA, nav_button
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "data" / "sequences" / "sequences.yaml"
@@ -209,11 +210,15 @@ def _fragment_table(result: DigestResult) -> pd.DataFrame:
 
 def _show_result(result: DigestResult) -> None:
     lengths = result.fragment_lengths
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Kesim sayısı", len(result.cut_sites))
-    c2.metric("Parça sayısı", len(lengths))
-    c3.metric("En büyük parça", f"{max(lengths)} bp" if lengths else "—")
-    c4.metric("En küçük parça", f"{min(lengths)} bp" if lengths else "—")
+    st.subheader("Sonuç")
+    with st.container(key="dt_stats_digest"):
+        c1, c2, c3 = st.columns(3)
+        c1.metric("DNA uzunluğu", f"{result.sequence_length} bp")
+        c2.metric("Kesim noktası", len(result.cut_sites))
+        c3.metric("Parça sayısı", len(lengths))
+    c1, c2 = st.columns(2)
+    c1.metric("En büyük parça", f"{max(lengths)} bp" if lengths else "—")
+    c2.metric("En küçük parça", f"{min(lengths)} bp" if lengths else "—")
 
     total = sum(lengths)
     if result.total_ok is None:
@@ -224,6 +229,11 @@ def _show_result(result: DigestResult) -> None:
         st.error(f"Toplam kontrolü: BAŞARISIZ ✗ — parçaların toplamı {total} bp ≠ DNA uzunluğu {result.sequence_length} bp.")
     for warning in result.warnings:
         st.warning(warning)
+
+    st.markdown("**Doğrusal restriksiyon haritası**")
+    fig = draw_linear_map(result.sequence_length, result.cut_sites, circular=result.circular)
+    st.pyplot(fig)
+    plt.close(fig)
 
     cuts, frags = _cut_table(result), _fragment_table(result)
     left, right = st.columns(2)
@@ -239,65 +249,67 @@ def _show_result(result: DigestResult) -> None:
         st.download_button("Parçaları CSV indir", frags.to_csv(index=False).encode("utf-8-sig"),
                            "parcalar.csv", "text/csv", key="dl_fragments")
 
-    st.markdown("**Doğrusal restriksiyon haritası**")
-    fig = draw_linear_map(result.sequence_length, result.cut_sites, circular=result.circular)
-    st.pyplot(fig)
-    plt.close(fig)
-
 
 def render() -> None:
-    st.title("01 DNA ve Enzim Analizi")
+    st.title(MENU_LABELS[MODULE_DNA])
     st.markdown(ABOUT)
-    st.button("Demo verisini yükle", key="load_demo", on_click=_load_demo,
-              help="Sentetik 2 000 bp demo dizisini (XbaI ve SmaI siteleri bilinen konumlarda) ve enzimleri yükler.")
-    if "demo_error" in st.session_state:
-        st.error(st.session_state.pop("demo_error"))
     with st.expander("Yöntem notu ve sınırlılıklar"):
         st.markdown(METHOD_NOTE)
 
-    st.subheader("1. DNA girdisi")
-    record = _read_input()
-    _restore("topology", TOPOLOGIES)
-    topology = st.radio("Topoloji", TOPOLOGIES, horizontal=True, key="topology")
-    _remember("topology", topology)
-    circular = topology == "Halkasal"
-    demo_mode = st.session_state.get("input_mode") == INPUT_DEMO
-    sources = ([DNA_SOURCE_UNKNOWN_SYNTHETIC] if demo_mode else [DNA_SOURCE_UNKNOWN]) + [DNA_SOURCE_BACTERIAL, DNA_SOURCE_EUKARYOTIC]
-    _restore("dna_source", sources)
-    dna_source = st.radio("DNA kaynağı", sources, horizontal=True, key="dna_source", format_func=DNA_SOURCE_LABELS.get,
-                          help="Uzman sistem metilasyon açıklamaları için: Dam/Dcm bakteriyel metilasyondur; CpG metilasyonu "
-                               "ökaryotik DNA'da beklenir. Kesim hesabını değiştirmez.")
-    _remember("dna_source", dna_source)
-    # Published for other modules (02 reads DNA and topology from here; 05 reads the DNA source).
-    st.session_state[DNA_RECORD] = record
-    st.session_state[DNA_CIRCULAR] = circular
-    st.session_state[DNA_SOURCE] = dna_source
-    invalidate_dna_dependents(st.session_state)  # a GA result for another DNA is no longer valid
-    if record is not None:
-        _show_dna(record)
+    left, right = st.columns(2, gap="medium")
+    with left.container(key="dt_card_dna"):
+        st.subheader("1. DNA girdisi")
+        st.button("Demo verisini yükle", key="load_demo", on_click=_load_demo, icon=":material/science:",
+                  help="Sentetik 2 000 bp demo dizisini (XbaI ve SmaI siteleri bilinen konumlarda) ve enzimleri yükler.")
+        st.caption("Demo verisi **sentetiktir** (yapay 2 000 bp dizi); gerçek bir organizmaya ait değildir.")
+        if "demo_error" in st.session_state:
+            st.error(st.session_state.pop("demo_error"))
+        record = _read_input()
 
-    st.subheader("2. Enzim seçimi")
-    try:
-        catalog = load_catalog()
-    except DigestTwinError as exc:
-        st.error(f"Enzim kataloğu yüklenemedi: {exc}")
-        return
-    by_name = {e.name: e for e in catalog.enzymes}
-    _restore("enzymes", list(by_name))
-    selected = st.multiselect(
-        "Enzimler (katalogdaki bütün enzimler seçilebilir)", list(by_name),
-        format_func=lambda n: _enzyme_label(by_name[n]), key="enzymes",
-    )
-    _remember("enzymes", selected)
-    if catalog.missing_entries:
-        st.caption(f"Katalogda {len(catalog.missing_entries)} kayıt eksik veri: TODO: Merve kaynaktan dolduracak.")
+    with right.container(key="dt_card_props"):
+        st.subheader("2. DNA özellikleri ve enzimler")
+        _restore("topology", TOPOLOGIES)
+        topology = st.radio("Topoloji", TOPOLOGIES, horizontal=True, key="topology")
+        _remember("topology", topology)
+        circular = topology == "Halkasal"
+        demo_mode = st.session_state.get("input_mode") == INPUT_DEMO
+        sources = ([DNA_SOURCE_UNKNOWN_SYNTHETIC] if demo_mode else [DNA_SOURCE_UNKNOWN]) + [DNA_SOURCE_BACTERIAL, DNA_SOURCE_EUKARYOTIC]
+        _restore("dna_source", sources)
+        dna_source = st.radio("DNA kaynağı", sources, horizontal=True, key="dna_source", format_func=DNA_SOURCE_LABELS.get,
+                              help="Uzman sistem metilasyon açıklamaları için: Dam/Dcm bakteriyel metilasyondur; CpG metilasyonu "
+                                   "ökaryotik DNA'da beklenir. Kesim hesabını değiştirmez.")
+        _remember("dna_source", dna_source)
+        # Published for other modules (02 reads DNA and topology from here; 05 reads the DNA source).
+        st.session_state[DNA_RECORD] = record
+        st.session_state[DNA_CIRCULAR] = circular
+        st.session_state[DNA_SOURCE] = dna_source
+        invalidate_dna_dependents(st.session_state)  # a GA result for another DNA is no longer valid
+
+        try:
+            catalog = load_catalog()
+        except DigestTwinError as exc:
+            st.error(f"Enzim kataloğu yüklenemedi: {exc}")
+            return
+        by_name = {e.name: e for e in catalog.enzymes}
+        _restore("enzymes", list(by_name))
+        selected = st.multiselect(
+            "Enzimler (katalogdaki bütün enzimler seçilebilir)", list(by_name),
+            format_func=lambda n: _enzyme_label(by_name[n]), key="enzymes", placeholder="Enzim seçin",
+        )
+        _remember("enzymes", selected)
+        if catalog.missing_entries:
+            st.caption(f"Katalogda {len(catalog.missing_entries)} kayıt eksik veri: TODO: Merve kaynaktan dolduracak.")
+
+    if record is not None:
+        with st.expander("DNA özeti (dizi, uzunluk, GC oranı, nükleotid dağılımı)", expanded=True):
+            _show_dna(record)
 
     fingerprint = digest_fingerprint(record.sequence if record else None, circular, selected)
     if invalidate_if_changed(st.session_state, fingerprint):
         st.info("Girdiler değişti; önceki kesim sonucu geçersiz sayıldı ve silindi.")
 
     st.subheader("3. Kesim analizi")
-    if st.button("Kesim analizi yap", type="primary", disabled=fingerprint is None, key="run_digest"):
+    if st.button("Kesim analizi yap", type="primary", disabled=fingerprint is None, key="run_digest", width="stretch"):
         try:
             store_digest(st.session_state, digest(record.sequence, selected, circular), fingerprint)  # type: ignore[union-attr]
         except DigestTwinError as exc:
@@ -310,6 +322,10 @@ def render() -> None:
         st.markdown("_Henüz hesaplanmadı._")
     else:
         _show_result(result)
-        st.button("Sanal jel oluştur", key="send_gel_tab1", on_click=send_to_gel,
-                  args=(st.session_state, digest_lane_id(st.session_state)),
-                  help="Bu kesim sonucunu Modül 03'te şerit olarak ekler ve sanal jele geçer.")
+        st.divider()
+        go_ga, go_gel = st.columns(2)
+        with go_ga:
+            nav_button(MODULE_GA, "goto_ga_tab1", "Enzim kombinasyonuna geç →")
+        go_gel.button("Sanal jele geç →", key="send_gel_tab1", type="primary", on_click=send_to_gel,
+                      args=(st.session_state, digest_lane_id(st.session_state)),
+                      help="Bu kesim sonucunu 3. modülde (sanal jel) şerit olarak ekler ve sanal jele geçer.")

@@ -40,6 +40,7 @@ from ui.session import (
     restore_widget,
     store_result,
 )
+from ui.sidebar import MENU_LABELS, MODULE_REALGEL
 
 IMAGE_KEY = "p_gel4_image"  # {"data": bytes, "name": str, "label": GelLabel | None, "origin": str}
 UPLOAD_SEEN = "p_gel4_upload_seen"
@@ -470,7 +471,7 @@ def _downloads(analysis: RealGelAnalysis, rgb: np.ndarray, settings_payload: dic
 # --- page --------------------------------------------------------------------
 
 def render() -> None:
-    st.title("04 Gerçek Jel Analizi")
+    st.title(MENU_LABELS[MODULE_REALGEL])
     st.markdown("**Bu modül ne yapar:** Jel fotoğrafında şeritleri ve bantları bulur, merdiven şeridiyle kalibrasyon yaparak bantların bp boyunu tahmin eder; tespitler elle düzeltilebilir.")
     st.info(MODULE_NOTE)
     try:
