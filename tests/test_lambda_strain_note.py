@@ -12,6 +12,7 @@ from streamlit.testing.v1 import AppTest
 
 from digesttwin.digest import digest
 from digesttwin.sequence_io import load_fasta, load_sequence_registry
+from tests.nav import open_module_01
 from ui.tab1 import INPUT_REFERENCE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +45,6 @@ def test_explanation_is_written_with_its_source() -> None:
 
 
 def test_module01_shows_the_note_for_registered_lambda() -> None:
-    at = AppTest.from_file(str(ROOT / "app.py")).run(timeout=30)
+    at = open_module_01(str(ROOT / "app.py"), timeout=30)
     at.radio(key="input_mode").set_value(INPUT_REFERENCE).run(timeout=30)
     assert any("cI857ind1 Sam7" in i.value and "37584" in i.value for i in at.info)

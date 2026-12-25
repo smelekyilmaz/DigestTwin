@@ -6,6 +6,8 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from tests.nav import current_page, goto_index, open_module_01
+
 from digesttwin.gel.virtual_gel import LIMITATION_NOTE
 from ui.tab3 import order_lanes
 
@@ -16,8 +18,7 @@ T = 60
 
 
 def _goto(at: AppTest, index: int) -> AppTest:
-    nav = at.sidebar.radio(key="nav_module")
-    return nav.set_value(nav.options[index]).run(timeout=T)
+    return goto_index(at, index, timeout=T)
 
 
 def _text(at: AppTest) -> str:
@@ -25,7 +26,7 @@ def _text(at: AppTest) -> str:
 
 
 def _digest(enzyme: str = "XbaI") -> AppTest:
-    at = AppTest.from_file(APP).run(timeout=T)
+    at = open_module_01(APP, timeout=T)
     at.text_area(key="dna_text").input(SEQ).run(timeout=T)
     at.multiselect(key="enzymes").select(enzyme).run(timeout=T)
     at.button(key="run_digest").click().run(timeout=T)
@@ -65,7 +66,7 @@ def test_module_01_button_sends_lane_and_switches_to_gel() -> None:
     at = _digest()
     at.button(key="send_gel_tab1").click().run(timeout=T)
     assert not at.exception, [e.value for e in at.exception]
-    assert at.sidebar.radio(key="nav_module").value == "03 Sanal Jel"
+    assert current_page(at) == "03 Sanal Jel"
     assert sorted(_gel_table(at)["Parça (bp)"]) == [5, 35]
 
 
@@ -81,13 +82,13 @@ def test_changing_dna_in_module_01_removes_lane() -> None:
 
 
 def test_ga_send_to_gel_adds_ga_lane() -> None:
-    at = AppTest.from_file(APP).run(timeout=T)
+    at = open_module_01(APP, timeout=T)
     at.text_area(key="dna_text").input(SEQ).run(timeout=T)
     at = _goto(at, 1)
     at.button(key="run_ga").click().run(timeout=T)
     at.button(key="send_gel").click().run(timeout=T)
     assert not at.exception, [e.value for e in at.exception]
-    assert at.sidebar.radio(key="nav_module").value == "03 Sanal Jel"
+    assert current_page(at) == "03 Sanal Jel"
     table = _gel_table(at)
     assert set(table["Kaynak"]) == {"GA önerisi"}
 

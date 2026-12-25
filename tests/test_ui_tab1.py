@@ -6,6 +6,9 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from tests.nav import goto, open_module_01
+from ui.sidebar import MODULES
+
 from digesttwin.models import CutSite
 from ui.restriction_map import assign_label_levels, draw_linear_map
 from ui.tab1 import COL_CUT_BETWEEN, COL_CUT_POSITION, CUT_DEFINITION, preview
@@ -16,7 +19,7 @@ SEQ = "AAAATCTAGAAAAA"
 
 
 def _run_digest() -> AppTest:
-    at = AppTest.from_file(APP).run(timeout=30)
+    at = open_module_01(APP, timeout=30)
     at.text_area(key="dna_text").input(SEQ).run(timeout=30)
     at.multiselect(key="enzymes").select("XbaI").run(timeout=30)
     at.button(key="run_digest").click().run(timeout=30)
@@ -43,7 +46,7 @@ def test_text_input_digest_shows_tables() -> None:
 def test_cut_column_is_last_base_before_cut_not_search_value() -> None:
     # aaTCTAGAaaaa (12 bp): TCTAGA at bases 3-8, XbaI T^CTAGA cuts between base 3 and 4.
     # Table shows i = 3 (last base before the cut); Bio.Restriction search() returns 4.
-    at = AppTest.from_file(APP).run(timeout=30)
+    at = open_module_01(APP, timeout=30)
     at.text_area(key="dna_text").input("aaTCTAGAaaaa").run(timeout=30)
     at.multiselect(key="enzymes").select("XbaI").run(timeout=30)
     at.button(key="run_digest").click().run(timeout=30)
@@ -96,7 +99,7 @@ def test_changing_topology_and_enzymes_removes_old_result() -> None:
 
 
 def test_invalid_dna_shows_turkish_error_and_disables_button() -> None:
-    at = AppTest.from_file(APP).run(timeout=30)
+    at = open_module_01(APP, timeout=30)
     at.text_area(key="dna_text").input("ACGNT").run(timeout=30)
     assert any("Geçersiz karakter 'N' (konum 4)" in e.value for e in at.error)
     assert at.button(key="run_digest").disabled
@@ -104,19 +107,18 @@ def test_invalid_dna_shows_turkish_error_and_disables_button() -> None:
 
 def test_inputs_and_result_survive_navigation() -> None:
     # Streamlit drops state of widgets that are not drawn; Module 01 must restore them.
-    at = AppTest.from_file(APP).run(timeout=30)
+    at = open_module_01(APP, timeout=30)
     at.text_area(key="dna_text").input(SEQ).run(timeout=30)
     at.radio(key="topology").set_value("Halkasal").run(timeout=30)
     at.multiselect(key="enzymes").select("XbaI").run(timeout=30)
     at.button(key="run_digest").click().run(timeout=30)
-    nav = at.sidebar.radio(key="nav_module")
-    other, dna = nav.options[1], nav.options[0]
+    other, dna = MODULES[1], MODULES[0]
 
-    nav.set_value(other).run(timeout=30)
+    goto(at, other, timeout=30)
     assert at.session_state["dna_record"].sequence == SEQ  # shared with other modules
     assert at.session_state["dna_circular"] is True
 
-    at.sidebar.radio(key="nav_module").set_value(dna).run(timeout=30)
+    goto(at, dna, timeout=30)
     assert not at.exception
     assert at.text_area(key="dna_text").value == SEQ
     assert at.radio(key="topology").value == "Halkasal"
@@ -128,6 +130,7 @@ def test_inputs_and_result_survive_navigation() -> None:
 def test_reset_session_clears_result() -> None:
     at = _run_digest()
     at.sidebar.button(key="reset_session").click().run(timeout=30)
+    at = goto(at, MODULES[0], timeout=30)  # reset returns to the start page
     assert len(at.dataframe) == 0
     assert at.text_area(key="dna_text").value == ""
 

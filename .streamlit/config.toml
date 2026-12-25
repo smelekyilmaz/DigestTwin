@@ -1,5 +1,30 @@
 [theme]
-base = "dark"
+# Açık tema (arayüz yenileme, 1. parça). Ek stil: ui/theme.py (tek CSS dosyası; internetten font/ikon yok).
+base = "light"
+primaryColor = "#6453e6"            # ana renk (mor): seçili menü, birincil düğmeler
+backgroundColor = "#f3f6fc"         # sayfa zemini
+secondaryBackgroundColor = "#ffffff" # kart ve giriş kutusu zemini
+textColor = "#17243c"               # yazı
+borderColor = "#d6deee"
+showWidgetBorder = true
+baseRadius = "0.75rem"
+baseFontSize = 17                   # sergide uzaktan okunur (gövde ≥ 16 px)
+
+[theme.sidebar]
+backgroundColor = "#111a32"         # sol menü zemini
+secondaryBackgroundColor = "#1b2647"
+textColor = "#dbe3f7"               # menü yazısı
+primaryColor = "#6453e6"
+borderColor = "#2a365c"
+
+[client]
+# Deploy düğmesi ve geliştirici menüsü gizlenir (sergi / çevrimdışı kullanım).
+toolbarMode = "viewer"
+
+[logger]
+# Streamlit 1.68'in "Help agents write better apps" (skills kur) kutusunu kapatır. Yan etkisi: terminalde
+# "Local URL" satırları yazılmaz; uygulama yine http://localhost:8501 adresinde açılır, tarayıcı kendiliğinden açılır.
+hideWelcomeMessage = true
 
 [browser]
 # Çevrimdışı çalışma: kullanım istatistiği gönderilmez.

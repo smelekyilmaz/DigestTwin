@@ -12,6 +12,8 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from tests.nav import module_menu_pages
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -41,5 +43,4 @@ def test_app_shell_runs_without_error() -> None:
     at = AppTest.from_file(str(ROOT / "app.py")).run(timeout=30)
 
     assert not at.exception, [e.value for e in at.exception]
-    assert len(at.sidebar.radio) == 1
-    assert len(at.sidebar.radio[0].options) == 5
+    assert len(module_menu_pages(at)) == 5

@@ -6,6 +6,8 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from tests.nav import goto_index
+
 from digesttwin.image.labels import GelLabel, LabelLane
 from digesttwin.image.synthetic import TEST_LADDER_NAME, SyntheticSettings, generate
 from ui.tab4 import IMAGE_KEY, NO_LADDER
@@ -15,8 +17,7 @@ T = 60
 
 
 def _goto(at: AppTest, index: int) -> AppTest:
-    nav = at.sidebar.radio(key="nav_module")
-    return nav.set_value(nav.options[index]).run(timeout=T)
+    return goto_index(at, index, timeout=T)
 
 
 def _text(at: AppTest) -> str:

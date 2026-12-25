@@ -10,6 +10,8 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from tests.nav import goto_index, open_module_01
+
 from ui.tab2 import block_reason
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
@@ -18,12 +20,11 @@ SEQ = "AAAATCTAGAAAAAAAAAAAAAAACCCGGGAAAAAAAAAA"
 
 
 def _goto(at: AppTest, index: int) -> AppTest:
-    nav = at.sidebar.radio(key="nav_module")
-    return nav.set_value(nav.options[index]).run(timeout=60)
+    return goto_index(at, index, timeout=60)
 
 
 def _with_dna() -> AppTest:
-    at = AppTest.from_file(APP).run(timeout=60)
+    at = open_module_01(APP, timeout=60)
     at.text_area(key="dna_text").input(SEQ).run(timeout=60)
     return _goto(at, 1)
 
@@ -64,7 +65,7 @@ def test_k_change_also_invalidates() -> None:
 
 
 def test_apply_updates_module_01_selection_and_invalidates_its_result() -> None:
-    at = AppTest.from_file(APP).run(timeout=60)
+    at = open_module_01(APP, timeout=60)
     at.text_area(key="dna_text").input(SEQ).run(timeout=60)
     at.multiselect(key="enzymes").select("SmaI").run(timeout=60)
     at.button(key="run_digest").click().run(timeout=60)
@@ -99,7 +100,7 @@ def test_invalid_range_shows_error() -> None:
 
 
 def test_lists_catalog_enzymes_that_do_not_cut() -> None:
-    at = AppTest.from_file(APP).run(timeout=60)
+    at = open_module_01(APP, timeout=60)
     at.text_area(key="dna_text").input("AAAATCTAGAAAAAAAAAAA").run(timeout=60)  # XbaI site only
     at = _goto(at, 1)
     warnings = [w.value for w in at.warning]

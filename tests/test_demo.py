@@ -9,6 +9,7 @@ from streamlit.testing.v1 import AppTest
 from digesttwin.demo import load_demo
 from digesttwin.digest import digest
 from scripts.make_demo import build
+from tests.nav import current_page, goto, module_menu_pages, open_module_01
 from ui.sidebar import MODULES
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
@@ -40,19 +41,19 @@ def test_demo_fragments_match_hand_computation() -> None:
 def test_sidebar_has_only_the_five_modules() -> None:
     at = AppTest.from_file(APP).run(timeout=30)
     assert not at.exception
-    assert list(at.sidebar.radio(key="nav_module").options) == MODULES and len(MODULES) == 5
+    assert module_menu_pages(at) == MODULES and len(MODULES) == 5
 
 
 def test_every_module_explains_itself() -> None:
     at = AppTest.from_file(APP).run(timeout=30)
     for module in MODULES:
-        at.sidebar.radio(key="nav_module").set_value(module).run(timeout=30)
+        goto(at, module, timeout=30)
         assert not at.exception, module
         assert any("Bu modül ne yapar" in m.value for m in at.markdown), module
 
 
 def test_load_demo_button_fills_module_01() -> None:
-    at = AppTest.from_file(APP).run(timeout=30)
+    at = open_module_01(APP, timeout=30)
     at.button(key="load_demo").click().run(timeout=30)
     assert not at.exception, [e.value for e in at.exception]
     assert at.radio(key="input_mode").value == "Demo verisi (sentetik)"
@@ -65,35 +66,35 @@ def test_load_demo_button_fills_module_01() -> None:
 
 def test_full_demo_flow_01_to_05() -> None:
     """The click sequence of docs/DEMO.md works end to end (synthetic data, test ladder)."""
-    at = AppTest.from_file(APP).run(timeout=60)
+    at = open_module_01(APP, timeout=60)
     at.button(key="load_demo").click().run(timeout=60)
     at.button(key="run_digest").click().run(timeout=60)
     at.button(key="send_gel_tab1").click().run(timeout=60)
-    assert at.sidebar.radio(key="nav_module").value == MODULES[2] and not at.exception
-    at.sidebar.radio(key="nav_module").set_value(MODULES[3]).run(timeout=60)
+    assert current_page(at) == MODULES[2] and not at.exception
+    goto(at, MODULES[3])
     assert at.checkbox(key="gel4_syn_use03").value  # 03 lanes are used for the synthetic image
     at.button(key="gel4_syn_make").click().run(timeout=60)
     assert not at.exception and any("Kalibrasyon" in s.value for s in at.success)
     at.button(key="send_compare").click().run(timeout=60)
-    assert at.sidebar.radio(key="nav_module").value == MODULES[4] and not at.exception
+    assert current_page(at) == MODULES[4] and not at.exception
     metrics = {m.label: m.value for m in at.metric}
     assert metrics["Eşleşen (yeşil)"] == "4" and metrics["Eksik (kırmızı)"] == "0"
 
 
 def test_demo_ga_steps_with_ten_enzyme_catalog() -> None:
     """docs/DEMO.md steps 3, 4 and 10: GA on the demo DNA (seed 0, 10-enzyme catalogue), 03 from the sidebar, GA in 05."""
-    at = AppTest.from_file(APP).run(timeout=60)
+    at = open_module_01(APP, timeout=60)
     at.button(key="load_demo").click().run(timeout=60)
     assert at.radio(key="dna_source").value == "bilinmiyor_sentetik"  # demo data: source unknown (synthetic)
     at.button(key="run_digest").click().run(timeout=60)
-    at.sidebar.radio(key="nav_module").set_value(MODULES[1]).run(timeout=60)
+    goto(at, MODULES[1])
     assert any("Kombinasyon uzayı: **175**" in m.value for m in at.info)
     at.button(key="run_ga").click().run(timeout=120)
     assert not at.exception, [e.value for e in at.exception]
     metrics = {m.label: m.value for m in at.metric}
     assert metrics["Önerilen kombinasyon (GA)"] == "XbaI + EcoRI" and metrics["Fitness"] == "0.9500"
-    at.sidebar.radio(key="nav_module").set_value(MODULES[2]).run(timeout=60)  # 01 and GA lanes selected by default
-    at.sidebar.radio(key="nav_module").set_value(MODULES[3]).run(timeout=60)
+    goto(at, MODULES[2])  # 01 and GA lanes selected by default
+    goto(at, MODULES[3])
     at.button(key="gel4_syn_make").click().run(timeout=60)
     at.button(key="send_compare").click().run(timeout=60)
     assert list(at.selectbox(key="cmp_lane").options) == ["Şerit 2", "Şerit 3"]

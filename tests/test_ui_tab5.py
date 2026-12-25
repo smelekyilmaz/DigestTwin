@@ -6,6 +6,8 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from tests.nav import current_page, goto_index, open_module_01
+
 from digesttwin.compare.fuzzy import SCORE_NOTE
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
@@ -20,8 +22,7 @@ def _seq() -> str:
 
 
 def _goto(at: AppTest, index: int) -> AppTest:
-    nav = at.sidebar.radio(key="nav_module")
-    return nav.set_value(nav.options[index]).run(timeout=T)
+    return goto_index(at, index, timeout=T)
 
 
 def _text(at: AppTest) -> str:
@@ -29,7 +30,7 @@ def _text(at: AppTest) -> str:
 
 
 def _full_flow() -> AppTest:
-    at = AppTest.from_file(APP).run(timeout=T)
+    at = open_module_01(APP, timeout=T)
     at.text_area(key="dna_text").input(_seq()).run(timeout=T)
     at.multiselect(key="enzymes").select("XbaI").run(timeout=T)
     at.button(key="run_digest").click().run(timeout=T)
@@ -49,7 +50,7 @@ def test_empty_state() -> None:
 def test_full_flow_and_report() -> None:
     at = _full_flow()
     assert not at.exception, [e.value for e in at.exception]
-    assert at.sidebar.radio(key="nav_module").value == "05 Karşılaştırma ve Uzman Sistem"
+    assert current_page(at) == "05 Karşılaştırma ve Uzman Sistem"
     metrics = {m.label: m.value for m in at.metric}
     assert metrics["Eşleşen (yeşil)"] == "3" and metrics["Eksik (kırmızı)"] == "0" and metrics["Fazla (turuncu)"] == "0"
     assert float(metrics["Uyum puanı (0–100)"]) >= 85

@@ -839,3 +839,15 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - `.gitignore`: `models/digesttwin_unetpp_v16_1.pt` eklendi (~100 MB, depoya girmez).
 - Sınırlılık: şerit bulma, kuyucuk payı ve kenar payı için config'teki bant ayarlarını kullanır. Arayüzdeki "Üst
   bölgeyi atla" kaydırıcısı şerit bulmaya yansımaz.
+
+## Arayüz yenileme, 1. parça (dal: `arayuz-yenileme`)
+
+- Açık tema (`.streamlit/config.toml`), tek CSS dosyası `ui/theme.py`. Deploy düğmesi ve Streamlit karşılama kutusu
+  gizlendi.
+- Yan menü: Başlangıç + 5 modül için tam genişlik düğmeler, seçili düğme mor. Sonucu hazır ve geçerli adımın yanında ✓
+  var (`ui/progress.py`); sonuç geçersiz olunca ✓ kalkıyor. "Oturumu sıfırla" Başlangıç'a döner.
+- Yeni Başlangıç sayfası (`ui/home.py`), uygulama onunla açılır. "Yeni deney başlat →" veriyi silmeden 1. modüle gider.
+- Hesaplar, `digesttwin/`, modeller, eşikler ve `config/image.yaml` değişmedi.
+- Testler (Melek'in onayıyla): arayüz testlerinin gezinmesi menü düğmelerine uyarlandı (`tests/nav.py`); kontrol
+  koşullarında yalnızca okunan yer değişti (sayfa bilgisi oturumdan, modül listesi menü düğmelerinden). Sıfırlama
+  testinde sıfırlamadan sonra 1. modüle gitme adımı eklendi. Yeni `tests/test_ui_menu.py` (6 test). 439 test geçti.
