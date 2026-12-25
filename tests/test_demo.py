@@ -92,7 +92,7 @@ def test_demo_ga_steps_with_ten_enzyme_catalog() -> None:
     at.button(key="run_ga").click().run(timeout=120)
     assert not at.exception, [e.value for e in at.exception]
     metrics = {m.label: m.value for m in at.metric}
-    assert metrics["Önerilen kombinasyon (GA)"] == "XbaI + EcoRI" and metrics["Fitness"] == "0.9500"
+    assert metrics["Önerilen kombinasyon (GA)"] == "XbaI + EcoRI" and metrics["Uygunluk puanı (0–1)"] == "0.95"
     goto(at, MODULES[2])  # 01 and GA lanes selected by default
     goto(at, MODULES[3])
     at.button(key="gel4_syn_make").click().run(timeout=60)

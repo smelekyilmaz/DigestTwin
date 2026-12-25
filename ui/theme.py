@@ -13,15 +13,17 @@ PRIMARY_DARK = "#4b3bc8"
 PAGE_BG = "#f3f6fc"
 CARD_BG = "#ffffff"
 TEXT = "#17243c"
-MUTED = "#4f5d7a"
+MUTED = "#55627a"  # explanatory text: dark enough to read from a distance
 SIDEBAR_BG = "#111a32"
 SIDEBAR_TEXT = "#dbe3f7"
+CHART_PRIMARY = "#6453e6"
+CHART_SECOND = "#17ad9a"
 
 CSS = f"""
 <style>
 /* body text: at least 16 px (theme baseFontSize 17) */
 .stApp, .stMarkdown p, .stMarkdown li, .stCaption, label {{ line-height: 1.5; }}
-[data-testid="stCaptionContainer"] {{ font-size: 0.95rem; color: {MUTED}; }}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {{ font-size: 0.95rem; color: {MUTED}; opacity: 1; }}
 h1 {{ font-weight: 750; color: {TEXT}; }}
 [data-testid="stWidgetLabel"] p {{ font-size: 1rem; }}
 .stButton button p {{ font-size: 1rem; }}
@@ -37,7 +39,8 @@ section[data-testid="stSidebar"] .stButton > button {{
 }}
 section[data-testid="stSidebar"] .stButton > button > div {{ justify-content: flex-start; width: 100%; }}
 section[data-testid="stSidebar"] .stButton > button p {{ font-size: 1.1rem; text-align: left; }}
-section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {{ color: {SIDEBAR_TEXT}; opacity: 0.75; }}
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {{ color: {SIDEBAR_TEXT}; opacity: 0.85; }}
 section[data-testid="stSidebar"] .st-key-reset_session button > div {{ justify-content: center; }}
 section[data-testid="stSidebar"] .stButton > button[kind="secondary"] {{
     background: transparent; border: 1px solid transparent; color: {SIDEBAR_TEXT};
@@ -93,8 +96,8 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"] {{
     box-shadow: 0 2px 10px rgba(23, 36, 60, 0.05);
 }}
 /* main action buttons: large and purple */
-.st-key-run_digest button, .st-key-run_ga button {{ padding: 0.8rem 1.6rem; border-radius: 14px; min-height: 3.2rem; }}
-.st-key-run_digest button p, .st-key-run_ga button p {{ font-size: 1.25rem; font-weight: 700; }}
+.st-key-run_digest button, .st-key-run_ga button, .st-key-send_compare button {{ padding: 0.8rem 1.6rem; border-radius: 14px; min-height: 3.2rem; }}
+.st-key-run_digest button p, .st-key-run_ga button p, .st-key-send_compare button p {{ font-size: 1.25rem; font-weight: 700; }}
 /* big result numbers (st.metric inside a container with key dt_stats_*) */
 [class*="st-key-dt_stats_"] [data-testid="stMetric"] {{
     background: {CARD_BG}; border-radius: 16px; padding: 1rem 1.2rem; border: 1px solid #e1e7f4;

@@ -30,6 +30,7 @@ from ui.session import (
     store_result,
 )
 from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GA, nav_button
+from ui.theme import CHART_PRIMARY, CHART_SECOND
 
 ABOUT = ("**Bu modül ne yapar:** Yapay zekâ (genetik algoritma), jelde birbirinden iyi ayrılan parçalar verecek enzim "
          "kombinasyonunu arar.")
@@ -43,6 +44,17 @@ COMPONENT_LABELS = {
     "enzyme": "Enzim sayısı (az enzim tercihi)",
     "range": "Aralık dışı parça cezası",
 }
+
+# On-screen names only (downloaded CSV files keep the original column names).
+COMPONENT_NAMES = {"count": "Parça sayısı", "separation": "Bant ayrımı", "enzyme": "Enzim sayısı", "range": "Boy aralığı"}
+SCORE_LABEL = "Uygunluk puanı (0–1)"
+SCREEN_COLUMNS = {"Fitness": SCORE_LABEL, "En iyi fitness": "En iyi uygunluk puanı", **COMPONENT_NAMES}
+
+
+def screen_table(df: pd.DataFrame) -> pd.DataFrame:
+    """Copy of a result table with Turkish on-screen column names (the CSV download uses ``df`` itself)."""
+    return df.rename(columns=SCREEN_COLUMNS)
+
 
 FORMULA_NOTE = f"""
 Her bileşen 0–1 aralığındadır:
@@ -110,10 +122,10 @@ def _settings(n_catalog: int, base: FitnessConfig, ga_cfg: GAConfig) -> tuple[Fi
         ref = _num(a, "Referans log10 farkı", "ga_ref", float(base.ref_log_diff), min_value=0.001, step=0.01, format="%.3f")
         st.caption("Ağırlıklar (toplam = ağırlıklı ortalama; ağırlık toplamına bölünür)")
         w1, w2, w3, w4 = st.columns(4)
-        w_count = _num(w1, "count", "ga_w_count", float(base.w_count), min_value=0.0, step=0.05)
-        w_sep = _num(w2, "separation", "ga_w_sep", float(base.w_separation), min_value=0.0, step=0.05)
-        w_enz = _num(w3, "enzyme", "ga_w_enz", float(base.w_enzyme), min_value=0.0, step=0.05)
-        w_rng = _num(w4, "range", "ga_w_rng", float(base.w_range), min_value=0.0, step=0.05)
+        w_count = _num(w1, COMPONENT_NAMES["count"], "ga_w_count", float(base.w_count), min_value=0.0, step=0.05)
+        w_sep = _num(w2, COMPONENT_NAMES["separation"], "ga_w_sep", float(base.w_separation), min_value=0.0, step=0.05)
+        w_enz = _num(w3, COMPONENT_NAMES["enzyme"], "ga_w_enz", float(base.w_enzyme), min_value=0.0, step=0.05)
+        w_rng = _num(w4, COMPONENT_NAMES["range"], "ga_w_rng", float(base.w_range), min_value=0.0, step=0.05)
         restore_widget(st.session_state, "ga_experiment")
         experiment = st.checkbox("Deney modu: GA ve rastgele aramayı farklı seed'lerle tekrarla", key="ga_experiment")
         remember_widget(st.session_state, "ga_experiment", experiment)
@@ -127,11 +139,11 @@ def _components_table(res: ComparisonResult, cfg: FitnessConfig) -> pd.DataFrame
     best = res.ga.best
     total_w = sum(cfg.weights.values())
     rows = [
-        {"Bileşen": c, "Açıklama": COMPONENT_LABELS[c], "Değer (0–1)": round(best.components[c], 4),
+        {"Bileşen": COMPONENT_NAMES[c], "Açıklama": COMPONENT_LABELS[c], "Değer (0–1)": round(best.components[c], 4),
          "Ağırlık": cfg.weights[c], "Toplama katkı": round(cfg.weights[c] * best.components[c] / total_w, 4)}
         for c in COMPONENTS
     ]
-    rows.append({"Bileşen": "toplam", "Açıklama": "Ağırlıklı ortalama", "Değer (0–1)": round(best.total, 4),
+    rows.append({"Bileşen": "Toplam", "Açıklama": "Ağırlıklı ortalama", "Değer (0–1)": round(best.total, 4),
                  "Ağırlık": total_w, "Toplama katkı": round(best.total, 4)})
     return pd.DataFrame(rows)
 
@@ -154,7 +166,8 @@ def _show_result(res: ComparisonResult, cfg: FitnessConfig) -> None:
         st.markdown("**Önerilen enzimler ve puan**")
         c1, c2, c3 = st.columns([2, 1, 1])
         c1.metric("Önerilen kombinasyon (GA)", " + ".join(best.combo))
-        c2.metric("Fitness", f"{best.total:.4f}", help="Puan (0–1): ayarlanabilir model tercihlerine göre; kesin doğruluk değildir.")
+        c2.metric(SCORE_LABEL, f"{best.total:.2f}",
+                  help="Ayarlanabilir model tercihlerine (ağırlıklar, görünür aralık) göre puan; kesin doğruluk değildir.")
         c3.metric("Görünür parça", f"{len(best.visible)} / {len(best.fragments)}")
         if res.optimum is not None:
             gap = res.optimum.total - best.total
@@ -169,26 +182,26 @@ def _show_result(res: ComparisonResult, cfg: FitnessConfig) -> None:
     if st.session_state.get("ga_applied") == list(best.combo):
         st.success(f"01'deki enzim seçimi {' + '.join(best.combo)} olarak güncellendi; 01'deki eski kesim sonucu geçersiz sayıldı.")
 
-    st.markdown("**Fitness bileşenleri (önerilen kombinasyon)**")
-    comp = _components_table(res, cfg)
-    st.dataframe(comp, hide_index=True, width="stretch")
-
-    st.markdown("**Nesil – fitness (GA, seed " + str(res.ga.seed) + ")**")
-    history = pd.DataFrame(res.ga.history).rename(columns={"gen": "Nesil", "best": "En iyi", "mean": "Ortalama"})
-    st.line_chart(history.set_index("Nesil"), height=220)
-
     st.markdown("**Yöntem karşılaştırması**")
-    st.dataframe(res.table, hide_index=True, width="stretch")
+    st.dataframe(screen_table(res.table), hide_index=True, width="stretch")
     st.caption("Rastgele aramanın bütçesi = GA'nın benzersiz değerlendirme sayısı. Toplam çağrı önbellekten dönenleri de sayar.")
 
-    st.markdown(f"**Alternatif en iyi 5 kombinasyon** — kaynak: {res.alternatives_source}")
-    st.dataframe(res.alternatives, hide_index=True, width="stretch")
+    history = pd.DataFrame(res.ga.history).rename(columns={"gen": "Nesil", "best": "En iyi", "mean": "Ortalama"})
+    with st.expander("Ayrıntılı sonuçlar (bileşenler, nesil grafiği, alternatifler, CSV indirme)"):
+        st.markdown("**Uygunluk puanı bileşenleri (önerilen kombinasyon)**")
+        st.dataframe(_components_table(res, cfg), hide_index=True, width="stretch")
 
-    d1, d2, d3, d4 = st.columns(4)
-    d1.download_button("Karşılaştırma CSV", _csv(res.table), "ga_karsilastirma.csv", "text/csv", key="dl_cmp")
-    d2.download_button("Çalıştırmalar CSV", _csv(res.runs), "ga_calistirmalar.csv", "text/csv", key="dl_runs")
-    d3.download_button("Alternatifler CSV", _csv(res.alternatives), "ga_alternatifler.csv", "text/csv", key="dl_alt")
-    d4.download_button("Nesil geçmişi CSV", _csv(history), "ga_nesil.csv", "text/csv", key="dl_hist")
+        st.markdown("**Nesil – uygunluk puanı (GA, seed " + str(res.ga.seed) + ")**")
+        st.line_chart(history.set_index("Nesil"), height=220, color=[CHART_PRIMARY, CHART_SECOND])
+
+        st.markdown(f"**Alternatif en iyi 5 kombinasyon** — kaynak: {res.alternatives_source}")
+        st.dataframe(screen_table(res.alternatives), hide_index=True, width="stretch")
+
+        d1, d2, d3, d4 = st.columns(4)
+        d1.download_button("Karşılaştırma CSV", _csv(res.table), "ga_karsilastirma.csv", "text/csv", key="dl_cmp")
+        d2.download_button("Çalıştırmalar CSV", _csv(res.runs), "ga_calistirmalar.csv", "text/csv", key="dl_runs")
+        d3.download_button("Alternatifler CSV", _csv(res.alternatives), "ga_alternatifler.csv", "text/csv", key="dl_alt")
+        d4.download_button("Nesil geçmişi CSV", _csv(history), "ga_nesil.csv", "text/csv", key="dl_hist")
 
     st.divider()
     lane_id = ga_best_lane_id(st.session_state)

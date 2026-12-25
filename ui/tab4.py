@@ -40,6 +40,7 @@ from ui.session import (
     restore_widget,
     store_result,
 )
+from ui.mask_overlay import tint_mask
 from ui.sidebar import MENU_LABELS, MODULE_REALGEL
 
 IMAGE_KEY = "p_gel4_image"  # {"data": bytes, "name": str, "label": GelLabel | None, "origin": str}
@@ -100,15 +101,65 @@ def _display(img: LoadedImage) -> np.ndarray:
 
 # --- sections ----------------------------------------------------------------
 
-def _image_section(cfg: ImageConfig) -> None:
-    st.subheader("1. Görüntü")
-    c1, c2 = st.columns(2)
-    upload = c1.file_uploader("Jel görüntüsü (PNG, JPG, JPEG, TIFF)", type=["png", "jpg", "jpeg", "tif", "tiff"],
-                              key="gel4_upload", max_upload_size=int(cfg.limits.max_file_mb),
-                              help=f"En fazla {cfg.limits.max_file_mb:g} MB ve "
-                                   f"{cfg.limits.max_pixels / 1e6:g} megapiksel.")
-    label_file = c2.file_uploader("Etiket dosyası (isteğe bağlı, YAML)", type=["yaml", "yml"], key="gel4_label",
+def _other_options(cfg: ImageConfig):
+    """Label file and synthetic example (drawn inside a closed section). Returns the label upload."""
+    label_file = st.file_uploader("Etiket dosyası (isteğe bağlı, YAML)", type=["yaml", "yml"], key="gel4_label",
                                   max_upload_size=int(cfg.limits.label_max_mb))
+    st.markdown("**Sentetik örnek üret (etiketli; gerçek veri değil)**")
+    s1, s2, s3, s4 = st.columns(4)
+    _widget("gel4_syn_seed", 1)
+    seed = s1.number_input("Seed", 0, 10_000, step=1, key="gel4_syn_seed")
+    _remember("gel4_syn_seed", seed)
+    presets = list(cfg.presets) or ["orta"]
+    _widget("gel4_syn_preset", "orta" if "orta" in presets else presets[0], presets)
+    preset = s2.selectbox("Zorluk", presets, key="gel4_syn_preset")
+    _remember("gel4_syn_preset", preset)
+    _widget("gel4_syn_rot", 0.0)
+    rot = s3.slider("Döndürme (°)", -3.0, 3.0, step=0.5, key="gel4_syn_rot")
+    _remember("gel4_syn_rot", rot)
+    _widget("gel4_syn_inv", False)
+    inv = s4.checkbox("Ters renk", key="gel4_syn_inv")
+    _remember("gel4_syn_inv", inv)
+    gel_lanes = current_gel_lanes(st.session_state)
+    _widget("gel4_syn_use03", bool(gel_lanes))
+    use03 = st.checkbox(f"Modül 03 şeritlerini kullan ({len(gel_lanes)} şerit)", key="gel4_syn_use03",
+                        disabled=not gel_lanes,
+                        help="Kapalıysa örnek şeritler seed'e bağlı rastgele parçalardır.")
+    _remember("gel4_syn_use03", use03)
+    if st.button("Sentetik örnek üret", key="gel4_syn_make"):
+        settings = SyntheticSettings(seed=int(seed), rotation_deg=float(rot), invert=bool(inv),
+                                     **cfg.presets.get(preset, {}))
+        lanes = [(lane.name, lane.fragments) for lane in gel_lanes] if (use03 and gel_lanes) else None
+        record = st.session_state.get(DNA_RECORD)
+        enzymes = sorted({e for lane in gel_lanes for e in lane.enzymes}) if lanes else []
+        gel = generate(settings, lanes, dna=record.name if (lanes and record) else "", enzymes=enzymes)
+        set_image(st.session_state, gel.png, gel.name, gel.label, "sentetik üretici")
+    return label_file
+
+
+def _image_uploader(cfg: ImageConfig):
+    return st.file_uploader("Jel görüntüsü (PNG, JPG, JPEG, TIFF)", type=["png", "jpg", "jpeg", "tif", "tiff"],
+                            key="gel4_upload", max_upload_size=int(cfg.limits.max_file_mb),
+                            help=f"En fazla {cfg.limits.max_file_mb:g} MB ve "
+                                 f"{cfg.limits.max_pixels / 1e6:g} megapiksel.")
+
+
+def _image_section(cfg: ImageConfig) -> None:
+    """Empty screen: a large upload card (other options closed). With an image: a closed 'change image' section."""
+    had_image = st.session_state.get(IMAGE_KEY) is not None
+    if not had_image:
+        _, mid, _ = st.columns([1, 4, 1])
+        with mid.container(key="dt_card_upload"):
+            st.subheader("Jel fotoğrafı yükleyin")
+            upload = _image_uploader(cfg)
+            st.caption(f"PNG, JPG veya TIFF; en fazla {cfg.limits.max_file_mb:g} MB ve "
+                       f"{cfg.limits.max_pixels / 1e6:g} megapiksel. Görüntü yalnızca bu bilgisayarda işlenir.")
+            with st.expander("Diğer seçenekler (etiket dosyası, sentetik örnek üretme)"):
+                label_file = _other_options(cfg)
+    else:
+        with st.expander("Görüntüyü değiştir ve diğer seçenekler (etiket dosyası, sentetik örnek üretme)"):
+            upload = _image_uploader(cfg)
+            label_file = _other_options(cfg)
     if upload is not None:
         seen = f"{upload.name}:{upload.size}:{getattr(upload, 'file_id', '')}"
         label = None
@@ -121,42 +172,15 @@ def _image_section(cfg: ImageConfig) -> None:
         if st.session_state.get(UPLOAD_SEEN) != seen:
             st.session_state[UPLOAD_SEEN] = seen
             set_image(st.session_state, upload.getvalue(), upload.name, label, "yüklenen dosya")
-
-    with st.expander("Sentetik örnek üret (etiketli; gerçek veri değil)"):
-        s1, s2, s3, s4 = st.columns(4)
-        _widget("gel4_syn_seed", 1)
-        seed = s1.number_input("Seed", 0, 10_000, step=1, key="gel4_syn_seed")
-        _remember("gel4_syn_seed", seed)
-        presets = list(cfg.presets) or ["orta"]
-        _widget("gel4_syn_preset", "orta" if "orta" in presets else presets[0], presets)
-        preset = s2.selectbox("Zorluk", presets, key="gel4_syn_preset")
-        _remember("gel4_syn_preset", preset)
-        _widget("gel4_syn_rot", 0.0)
-        rot = s3.slider("Döndürme (°)", -3.0, 3.0, step=0.5, key="gel4_syn_rot")
-        _remember("gel4_syn_rot", rot)
-        _widget("gel4_syn_inv", False)
-        inv = s4.checkbox("Ters renk", key="gel4_syn_inv")
-        _remember("gel4_syn_inv", inv)
-        gel_lanes = current_gel_lanes(st.session_state)
-        _widget("gel4_syn_use03", bool(gel_lanes))
-        use03 = st.checkbox(f"Modül 03 şeritlerini kullan ({len(gel_lanes)} şerit)", key="gel4_syn_use03",
-                            disabled=not gel_lanes,
-                            help="Kapalıysa örnek şeritler seed'e bağlı rastgele parçalardır.")
-        _remember("gel4_syn_use03", use03)
-        if st.button("Sentetik örnek üret", key="gel4_syn_make"):
-            settings = SyntheticSettings(seed=int(seed), rotation_deg=float(rot), invert=bool(inv),
-                                         **cfg.presets.get(preset, {}))
-            lanes = [(lane.name, lane.fragments) for lane in gel_lanes] if (use03 and gel_lanes) else None
-            record = st.session_state.get(DNA_RECORD)
-            enzymes = sorted({e for lane in gel_lanes for e in lane.enzymes}) if lanes else []
-            gel = generate(settings, lanes, dna=record.name if (lanes and record) else "", enzymes=enzymes)
-            set_image(st.session_state, gel.png, gel.name, gel.label, "sentetik üretici")
+    if not had_image and st.session_state.get(IMAGE_KEY) is not None:
+        st.rerun()  # switch from the upload card to the result layout
 
 
 def _preprocess_settings(cfg: ImageConfig, shape: tuple[int, int]) -> PreprocessSettings:
     base = cfg.preprocess
     h, w = shape
-    with st.expander("Ön işleme ayarları (orijinal görüntü değişmez)"):
+    with st.container(border=True):
+        st.markdown("**Ön işleme ayarları** (orijinal görüntü değişmez)")
         c1, c2, c3, c4 = st.columns(4)
         _widget("gel4_invert", base.invert, list(INVERT_LABELS))
         invert = c1.radio("Ters çevirme", list(INVERT_LABELS), format_func=INVERT_LABELS.get, key="gel4_invert")
@@ -206,7 +230,8 @@ def _editor(df: pd.DataFrame, prefix: str, **kwargs) -> pd.DataFrame:
 
 def _lanes_section(cfg: ImageConfig, img: np.ndarray, label: GelLabel | None, proc_fp: str,
                    method: str = METHOD_CLASSIC, mask: np.ndarray | None = None,
-                   region: tuple[int, int, int, int] | None = None) -> list[LaneBox]:
+                   region: tuple[int, int, int, int] | None = None, notes=None) -> list[LaneBox]:
+    notes = notes or st
     _widget("gel4_expected", len(label.lanes) if label else 0)
     expected = st.number_input("Beklenen şerit sayısı (0 = otomatik)", 0, 30, step=1, key="gel4_expected")
     _remember("gel4_expected", expected)
@@ -218,7 +243,7 @@ def _lanes_section(cfg: ImageConfig, img: np.ndarray, label: GelLabel | None, pr
                                "jel bölgesi ve kuyucuk bölgesi dışındaki lekeler sayılmadı)."
                               if from_mask else "klasik yöntemle (sütun izdüşümü) bulundu."))
     for warning in result.warnings:
-        st.warning(warning)
+        notes.warning(warning)
     auto_rows = [{"Şerit adı": lane.name, "x başlangıç": lane.x0, "x bitiş": lane.x1, "Merdiven": i == 0}
                  for i, lane in enumerate(result.lanes)]
     base = payload_fingerprint([proc_fp, asdict(settings), method,
@@ -242,7 +267,7 @@ def _lanes_section(cfg: ImageConfig, img: np.ndarray, label: GelLabel | None, pr
             continue
         x0, x1 = max(0, int(x0)), min(w, int(x1))
         if x1 - x0 < 3:
-            st.warning(f"{i}. satırdaki şerit çok dar; atlandı.")
+            notes.warning(f"{i}. satırdaki şerit çok dar; atlandı.")
             continue
         name = str(row.get("Şerit adı") or f"Şerit {i}").strip()
         while name in names:
@@ -255,7 +280,8 @@ def _lanes_section(cfg: ImageConfig, img: np.ndarray, label: GelLabel | None, pr
 
 def _band_settings(cfg: ImageConfig) -> BandSettings:
     base = cfg.bands
-    with st.expander("Bant tespit ayarları"):
+    with st.container(border=True):
+        st.markdown("**Bant tespit ayarları**")
         c1, c2, c3, c4 = st.columns(4)
         _widget("gel4_prom", float(base.prominence_frac))
         prom = c1.slider("Belirginlik (dinamik aralık oranı)", 0.01, 0.5, step=0.01, key="gel4_prom")
@@ -276,7 +302,7 @@ def _band_settings(cfg: ImageConfig) -> BandSettings:
 BAND_OPTIONS = [METHOD_V16, METHOD_UNET, METHOD_CLASSIC]
 
 
-def _band_method(unet: UnetSettings) -> str:
+def _band_method(unet: UnetSettings, notes=None) -> str:
     """Band detection method chosen in the UI; a model that cannot run falls back V16.1 -> v2 -> classic."""
     default, _ = resolve_method(unet, unet.default_method)
     _widget("gel4_band_method", default, lambda v: v in BAND_OPTIONS)
@@ -286,9 +312,9 @@ def _band_method(unet: UnetSettings) -> str:
                            "modelleri (CPU); şeritler ve bantlar maskeden bulunur. Klasik: sütun izdüşümüyle şerit, "
                            "profil + Savitzky–Golay + tepe bulmayla bant.")
     _remember("gel4_band_method", chosen)
-    method, notes = resolve_method(unet, chosen)
-    for note in notes:
-        st.warning(note)
+    method, notes_list = resolve_method(unet, chosen)
+    for note in notes_list:
+        (notes or st).warning(note)
     return method
 
 
@@ -335,15 +361,15 @@ def _run_model(img, settings: PreprocessSettings, unet: UnetSettings, method: st
 
 def _bands_section(img: np.ndarray, lanes: list[LaneBox], settings: BandSettings, proc_fp: str,
                    region: tuple[int, int, int, int] | None = None, method: str = METHOD_CLASSIC,
-                   mask: np.ndarray | None = None, unet: UnetSettings | None = None) -> list[DetectedBand]:
-    st.subheader("4. Bantlar")
+                   mask: np.ndarray | None = None, unet: UnetSettings | None = None, notes=None) -> list[DetectedBand]:
+    st.markdown("**Bantlar**")
     st.caption(f"Bant tespit yöntemi: **{BAND_METHOD_LABELS[method]}**")
     if is_model(method) and mask is not None:
         auto = bands_from_mask(mask, img, lanes, settings, unet or UnetSettings(), region) if lanes else []
     else:
         auto = detect_bands(img, lanes, settings, region) if lanes else []
     if lanes and not auto:
-        st.info("Bant bulunamadı. Bant tespit ayarlarını değiştirin veya tabloya elle bant ekleyin.")
+        (notes or st).info("Bant bulunamadı. Bant tespit ayarlarını değiştirin veya tabloya elle bant ekleyin.")
     names = [lane.name for lane in lanes]
     auto_rows = [{"Şerit": names[b.lane], "y (px)": round(b.y, 2), "Manuel": False} for b in auto]
     base = payload_fingerprint([proc_fp, [asdict(lane) for lane in lanes], asdict(settings), method,
@@ -389,19 +415,27 @@ def _ladder_options(is_synthetic: bool) -> tuple[list[str], dict[str, Ladder], l
     return [NO_LADDER, *ladders], ladders, notes
 
 
-def _calibration_section(is_synthetic: bool, label: GelLabel | None, default_method: str) -> tuple[Ladder | None, str]:
-    st.subheader("5. Merdiven ve kalibrasyon")
+def _ladder_select(is_synthetic: bool, label: GelLabel | None) -> Ladder | None:
     options, ladders, notes = _ladder_options(is_synthetic)
-    for note in notes:
-        st.caption(note)
     default = label.ladder if (label and label.ladder in ladders) else NO_LADDER
     _widget("gel4_ladder", default, options)
-    c1, c2 = st.columns([3, 1])
-    name = c1.selectbox("Merdiven", options, key="gel4_ladder",
+    name = st.selectbox("Merdiven", options, key="gel4_ladder",
                         format_func=lambda n: f"{n} ⚠" if is_test_ladder(n) else n)
     _remember("gel4_ladder", name)
+    for note in notes:
+        st.caption(note)
+    ladder = ladders.get(name)
+    if ladder is None:
+        st.info("Merdiven seçilmedi: bantların konumu ölçüldü, bp tahmini yapılmadı. Görüntüdeki merdiveni "
+                "listeden seçerseniz kalibrasyon yapılır.")
+    elif is_test_ladder(ladder.name):
+        st.warning("TEST MERDİVENİ — gerçek değil. bp değerleri sahtedir; yalnızca sentetik görüntüyle yazılım testi içindir.")
+    return ladder
+
+
+def _calibration_method(default_method: str) -> str:
     _widget("gel4_method", default_method, list(METHODS))
-    method = c2.radio("Yöntem", list(METHODS), key="gel4_method",
+    method = st.radio("Kalibrasyon yöntemi", list(METHODS), key="gel4_method", horizontal=True,
                       format_func=lambda m: METHOD_LABELS[m][:1].upper() + METHOD_LABELS[m][1:],
                       help="Yerel interpolasyon: bandın bp'si, onu çevreleyen iki merdiven bandı arasında log10(bp)–konum "
                            "doğrusal interpolasyonuyla bulunur. Doğrusal / 2. derece: tek genel eğri. Yerel ters ilişki "
@@ -410,10 +444,7 @@ def _calibration_section(is_synthetic: bool, label: GelLabel | None, default_met
     _remember("gel4_method", method)
     if method == METHOD_SOUTHERN:
         st.caption(SOUTHERN_NOTE)
-    ladder = ladders.get(name)
-    if ladder is not None and is_test_ladder(ladder.name):
-        st.warning("TEST MERDİVENİ — gerçek değil. bp değerleri sahtedir; yalnızca sentetik görüntüyle yazılım testi içindir.")
-    return ladder, str(method)
+    return str(method)
 
 
 def _mapping_editor(ladder: Ladder, ladder_ys: list[float], base: str) -> list[tuple[float, int | None]]:
@@ -433,7 +464,7 @@ def _metrics(analysis: RealGelAnalysis) -> None:
     ev = analysis.evaluation
     if ev is None:
         return
-    st.subheader("7. Etikete göre başarı")
+    st.subheader("Etikete göre başarı")
     fmt = lambda v: "—" if v is None else f"{v:.3f}"  # noqa: E731
     m = st.columns(6)
     for col, (name, value) in zip(m, (("Precision", fmt(ev.precision)), ("Recall", fmt(ev.recall)), ("F1", fmt(ev.f1)),
@@ -470,6 +501,15 @@ def _downloads(analysis: RealGelAnalysis, rgb: np.ndarray, settings_payload: dic
 
 # --- page --------------------------------------------------------------------
 
+def _calibration_status(analysis: RealGelAnalysis, ladder: Ladder | None) -> str:
+    if analysis.calibration is not None:
+        lo, hi = analysis.calibration.bp_range
+        return f"yapıldı ({lo}–{hi} bp aralığında)"
+    if ladder is None:
+        return "pasif (merdiven seçilmedi)"
+    return "yapılamadı (ayrıntı aşağıda)"
+
+
 def render() -> None:
     st.title(MENU_LABELS[MODULE_REALGEL])
     st.markdown("**Bu modül ne yapar:** Jel fotoğrafında şeritleri ve bantları bulur, merdiven şeridiyle kalibrasyon yaparak bantların bp boyunu tahmin eder; tespitler elle düzeltilebilir.")
@@ -499,34 +539,55 @@ def render() -> None:
     for note in img.notes:
         st.caption(note)
 
-    settings = _preprocess_settings(cfg, img.shape)
+    # Layout first (top to bottom), filled in computation order below: the result sits on top, while the settings
+    # that produce it are drawn further down. Streamlit reads the widgets before the result is drawn, so every
+    # change in the settings section shows in the result of the same run.
+    notes = st.container()                      # model progress, fallbacks and detection warnings (always visible)
+    gel_col, side_col = st.columns([3, 2], gap="medium")
+    card = side_col.container(key="dt_card_gel4")
+    card_stats, card_ladder = card.container(), card.container()
+    send_box = side_col.container()
+    details = st.container()
+    advanced = st.expander("Düzeltme ve gelişmiş ayarlar (yöntem, ön işleme, şerit ve bant tabloları, kalibrasyon)")
+    originals = st.expander("Orijinal ve işlenmiş görüntü")
+
+    with advanced:
+        chosen = _band_method(cfg.unet, notes)
+        settings = _preprocess_settings(cfg, img.shape)
     processed = preprocess(img.gray, settings)
     proc_fp = payload_fingerprint([img.sha256, asdict(settings)])
-    st.subheader("2. Orijinal ve işlenmiş görüntü")
-    c1, c2 = st.columns(2)
-    c1.image(_display(img), caption="Orijinal (değiştirilmedi)", clamp=True)
-    c2.image(processed.image, caption="İşlenmiş (açık bant / koyu zemin)", clamp=True)
-    st.caption(f"Ters çevirme: {processed.invert_reason}.")
+    with originals:
+        c1, c2 = st.columns(2)
+        c1.image(_display(img), caption="Orijinal (değiştirilmedi)", clamp=True)
+        c2.image(processed.image, caption="İşlenmiş (açık bant / koyu zemin)", clamp=True)
+        st.caption(f"Ters çevirme: {processed.invert_reason}.")
 
-    st.subheader("3. Şeritler")
-    band_method, mask, prob, unet_note = _run_model(img, settings, cfg.unet, _band_method(cfg.unet))
-    st.caption(f"Kullanılan şerit ve bant tespit yöntemi: **{BAND_METHOD_LABELS[band_method]}**")
+    with notes:
+        band_method, mask, prob, unet_note = _run_model(img, settings, cfg.unet, chosen)
     if mask is not None:
         model_label = BAND_METHOD_LABELS[band_method]
         rule = "≥" if band_method == METHOD_V16 else ">"
-        with st.expander(f"{model_label} maskesi"):
+        with st.expander(f"{model_label} maskesi (olasılık haritası)"):
             m1, m2 = st.columns(2)
             m1.image(prob, caption="Bant olasılığı (0–1)", clamp=True)
             m2.image(mask.astype(np.float32), caption=f"Maske (olasılık {rule} "
                      f"{model_threshold(band_method):g}".replace(".", ",") + "; beyaz = bant)", clamp=True)
             st.caption(f"Ağa verilen görüntü: {unet_note}. Bant pikseli oranı: %{100 * mask.mean():.1f}. "
                        "Maskeden şeritler ve bant konumları bulunur; bp tahmini yine merdiven kalibrasyonundan gelir.")
-    lanes = _lanes_section(cfg, processed.image, label, proc_fp, band_method, mask, processed.gel_region)
-    band_settings = _band_settings(cfg)
-    bands = _bands_section(processed.image, lanes, band_settings, proc_fp, processed.gel_region,
-                           band_method, mask, cfg.unet)
+    with advanced:
+        st.caption(f"Kullanılan şerit ve bant tespit yöntemi: **{BAND_METHOD_LABELS[band_method]}**")
+        st.markdown("**Şeritler**")
+        lanes = _lanes_section(cfg, processed.image, label, proc_fp, band_method, mask, processed.gel_region, notes)
+        band_settings = _band_settings(cfg)
+        bands = _bands_section(processed.image, lanes, band_settings, proc_fp, processed.gel_region,
+                               band_method, mask, cfg.unet, notes)
+        st.markdown("**Kalibrasyon**")
+        method = _calibration_method(cfg.default_method)
 
-    ladder, method = _calibration_section(is_synthetic, label, cfg.default_method)
+    with card_ladder:
+        st.markdown("**Merdiven**")
+        ladder = _ladder_select(is_synthetic, label)
+
     common = dict(image_name=img.name, image_sha=img.sha256, processed=processed, lanes=lanes, bands=bands,
                   ladder=ladder, method=method, label=label, tolerance_px=cfg.tolerance_px,
                   min_linear=cfg.min_points_linear, min_quadratic=cfg.min_points_quadratic,
@@ -535,31 +596,19 @@ def render() -> None:
     mapping = None
     if ladder is not None and analysis.ladder_lane is not None:
         ladder_ys = [b.y for b in analysis.lane_bands(analysis.ladder_lane)]
-        _widget("gel4_manual_map", False)
-        manual = st.checkbox("Elle eşle", key="gel4_manual_map", disabled=analysis.needs_mapping,
-                             help="Merdiven bantlarını bilinen bp değerleriyle tek tek eşleyin.")
-        _remember("gel4_manual_map", manual)
-        if analysis.needs_mapping or manual:
-            if analysis.needs_mapping:
-                st.error(analysis.calibration_note)
-            mapping = _mapping_editor(ladder, ladder_ys, payload_fingerprint([ladder.name, [round(y, 2) for y in ladder_ys]]))
-            analysis = analyse(mapping=mapping, **common)
+        with advanced:
+            _widget("gel4_manual_map", False)
+            manual = st.checkbox("Elle eşle", key="gel4_manual_map", disabled=analysis.needs_mapping,
+                                 help="Merdiven bantlarını bilinen bp değerleriyle tek tek eşleyin.")
+            _remember("gel4_manual_map", manual)
+            if analysis.needs_mapping or manual:
+                if analysis.needs_mapping:
+                    notes.error(analysis.calibration_note + " Eşlemeyi 'Düzeltme ve gelişmiş ayarlar' bölümünde yapın.")
+                mapping = _mapping_editor(ladder, ladder_ys,
+                                          payload_fingerprint([ladder.name, [round(y, 2) for y in ladder_ys]]))
+                analysis = analyse(mapping=mapping, **common)
     for warning in analysis.warnings:
-        st.warning(warning)
-    if analysis.calibration is None:
-        if not analysis.needs_mapping:
-            st.info(analysis.calibration_note)
-    else:
-        cal = analysis.calibration
-        st.success(f"{analysis.calibration_note} {cal.r2_text}; LOO yüzde bp hatası: ortalama {cal.loo_mean_pct:.2f} %, "
-                   f"en büyük {cal.loo_max_pct:.2f} %; kalibrasyon aralığı {cal.bp_range[0]}–{cal.bp_range[1]} bp "
-                   f"(y {cal.y_range[0]:.1f}–{cal.y_range[1]:.1f} px).")
-        if cal.loo_failed:
-            st.warning(f"LOO: {cal.loo_failed} iç merdiven bandında Southern uyumu kararsız (tahmin yok); "
-                       "ortalamaya katılmadı.")
-        fig = calibration_figure(analysis)
-        st.pyplot(fig)
-        plt.close(fig)
+        notes.warning(warning)
 
     fp = payload_fingerprint([img.sha256, asdict(settings), [asdict(lane) for lane in lanes],
                               [(b.lane, round(b.y, 2), b.manual) for b in bands], ladder.name if ladder else None,
@@ -568,34 +617,74 @@ def render() -> None:
     if current_result(st.session_state, REALGEL, fp) is None:
         store_result(st.session_state, REALGEL, analysis, fp)
 
-    st.subheader("6. Sonuçlar")
     rgb = overlay(processed.image, lanes, bands, analysis.ladder_lane)
-    st.image(rgb, caption=f"Şeritler (mavi; merdiven sarı) ve bantlar (otomatik camgöbeği, manuel pembe) · {caption_for(analysis)}")
-    table = analysis.table()
-    if table.empty:
-        st.markdown("_Bant yok._")
-    else:
-        st.dataframe(table, hide_index=True, width="stretch")
-    _metrics(analysis)
+    with gel_col:
+        st.subheader("İşaretli jel")
+        shown = rgb
+        if mask is not None:  # classic method: no mask, no option
+            _widget("gel4_tint_mask", False)
+            tint = st.checkbox("Modelin bulduğu bantları renklendir", key="gel4_tint_mask",
+                               help="Modelin bant maskesini yarı saydam kırmızıyla gösterir (yalnızca görüntü; "
+                                    "ölçümleri değiştirmez, model yeniden çalışmaz).")
+            _remember("gel4_tint_mask", tint)
+            if tint:
+                shown = tint_mask(rgb, processed.image, mask)
+        st.image(shown, caption=f"Şeritler (mavi; merdiven sarı) ve bantlar (otomatik camgöbeği, manuel pembe)"
+                                f"{'; kırmızı: model maskesi' if shown is not rgb else ''} · {caption_for(analysis)}")
 
-    payload = {"görüntü": img.name, "sha256": img.sha256, "veri_etiketi": tag, "ön_işleme": asdict(settings),
-               "ters_çevirme": processed.invert_reason, "şeritler": [asdict(lane) for lane in lanes],
-               "bant_ayarları": asdict(band_settings), "şerit_ve_bant_tespit_yöntemi": BAND_METHOD_LABELS[band_method],
-               "unet_ayarları": ({**asdict(cfg.unet), "model_dosyası": model_file(cfg.unet, band_method),
-                                  "eşik": model_threshold(band_method)} if is_model(band_method) else None),
-               "merdiven": None if ladder is None else {"ad": ladder.name, "kaynak": ladder.source,
-                                                       "bantlar_bp": list(ladder.bands_bp),
-                                                       "test_merdiveni": is_test_ladder(ladder.name)},
-               "kalibrasyon": None if analysis.calibration is None else asdict(analysis.calibration),
-               "kalibrasyon_notu": analysis.calibration_note,
-               "değerlendirme": None if analysis.evaluation is None else {
-                   **asdict(analysis.evaluation), "precision": analysis.evaluation.precision,
-                   "recall": analysis.evaluation.recall, "f1": analysis.evaluation.f1,
-                   "seritten_bagimsiz": None if analysis.evaluation.band_free is None else {
-                       **asdict(analysis.evaluation.band_free), "precision": analysis.evaluation.band_free.precision,
-                       "recall": analysis.evaluation.band_free.recall, "f1": analysis.evaluation.band_free.f1}},
-               "ayar_kaynağı": "config/image.yaml — görüntü işleme varsayılanları, doğrulanmış değer değil"}
-    st.subheader("8. İndirmeler")
-    _downloads(analysis, rgb, payload)
-    st.button("Karşılaştırmaya gönder", key="send_compare", type="primary", on_click=go_to_compare,
-              args=(st.session_state,), help="Modül 05'e geçer; bu analiz (kalibrasyon dahil) beklenen bantlarla karşılaştırılır.")
+    with card_stats:
+        st.subheader("Sonuç")
+        with st.container(key="dt_stats_gel4"):
+            k1, k2 = st.columns(2)
+            k1.metric("Şerit sayısı", len(lanes))
+            k2.metric("Bant sayısı", len(bands))
+        st.markdown(f"**Yöntem:** {BAND_METHOD_LABELS[band_method]}")
+        st.markdown(f"**Kalibrasyon:** {_calibration_status(analysis, ladder)}")
+    with send_box:
+        st.button("Karşılaştırmaya gönder →", key="send_compare", type="primary", on_click=go_to_compare,
+                  args=(st.session_state,), width="stretch",
+                  help="Modül 05'e geçer; bu analiz (kalibrasyon dahil) beklenen bantlarla karşılaştırılır.")
+
+    with details:
+        if analysis.calibration is None:
+            if not analysis.needs_mapping:
+                st.info(analysis.calibration_note)
+        else:
+            cal = analysis.calibration
+            st.success(f"{analysis.calibration_note} {cal.r2_text}; LOO yüzde bp hatası: ortalama {cal.loo_mean_pct:.2f} %, "
+                       f"en büyük {cal.loo_max_pct:.2f} %; kalibrasyon aralığı {cal.bp_range[0]}–{cal.bp_range[1]} bp "
+                       f"(y {cal.y_range[0]:.1f}–{cal.y_range[1]:.1f} px).")
+            if cal.loo_failed:
+                st.warning(f"LOO: {cal.loo_failed} iç merdiven bandında Southern uyumu kararsız (tahmin yok); "
+                           "ortalamaya katılmadı.")
+            fig = calibration_figure(analysis)
+            st.pyplot(fig)
+            plt.close(fig)
+
+        st.subheader("Bant tablosu")
+        table = analysis.table()
+        if table.empty:
+            st.markdown("_Bant yok._")
+        else:
+            st.dataframe(table, hide_index=True, width="stretch")
+        _metrics(analysis)
+
+        payload = {"görüntü": img.name, "sha256": img.sha256, "veri_etiketi": tag, "ön_işleme": asdict(settings),
+                   "ters_çevirme": processed.invert_reason, "şeritler": [asdict(lane) for lane in lanes],
+                   "bant_ayarları": asdict(band_settings), "şerit_ve_bant_tespit_yöntemi": BAND_METHOD_LABELS[band_method],
+                   "unet_ayarları": ({**asdict(cfg.unet), "model_dosyası": model_file(cfg.unet, band_method),
+                                      "eşik": model_threshold(band_method)} if is_model(band_method) else None),
+                   "merdiven": None if ladder is None else {"ad": ladder.name, "kaynak": ladder.source,
+                                                           "bantlar_bp": list(ladder.bands_bp),
+                                                           "test_merdiveni": is_test_ladder(ladder.name)},
+                   "kalibrasyon": None if analysis.calibration is None else asdict(analysis.calibration),
+                   "kalibrasyon_notu": analysis.calibration_note,
+                   "değerlendirme": None if analysis.evaluation is None else {
+                       **asdict(analysis.evaluation), "precision": analysis.evaluation.precision,
+                       "recall": analysis.evaluation.recall, "f1": analysis.evaluation.f1,
+                       "seritten_bagimsiz": None if analysis.evaluation.band_free is None else {
+                           **asdict(analysis.evaluation.band_free), "precision": analysis.evaluation.band_free.precision,
+                           "recall": analysis.evaluation.band_free.recall, "f1": analysis.evaluation.band_free.f1}},
+                   "ayar_kaynağı": "config/image.yaml — görüntü işleme varsayılanları, doğrulanmış değer değil"}
+        st.subheader("İndirmeler")
+        _downloads(analysis, rgb, payload)

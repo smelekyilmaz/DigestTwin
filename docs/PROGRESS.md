@@ -863,3 +863,17 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   GA parametreleri orada yazı olarak (arayüzden değiştirilmez). Önerilen kombinasyon büyük kartta; sonda "Sanal jele geç →".
 - Yükleme kutusunun İngilizce yazıları ("Upload", "per file") değişmedi: Streamlit'te ayarı yok.
 - Testler: `test_ui_menu.py` başlık beklentisi güncellendi, 3 yeni test. 442 test geçti.
+
+## Arayüz yenileme, 3. parça (dal: `arayuz-yenileme`)
+
+- Açıklama yazıları koyulaştırıldı (#55627a); arayüz grafiklerinde mavi yerine #6453e6 / #17ad9a.
+- Modül 1: "DNA özeti" kapalı gelir.
+- Modül 2: ekranda "Uygunluk puanı (0–1)" (iki ondalık) ve Türkçe bileşen adları; indirilen CSV'ler değişmedi.
+  Bileşenler, nesil grafiği, alternatifler ve CSV düğmeleri kapalı "Ayrıntılı sonuçlar" bölümünde.
+- Modül 3: solda jel, sağda kartta merdiven, şeritler ve indirmeler; sonda "Gerçek jel analizine geç →".
+- Modül 4: boşken büyük yükleme kartı; analizden sonra üstte işaretli jel + sonuç kartı (şerit/bant sayısı, yöntem,
+  kalibrasyon, merdiven) ve büyük "Karşılaştırmaya gönder →". Ayarlar ve düzeltme tabloları kapalı "Düzeltme ve gelişmiş
+  ayarlar" bölümünde (aynı çalıştırmada sonuca yansır). Yeni "Modelin bulduğu bantları renklendir" seçeneği
+  (`ui/mask_overlay.py`; yalnızca çizim, model yeniden çalışmaz; klasik yöntemde görünmez).
+- 1_Thermo.tif: 12 şerit / 218 bant (değişmedi).
+- Testler: `test_demo.py` puan etiketi beklentisi güncellendi ("Uygunluk puanı (0–1)" = "0.95"); 4 yeni test. 446 test geçti.

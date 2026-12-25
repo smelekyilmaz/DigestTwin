@@ -37,6 +37,7 @@ from ui.session import (
     store_digest,
 )
 from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GA, nav_button
+from ui.theme import CHART_PRIMARY
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "data" / "sequences" / "sequences.yaml"
@@ -185,7 +186,7 @@ def _show_dna(record: SequenceRecord) -> None:
     c3.metric("AT oranı", f"%{stats.at_percent:.1f}")
     counts = pd.DataFrame({"Sayı": stats.counts}).rename_axis("Nükleotid")
     st.caption("Nükleotid dağılımı")
-    st.bar_chart(counts, height=180)
+    st.bar_chart(counts, height=180, color=CHART_PRIMARY)
 
 
 def _cut_table(result: DigestResult) -> pd.DataFrame:
@@ -301,7 +302,7 @@ def render() -> None:
             st.caption(f"Katalogda {len(catalog.missing_entries)} kayıt eksik veri: TODO: Merve kaynaktan dolduracak.")
 
     if record is not None:
-        with st.expander("DNA özeti (dizi, uzunluk, GC oranı, nükleotid dağılımı)", expanded=True):
+        with st.expander("DNA özeti (dizi, uzunluk, GC oranı, nükleotid dağılımı)"):
             _show_dna(record)
 
     fingerprint = digest_fingerprint(record.sequence if record else None, circular, selected)

@@ -49,7 +49,7 @@ def draw_linear_map(length: int, cut_sites: Sequence[CutSite], circular: bool = 
     n_levels = min(max(levels, default=0) + 1, MAX_LEVELS)
 
     fig, ax = plt.subplots(figsize=(FIG_WIDTH_IN, 1.4 + 0.28 * n_levels))
-    ax.hlines(0, 0, length, color="#4c78a8", linewidth=6)
+    ax.hlines(0, 0, length, color="#6453e6", linewidth=6)
     for site, text, level in zip(cut_sites, labels, levels or [0] * len(cut_sites)):
         ax.vlines(site.position, -0.25, 0.25, color="#e45756", linewidth=1.5)
         if labelled:

@@ -24,7 +24,7 @@ from digesttwin.gel.virtual_gel import (
 from digesttwin.optimize.fitness import load_fitness_config
 from ui.gel_lanes import GEL_LANES_PERSIST, GEL_LANES_WIDGET, MAX_LANES, LaneCandidate, build_candidates
 from ui.session import GEL, current_result, gel_fingerprint, invalidate_result, remember_widget, restore_widget, store_result
-from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GA, MODULE_GEL, nav_button
+from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_REALGEL, nav_button
 
 NO_LADDER = "Merdiven yok"
 META_KEY = "p_gel_meta"  # {lane id: {"Sıra": int, "Şerit adı": str}}
@@ -103,12 +103,12 @@ def _downloads(result: GelResult, visual: GelVisual, png: bytes) -> None:
     params = {**result.params, "visual_only (hesabı etkilemez)": {
         "brightness": visual.brightness, "contrast": visual.contrast, "show_band_labels": visual.show_band_labels,
         "dpi": visual.dpi}}
-    d1, d2, d3 = st.columns(3)
-    d1.download_button("PNG indir (300 dpi)", png, "sanal_jel.png", "image/png", key="dl_gel_png")
-    d2.download_button("Göç tablosu CSV", table.to_csv(index=False).encode("utf-8-sig"), "sanal_jel_tablo.csv",
-                       "text/csv", key="dl_gel_csv")
-    d3.download_button("Parametreler JSON", json.dumps(params, ensure_ascii=False, indent=2).encode("utf-8"),
-                       "sanal_jel_parametreler.json", "application/json", key="dl_gel_json")
+    # stacked: the downloads sit in the narrow card next to the gel
+    st.download_button("PNG indir (300 dpi)", png, "sanal_jel.png", "image/png", key="dl_gel_png", width="stretch")
+    st.download_button("Göç tablosu CSV", table.to_csv(index=False).encode("utf-8-sig"), "sanal_jel_tablo.csv",
+                       "text/csv", key="dl_gel_csv", width="stretch")
+    st.download_button("Parametreler JSON", json.dumps(params, ensure_ascii=False, indent=2).encode("utf-8"),
+                       width="stretch", file_name="sanal_jel_parametreler.json", mime="application/json", key="dl_gel_json")
 
 
 def render() -> None:
@@ -125,33 +125,36 @@ def render() -> None:
         return
     visible_range = (base_fit.min_bp, base_fit.max_bp)
 
-    st.subheader("1. Merdiven")
-    if not ladders.ladders:
-        st.info("Merdiven verisi bekleniyor (Merve). Jel merdivensiz çizilir; ölçek görünür aralık varsayımından gelir.")
-        ladder_name = NO_LADDER
-    else:
-        options = [NO_LADDER, *(lad.name for lad in ladders.ladders)]
-        restore_widget(st.session_state, "gel_ladder", options)
-        ladder_name = st.selectbox("Merdiven", options, key="gel_ladder")
-        remember_widget(st.session_state, "gel_ladder", ladder_name)
-    if ladders.skipped:
-        st.caption("Seçilemeyen merdiven kayıtları: " + "; ".join(f"{n} ({why})" for n, why in ladders.skipped))
-    ladder = ladders.get(ladder_name) if ladder_name != NO_LADDER else None
+    gel_col, side_col = st.columns([3, 2], gap="medium")
+    card = side_col.container(key="dt_card_gel3")
+    with card:
+        st.subheader("Merdiven")
+        if not ladders.ladders:
+            st.info("Merdiven verisi bekleniyor (Merve). Jel merdivensiz çizilir; ölçek görünür aralık varsayımından gelir.")
+            ladder_name = NO_LADDER
+        else:
+            options = [NO_LADDER, *(lad.name for lad in ladders.ladders)]
+            restore_widget(st.session_state, "gel_ladder", options)
+            ladder_name = st.selectbox("Merdiven", options, key="gel_ladder")
+            remember_widget(st.session_state, "gel_ladder", ladder_name)
+        if ladders.skipped:
+            st.caption("Seçilemeyen merdiven kayıtları: " + "; ".join(f"{n} ({why})" for n, why in ladders.skipped))
+        ladder = ladders.get(ladder_name) if ladder_name != NO_LADDER else None
 
-    st.subheader("2. Şeritler")
-    candidates = build_candidates(st.session_state)
-    limit = MAX_LANES - (1 if ladder else 0)
-    if not candidates:
-        st.markdown("_Şerit yok: önce 01'de kesim yapın veya 02'de optimizasyon çalıştırın._")
-        b1, b2, _ = st.columns([1, 1, 1])
-        with b1:
-            nav_button(MODULE_DNA, "goto_dna_tab3")
-        with b2:
-            nav_button(MODULE_GA, "goto_ga_tab3")
-    chosen = _select_lanes(candidates, limit) if candidates else []
-    ordered = _order_editor(chosen, candidates) if chosen else []
-    if ladder:
-        st.caption("Merdiven her zaman ilk şerittir ve 10 şerit sınırına dahildir.")
+        st.subheader("Şeritler")
+        candidates = build_candidates(st.session_state)
+        limit = MAX_LANES - (1 if ladder else 0)
+        if not candidates:
+            st.markdown("_Şerit yok: önce 01'de kesim yapın veya 02'de optimizasyon çalıştırın._")
+            b1, b2 = st.columns(2)
+            with b1:
+                nav_button(MODULE_DNA, "goto_dna_tab3")
+            with b2:
+                nav_button(MODULE_GA, "goto_ga_tab3")
+        chosen = _select_lanes(candidates, limit) if candidates else []
+        ordered = _order_editor(chosen, candidates) if chosen else []
+        if ladder:
+            st.caption("Merdiven her zaman ilk şerittir ve 10 şerit sınırına dahildir.")
 
     lanes: list[Lane] = [Lane(name, candidates[i].lane.fragments, candidates[i].lane.source,
                               candidates[i].lane.enzymes, candidates[i].lane.note) for i, name in ordered]
@@ -163,26 +166,32 @@ def render() -> None:
     fp = gel_fingerprint(lane_payload, ladder_payload, model)
     invalidate_result(st.session_state, GEL, fp)
 
-    st.subheader("3. Jel")
     if fp is None:
-        st.markdown("_Henüz hesaplanmadı._")
+        with gel_col:
+            st.subheader("Jel")
+            st.markdown("_Henüz hesaplanmadı._")
         return
     result: GelResult | None = current_result(st.session_state, GEL, fp)
     if result is None:  # inputs changed -> recompute automatically (fast)
         result = compute_gel(lanes, ladder, gel_cfg, visible_range, RANGE_SOURCE)
         store_result(st.session_state, GEL, result, fp)
 
-    visual = _visual_settings(base_visual)
-    st.caption(f"Ölçek: {result.scale.source}. Model: d = a − b·log10(bp), a = {result.scale.a:.4f}, "
-               f"b = {result.scale.b:.4f}; d göreli (0 = kuyucuk, 1 = jel sonu).")
-    if ladder:
-        st.caption("Sanal jelde merdiven de aynı modelle çizilir: boy referansıdır, ölçüm değildir "
-                   "(gerçek kalibrasyon Modül 04'te).")
-    fig = draw_gel(result, visual)
-    st.pyplot(fig)
-    png = png_bytes(fig, dpi=visual.dpi)
-    plt.close(fig)
-    _downloads(result, visual, png)
+    with card:
+        visual = _visual_settings(base_visual)
+    with gel_col:
+        st.subheader("Jel")
+        fig = draw_gel(result, visual)
+        st.pyplot(fig)
+        png = png_bytes(fig, dpi=visual.dpi)
+        plt.close(fig)
+        st.caption(f"Ölçek: {result.scale.source}. Model: d = a − b·log10(bp), a = {result.scale.a:.4f}, "
+                   f"b = {result.scale.b:.4f}; d göreli (0 = kuyucuk, 1 = jel sonu).")
+        if ladder:
+            st.caption("Sanal jelde merdiven de aynı modelle çizilir: boy referansıdır, ölçüm değildir "
+                       "(gerçek kalibrasyon Modül 04'te).")
+    with card:
+        st.subheader("İndir")
+        _downloads(result, visual, png)
 
     st.markdown("**Şerit özeti** — parça sayısı ile bant sayısı farklı olabilir (birlikte göç eden parçalar tek bant çizilir).")
     st.dataframe(pd.DataFrame(result.summary()), hide_index=True, width="stretch")
@@ -190,3 +199,5 @@ def render() -> None:
     st.dataframe(result.table(), hide_index=True, width="stretch")
     st.caption(f"Birlikte göç eşiği |Δlog10| < {gel_cfg.comigration_log10_threshold} (görselleştirme varsayımı). "
                "Ölçek dışı parçalar ▲/▼ ile kenarda gösterilir; göç mesafesi verilmez.")
+    st.divider()
+    nav_button(MODULE_REALGEL, "goto_realgel_tab3", "Gerçek jel analizine geç →", primary=True)

@@ -120,3 +120,51 @@ def test_module_01_result_buttons() -> None:
     at = goto(at, MODULE_DNA, timeout=T)
     at.button(key="send_gel_tab1").click().run(timeout=T)
     assert current_page(at) == MODULE_GEL
+
+
+def test_module_02_turkish_score_and_details_section() -> None:
+    at = open_module_01(APP, timeout=T)
+    at.text_area(key="dna_text").input(SEQ).run(timeout=T)
+    at = goto(at, MODULE_GA, timeout=T)
+    at.button(key="run_ga").click().run(timeout=T)
+    labels = [m.label for m in at.metric]
+    assert "Uygunluk puanı (0–1)" in labels and "Fitness" not in labels
+    comp = next(df.value for df in at.dataframe if "Bileşen" in df.value.columns)
+    assert list(comp["Bileşen"]) == ["Parça sayısı", "Bant ayrımı", "Enzim sayısı", "Boy aralığı", "Toplam"]
+    assert any(e.label.startswith("Ayrıntılı sonuçlar") for e in at.expander)
+
+
+def test_module_03_has_button_to_real_gel() -> None:
+    at = goto(_digest(), MODULE_GEL, timeout=T)
+    at.button(key="goto_realgel_tab3").click().run(timeout=T)
+    assert current_page(at) == MODULES[3]
+
+
+def test_tint_mask_only_changes_mask_pixels() -> None:
+    import numpy as np
+
+    from ui.mask_overlay import tint_mask
+    processed = np.full((6, 6), 128 / 255.0)
+    marked = np.full((6, 6, 3), 128, np.uint8)
+    marked[0, :] = (90, 160, 255)  # lane box line (annotation)
+    mask = np.zeros((6, 6), np.uint8)
+    mask[0:3, 0:3] = 1
+    out = tint_mask(marked, processed, mask)
+    assert (out[0, 0] == marked[0, 0]).all()            # annotation stays on top
+    assert out[1, 1, 0] > 128 and out[1, 1, 1] < 128    # mask pixel tinted red
+    assert (out[4:, 4:] == marked[4:, 4:]).all()        # outside the mask unchanged
+    assert (marked[1, 1] == 128).all()                  # input not modified
+
+
+def test_module_04_tint_option_only_with_model_mask() -> None:
+    at = goto(AppTest.from_file(APP).run(timeout=T), MODULES[3], timeout=T)
+    assert at.get("file_uploader")  # empty screen: the upload card
+    at.button(key="gel4_syn_make").click().run(timeout=T)
+    assert not at.exception, [e.value for e in at.exception]
+    assert any(c.key == "gel4_tint_mask" for c in at.checkbox)  # model mask -> option shown
+    at.checkbox(key="gel4_tint_mask").check().run(timeout=T)
+    assert not at.exception, [e.value for e in at.exception]
+    at.radio(key="gel4_band_method").set_value("classic").run(timeout=T)
+    assert not any(c.key == "gel4_tint_mask" for c in at.checkbox)  # classic: no mask, no option
+    metrics = {m.label: m.value for m in at.metric}
+    assert int(metrics["Şerit sayısı"]) > 0 and int(metrics["Bant sayısı"]) > 0
