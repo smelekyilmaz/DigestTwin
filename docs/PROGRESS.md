@@ -799,3 +799,43 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   - V16.1'e jel bölgesi doldurma uygulanmıyor (v2'ye uygulanıyor). Bant tespiti jel bölgesini yine sınırlıyor;
     şerit bulma sınırlamıyor.
   - Küçük literatür görüntüsünde V16.1 v2'den çok daha fazla bant buldu (9 / 2); doğruluğu incelenmedi.
+
+## Modül 04: maskeden şerit bulma düzeltmesi (2026-12-26; dal `v16-entegrasyon`)
+
+- Hata: `lanes_from_mask` lekelerin x aralıklarını sütun sütun birleştiriyordu. Komşu şeritlerin bantları 3 px'ten
+  yakın olunca veya x aralıkları örtüşünce (eğik bant, "gülümseme") şeritler tek kutuda birleşiyordu.
+  - dibartolomeis2011_fig3 (26 şerit): V16.1 ile 3 şerit, 9 bant.
+  - 1_Thermo (12 şerit): 4 şerit; 4.–12. şeritler tek kutudaydı.
+  - Literatür jelinde üstteki yazı ("Orientation A/B") maskede leke olarak çıkıyor ve şerit bulmaya giriyordu
+    (jel bölgesi bulunamadı).
+- Düzeltme (`unet.lane_method: centres`):
+  - Lekelerin merkezleri gruplanır. Tipik genişlik = alan ağırlıklı medyan leke genişliği.
+  - Tipik genişliğin 1,5 katından geniş leke (yapışmış bantlar) k = yuvarla(genişlik / tipik) eşit parçaya bölünür.
+  - Komşu kutular örtüşürse iki şerit merkezinin ortasından kesilir; bir kutu iki şeridi kapsamaz.
+  - Yalnız bant olabilecek yerdeki lekeler sayılır: jel bölgesi içi, kuyucuk bölgesi altı, kenar payı içi.
+  - Şerit sayısı zorlanmaz; modelin bant bulmadığı şerit kutusuz kalır.
+  - Model, `gel_model_v16.py` ve eşikler değişmedi.
+  - Eski kural `lane_method: column_union` olarak duruyor. Deney 6 ve son işleme seçimi bu kuralla koşuldu; tekrar
+    için bu değer verilmeli (betikler config'i okuyor).
+- Önce / sonra (V16.1, şerit / bant):
+
+  | Jel | Önce | Sonra |
+  |---|---|---|
+  | dibartolomeis2011_fig3 | 3 / 9 | 21 / 52 |
+  | UVP01944May172019 | 4 / 10 | 4 / 10 |
+  | 1_Thermo | 4 / 73 | 12 / 218 |
+
+  - Literatür jelinde 5 şeritte (M1'ler, M3'ler, sağdaki M2 gibi) modelin maskesinde hiç bant yok; bu şeritler
+    kutusuz. Kontrol resimleri Melek tarafından incelenip onaylandı.
+- **Makale jeli (dibartolomeis2011_fig3) bu düzeltmede kullanıldı; şerit bulma için artık bağımsız test sayılmaz.**
+  - Etiket dosyası onu "parametre ayarında kullanılmaz" diye işaretliyor.
+  - `lane_same_frac` 0,5 ve `lane_wide_factor` 1,5 önceden seçildi, değiştirilmedi. Ama alan ağırlıklı medyan ve
+    geniş lekeyi bölme, bu jeldeki ilk sonuç görüldükten sonra eklendi.
+  - Bu jeldeki şerit sonuçları başarı ölçüsü olarak raporlanmamalı.
+- Testler:
+  - Yeni `tests/test_mask_lanes.py` (5 test).
+  - `test_unet_bands.py::test_small_blobs_close_gaps_and_narrow_runs` güncellendi (Melek'in onayıyla): yeni kural iki
+    şerit (20–60, 62–100); eski beklenti (20–100) `column_union` ile ayrıca test ediliyor.
+- `.gitignore`: `models/digesttwin_unetpp_v16_1.pt` eklendi (~100 MB, depoya girmez).
+- Sınırlılık: şerit bulma, kuyucuk payı ve kenar payı için config'teki bant ayarlarını kullanır. Arayüzdeki "Üst
+  bölgeyi atla" kaydırıcısı şerit bulmaya yansımaz.

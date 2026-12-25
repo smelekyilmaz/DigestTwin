@@ -93,10 +93,15 @@ class UnetSettings:
     min_row_cover_frac: float = 0.3  # a row is band if this share of the lane's centre columns is mask
     min_band_rows: int = 2  # shorter runs of band rows are dropped
     lane_min_area_px: int = 30  # mask blobs smaller than this (px) do not make lanes
+    lane_method: str = "centres"  # centres: group blob centres (2026-12-26) | column_union: old rule (Deney 6)
+    lane_same_frac: float = 0.5  # a blob joins a lane if its centre is within this x typical blob width of it
+    lane_wide_factor: float = 1.5  # blobs wider than this x typical width (spanning lanes) do not define lanes
 
     def __post_init__(self) -> None:
         if self.default_method not in BAND_METHODS:
             raise ConfigError(f"Bant tespit yöntemi geçersiz: {self.default_method!r} (unetpp_v16 | unet | classic)")
+        if self.lane_method not in ("centres", "column_union"):
+            raise ConfigError(f"Maskeden şerit yöntemi geçersiz: {self.lane_method!r} (centres | column_union)")
         if self.input not in UNET_INPUTS:
             raise ConfigError(f"U-Net girdisi geçersiz: {self.input!r} (processed_no_invert | processed_no_median | raw)")
 

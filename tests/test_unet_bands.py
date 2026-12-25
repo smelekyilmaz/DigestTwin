@@ -108,11 +108,13 @@ def test_lanes_are_column_union_of_band_blobs() -> None:
 def test_small_blobs_close_gaps_and_narrow_runs() -> None:
     _, mask = _gel(200, 300)
     mask[40:46, 20:60] = 1
-    mask[40:46, 62:100] = 1  # 2 px gap (<= merge_gap_px 3): same lane
+    mask[40:46, 62:100] = 1  # 2 px gap: two lane-wide bands side by side -> two lanes (centre rule)
     mask[100:104, 150:155] = 1  # 20 px blob (< lane_min_area_px 30): dropped
     mask[100:140, 200:204] = 1  # 4 px wide (< 2 % of 300 = 6): not a lane
     result = lanes_from_mask(mask, LANES, UNET)
-    assert [(l.x0, l.x1) for l in result.lanes] == [(20, 100)]
+    assert [(l.x0, l.x1) for l in result.lanes] == [(20, 60), (62, 100)]
+    old = lanes_from_mask(mask, LANES, replace(UNET, lane_method="column_union"))
+    assert [(l.x0, l.x1) for l in old.lanes] == [(20, 100)]  # old rule: 2 px gap (<= merge_gap_px 3) joins them
 
 
 def test_expected_lane_count_and_empty_mask() -> None:

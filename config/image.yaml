@@ -83,6 +83,20 @@ unet:
   # birleştirilir, her kesintisiz sütun aralığı bir şerittir (lanes.merge_gap_px ve min_width_frac uygulanır).
   # Model tercihi; test görüntülerine göre ayarlanmadı.
   lane_min_area_px: 30
+  # Şerit yöntemi (2026-12-26): "centres" lekelerin MERKEZLERİNİ gruplar. Merkezi bir şeridin ortalamasına tipik
+  # leke genişliğinin lane_same_frac katından yakın leke o şeride girer. Tipik genişlik = alan ağırlıklı medyan leke
+  # genişliği (küçük parçalar etkilemez). Tipik genişliğin lane_wide_factor katından geniş leke (yan yana şeritlerin
+  # yapışmış bantları) k = yuvarla(genişlik / tipik) eşit parçaya bölünür. Komşu kutular örtüşürse iki şerit
+  # merkezinin ortasından kesilir (bir kutu iki şeridi kapsamaz). Yalnız bant olabilecek yerdeki lekeler sayılır: jel
+  # bölgesi içi, kuyucuk bölgesinin (bands.ignore_top_frac) altı ve kenar payı (bands.edge_margin_px) içi.
+  # "column_union": eski kural (x aralıklarının sütun birleşimi; yan yana şeritleri birleştirebiliyordu). Deney 6 ve
+  # son işleme seçimi bu kuralla koşuldu; tekrar için bu değer verilir.
+  # lane_same_frac 0,5 ve lane_wide_factor 1,5 önceden seçildi, değiştirilmedi. Alan ağırlıklı medyan ve geniş lekeyi
+  # bölme, literatür jelindeki (dibartolomeis2011_fig3, TEST verisi) ilk sonuç görüldükten sonra eklendi; o görüntü
+  # bu kural için artık bağımsız bir test değildir. Model tercihi; doğrulanmış değer değil.
+  lane_method: "centres"
+  lane_same_frac: 0.5
+  lane_wide_factor: 1.5
 
 calibration:
   min_points_linear: 3        # LOO hatası için en az 3 nokta

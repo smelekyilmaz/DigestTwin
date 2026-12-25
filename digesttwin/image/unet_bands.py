@@ -17,16 +17,22 @@ area is the baseline-corrected lane profile (same as the classical detector)
 summed over the band's mask rows; the classical half-height width is not used
 because the mask centre need not be a profile peak (width 0 there).
 
-Lanes (``lanes_from_mask``): connected mask blobs smaller than
-``lane_min_area_px`` are dropped; the x ranges of the remaining blobs are joined
-column by column, and each run of covered columns is one lane. Runs closer than
-``LaneSettings.merge_gap_px`` are merged and runs narrower than
-``min_width_frac`` of the image are dropped, as in the classical detector; an
-expected lane count keeps the strongest runs (mask area).
+Lanes (``lanes_from_mask``, ``unet.lane_method`` "centres"): connected mask blobs
+smaller than ``lane_min_area_px``, outside the gel region or where no band can be
+(well zone, edge margin) are dropped. Blob centres are grouped: a blob joins a lane
+when its centre is within ``lane_same_frac`` x the typical (median) blob width of the
+lane's centre. Typical width = area-weighted median blob width. Blobs wider than
+``lane_wide_factor`` x typical width (touching bands of neighbouring lanes) are cut
+into k = round(width / typical) pieces of equal width. Overlapping neighbour boxes are cut halfway between the
+two lane centres, so one box never covers two lanes. Lanes narrower than
+``min_width_frac`` of the image are dropped; an expected lane count keeps the
+strongest lanes (mask area). "column_union" is the old rule (x ranges joined column
+by column), kept to reproduce Deney 6.
 
 Limitations: two bands whose masks touch inside a lane become one band; a lane
-with no masked band is not found; smiling or smeared bands can join
-neighbouring lanes. Lanes can be corrected by hand in Module 04.
+with no masked band is not found; with strongly curved ("smiling") rows a lane's
+centres may drift more than half a band width. Lanes can be corrected by hand in
+Module 04.
 """
 
 from __future__ import annotations
@@ -179,32 +185,124 @@ def _runs(rows: np.ndarray) -> list[tuple[int, int]]:
     return list(zip(change[0::2].tolist(), change[1::2].tolist()))
 
 
-def lanes_from_mask(mask: np.ndarray, settings: LaneSettings, unet: UnetSettings) -> LaneResult:
-    """Lanes from the x ranges of the mask's band blobs (column union). ``profile``: kept mask pixels per column."""
-    band = mask.astype(bool)
+def _lane_blobs(band: np.ndarray, unet: UnetSettings, region: tuple[int, int, int, int] | None,
+                bands: BandSettings | None) -> tuple[list[tuple[int, int, float, float, np.ndarray]], np.ndarray]:
+    """Blobs that may define lanes, as (x0, x1, centre x, area, mask pixels per column), and their pixel mask.
+
+    Small blobs (< lane_min_area_px) are dropped. With ``region`` only blobs whose centre is inside the gel region
+    count; with ``bands`` only blobs whose centre row could be a band (below the well zone, inside the edge margin).
+    """
     labels, n = ndi.label(band)
-    areas = np.asarray(ndi.sum(band, labels, range(1, n + 1))) if n else np.zeros(0)
-    kept = np.isin(labels, np.flatnonzero(areas >= unet.lane_min_area_px) + 1)
-    profile = kept.sum(axis=0).astype(np.float64)
+    if not n:
+        return [], np.zeros(band.shape, bool)
+    index = range(1, n + 1)
+    areas = np.asarray(ndi.sum(band, labels, index))
+    centres = ndi.center_of_mass(band, labels, index)
+    h = band.shape[0]
+    top, lo, hi = 0.0, 0.0, float(h)
+    if bands is not None:
+        top = h * bands.ignore_top_frac
+        lo, hi = edge_limits(h, region, int(bands.edge_margin_px))
+    blobs, keep = [], []
+    for k, (sl, area, (cy, cx)) in enumerate(zip(ndi.find_objects(labels), areas, centres), start=1):
+        if area < unet.lane_min_area_px or cy < top or cy < lo or cy > hi:
+            continue
+        if region is not None and not region[0] <= cx < region[2]:
+            continue
+        columns = (labels[sl] == k).sum(axis=0).astype(np.float64)
+        blobs.append((sl[1].start, sl[1].stop, float(cx), float(area), columns))
+        keep.append(k)
+    return blobs, np.isin(labels, keep)
+
+
+def _column_union(profile: np.ndarray, settings: LaneSettings) -> list[tuple[int, int, float]]:
+    """Old rule: runs of covered columns, closer runs merged (can join neighbouring lanes)."""
     merged: list[list[int]] = []
     for a, b in _runs(profile > 0):
         if merged and a - merged[-1][1] <= settings.merge_gap_px:
             merged[-1][1] = b
         else:
             merged.append([a, b])
+    return [(a, b, float(profile[a:b].sum())) for a, b in merged]
+
+
+def _weighted_median(values: list[float], weights: list[float]) -> float:
+    order = np.argsort(values)
+    v, w = np.asarray(values, float)[order], np.asarray(weights, float)[order]
+    return float(v[np.searchsorted(np.cumsum(w), w.sum() / 2.0)])
+
+
+def _split_wide(blob: tuple, typical: float) -> list[tuple[int, int, float, float]]:
+    """A blob about k typical widths wide (k = round(width / typical) >= 2) is k touching lanes' bands: it is cut
+    into k pieces of equal width; each piece's centre and area come from the blob's mask pixels per column."""
+    x0, x1, _, _, columns = blob
+    k = max(2, int(round((x1 - x0) / typical)))
+    edges = np.linspace(0, len(columns), k + 1).round().astype(int)
+    pieces = []
+    for a, b in zip(edges[:-1], edges[1:]):
+        c = columns[a:b]
+        if b > a and c.sum() > 0:
+            pieces.append((x0 + int(a), x0 + int(b), float(x0 + np.sum(np.arange(a, b) * c) / c.sum()), float(c.sum())))
+    return pieces
+
+
+def _centre_groups(blobs: list[tuple], unet: UnetSettings) -> list[tuple[int, int, float]]:
+    """Lanes as groups of blob centres; a box never covers two lanes (overlaps cut between the lane centres).
+
+    Typical band width = area-weighted median blob width (small fragments hardly count). Wider blobs (spanning
+    lanes) are cut into pieces of about one typical width (``_split_wide``).
+    """
+    typical = _weighted_median([b[1] - b[0] for b in blobs], [b[3] for b in blobs])
+    core: list[tuple[int, int, float, float]] = []
+    for b in blobs:
+        core += [b[:4]] if b[1] - b[0] <= unet.lane_wide_factor * typical else _split_wide(b, typical)
+    groups: list[list[tuple[int, int, float, float]]] = []
+    for blob in sorted(core, key=lambda b: b[2]):
+        if groups:
+            g = groups[-1]
+            centre = sum(b[2] * b[3] for b in g) / sum(b[3] for b in g)
+            if blob[2] - centre <= unet.lane_same_frac * typical:
+                g.append(blob)
+                continue
+        groups.append([blob])
+    lanes = []
+    for g in groups:
+        area = sum(b[3] for b in g)
+        lanes.append([min(b[0] for b in g), max(b[1] for b in g), sum(b[2] * b[3] for b in g) / area, area])
+    for left, right in zip(lanes, lanes[1:]):
+        if left[1] > right[0]:  # overlapping boxes: cut halfway between the two lane centres
+            cut = int(round((left[2] + right[2]) / 2))
+            left[1], right[0] = min(left[1], cut), max(right[0], cut)
+    return [(int(a), int(b), float(area)) for a, b, _, area in lanes]
+
+
+def lanes_from_mask(mask: np.ndarray, settings: LaneSettings, unet: UnetSettings,
+                    region: tuple[int, int, int, int] | None = None, bands: BandSettings | None = None) -> LaneResult:
+    """Lanes from the band blobs of the mask (``unet.lane_method``). ``profile``: counted mask pixels per column.
+
+    ``region`` (gel region) and ``bands`` (well zone, edge margin) limit the blobs that may define lanes, as for
+    the bands themselves; without them every blob counts.
+    """
+    band = mask.astype(bool)
+    blobs, kept = _lane_blobs(band, unet, region, bands)
+    profile = kept.sum(axis=0).astype(np.float64)
+    if unet.lane_method == "column_union":
+        candidates = _column_union(profile, settings)
+    else:
+        candidates = _centre_groups(blobs, unet) if blobs else []
     min_width = max(3, int(band.shape[1] * settings.min_width_frac))
-    regions = [(a, b) for a, b in merged if b - a >= min_width]
+    regions = [(a, b, s) for a, b, s in candidates if b - a >= min_width]
     warnings: list[str] = []
     if settings.expected:
         if len(regions) > settings.expected:
-            strength = sorted(regions, key=lambda r: float(profile[r[0]:r[1]].sum()), reverse=True)
-            regions = sorted(strength[: settings.expected])
-            warnings.append(f"{len(merged)} aday bölgeden en güçlü {settings.expected} tanesi şerit seçildi.")
+            strongest = sorted(regions, key=lambda r: r[2], reverse=True)[: settings.expected]
+            regions = sorted(strongest)
+            warnings.append(f"{len(candidates)} aday bölgeden en güçlü {settings.expected} tanesi şerit seçildi.")
         elif len(regions) < settings.expected:
             warnings.append(f"Beklenen {settings.expected} şerit, bulunan {len(regions)}. Şerit tablosundan elle düzeltin.")
     if not regions:
         warnings.append("U-Net maskesinde şerit bulunamadı (maskede bant yok).")
-    lanes = tuple(LaneBox(int(a), int(b), f"Şerit {i}") for i, (a, b) in enumerate(regions, start=1))
+    lanes = tuple(LaneBox(int(a), int(b), f"Şerit {i}") for i, (a, b, _) in enumerate(regions, start=1))
     return LaneResult(lanes, profile, 0.0, tuple(warnings))
 
 

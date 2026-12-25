@@ -24,3 +24,4 @@ data/gels/gelgenie/
 __MACOSX/
 ._*
 .DS_Store
+models/digesttwin_unetpp_v16_1.pt

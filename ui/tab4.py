@@ -204,14 +204,17 @@ def _editor(df: pd.DataFrame, prefix: str, **kwargs) -> pd.DataFrame:
 
 
 def _lanes_section(cfg: ImageConfig, img: np.ndarray, label: GelLabel | None, proc_fp: str,
-                   method: str = METHOD_CLASSIC, mask: np.ndarray | None = None) -> list[LaneBox]:
+                   method: str = METHOD_CLASSIC, mask: np.ndarray | None = None,
+                   region: tuple[int, int, int, int] | None = None) -> list[LaneBox]:
     _widget("gel4_expected", len(label.lanes) if label else 0)
     expected = st.number_input("Beklenen şerit sayısı (0 = otomatik)", 0, 30, step=1, key="gel4_expected")
     _remember("gel4_expected", expected)
     settings: LaneSettings = replace(cfg.lanes, expected=int(expected) or None)
     from_mask = is_model(method) and mask is not None
-    result = lanes_from_mask(mask, settings, cfg.unet) if from_mask else detect_lanes(img, settings)
-    st.caption("Şeritler " + (f"{BAND_METHOD_LABELS[method]} maskesinden (bant lekelerinin x aralıkları birleştirildi)."
+    result = (lanes_from_mask(mask, settings, cfg.unet, region, cfg.bands) if from_mask
+              else detect_lanes(img, settings))
+    st.caption("Şeritler " + (f"{BAND_METHOD_LABELS[method]} maskesinden (bant lekelerinin merkezleri gruplandı; "
+                               "jel bölgesi ve kuyucuk bölgesi dışındaki lekeler sayılmadı)."
                               if from_mask else "klasik yöntemle (sütun izdüşümü) bulundu."))
     for warning in result.warnings:
         st.warning(warning)
@@ -517,7 +520,7 @@ def render() -> None:
                      f"{model_threshold(band_method):g}".replace(".", ",") + "; beyaz = bant)", clamp=True)
             st.caption(f"Ağa verilen görüntü: {unet_note}. Bant pikseli oranı: %{100 * mask.mean():.1f}. "
                        "Maskeden şeritler ve bant konumları bulunur; bp tahmini yine merdiven kalibrasyonundan gelir.")
-    lanes = _lanes_section(cfg, processed.image, label, proc_fp, band_method, mask)
+    lanes = _lanes_section(cfg, processed.image, label, proc_fp, band_method, mask, processed.gel_region)
     band_settings = _band_settings(cfg)
     bands = _bands_section(processed.image, lanes, band_settings, proc_fp, processed.gel_region,
                            band_method, mask, cfg.unet)
