@@ -244,10 +244,38 @@ table.dt-t td {{ padding: 7px 10px; border-bottom: 1px solid #f0ecfa; }}
 .st-key-dt_card_upload [data-testid="stFileUploaderDropzone"] {{
     padding: 2rem 1.5rem; background: #f4f1fe; border: 1px solid #d9cff8; border-radius: 14px;
 }}
+/* the page-language script takes no room (its empty element would add a row gap) */
+[data-testid="stElementContainer"]:has(.dt-lang) {{ display: none; }}
 </style>
 """
 
 
+# Streamlit serves its page as <html lang="en">, so Edge and Chrome offer to translate the Turkish page. This script
+# (local, no request) marks the page as Turkish and not to be translated, and keeps it so if the attributes change.
+PAGE_LANGUAGE = """<span class="dt-lang"></span><script>
+(function () {
+  var root = document.documentElement;
+  function mark() {
+    if (root.getAttribute("lang") !== "tr") root.setAttribute("lang", "tr");
+    if (root.getAttribute("translate") !== "no") root.setAttribute("translate", "no");
+    if (!document.querySelector('meta[name="google"][content="notranslate"]')) {
+      var meta = document.createElement("meta");
+      meta.name = "google";
+      meta.content = "notranslate";
+      document.head.appendChild(meta);
+    }
+  }
+  mark();
+  if (!window.__dtPageLanguage) {
+    window.__dtPageLanguage = new MutationObserver(mark);
+    window.__dtPageLanguage.observe(root, {attributes: true, attributeFilter: ["lang", "translate"]});
+  }
+})();
+</script>"""
+
+
 def apply_theme() -> None:
-    """Inject the CSS once per run (call before anything is drawn)."""
+    """Inject the CSS and the page language (Turkish, not to be translated) once per run (call before anything is
+    drawn)."""
     st.html(CSS)
+    st.html(PAGE_LANGUAGE, unsafe_allow_javascript=True)

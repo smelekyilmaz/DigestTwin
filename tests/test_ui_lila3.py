@@ -54,3 +54,15 @@ def test_data_chip_says_synthetic_real_or_user_image() -> None:
     assert 'title="Gözlenen veri: Gerçek jel (literatür' in data_chip("etiketsiz (kullanıcı görüntüsü)", "literatür (yayımlanmış makale)")
     assert "Kullanıcı görüntüsü" in data_chip("etiketsiz (kullanıcı görüntüsü)", "etiketsiz (kullanıcı görüntüsü)")
     assert "&lt;b&gt;" in data_chip("gerçek", "<b>")  # escaped
+
+
+def test_page_is_marked_turkish_and_not_to_be_translated() -> None:
+    from pathlib import Path
+
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run(timeout=60)
+    assert not at.exception
+    script = next(h.proto.body for h in at.get("html") if "dt-lang" in h.proto.body)
+    assert 'setAttribute("lang", "tr")' in script and 'setAttribute("translate", "no")' in script
+    assert "http" not in script  # local only, no request
