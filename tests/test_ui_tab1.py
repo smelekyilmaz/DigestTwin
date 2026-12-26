@@ -129,7 +129,7 @@ def test_inputs_and_result_survive_navigation() -> None:
 
 def test_reset_session_clears_result() -> None:
     at = _run_digest()
-    at.sidebar.button(key="reset_session").click().run(timeout=30)
+    at.button(key="reset_session").click().run(timeout=30)
     at = goto(at, MODULES[0], timeout=30)  # reset returns to the start page
     assert len(at.dataframe) == 0
     assert at.text_area(key="dna_text").value == ""

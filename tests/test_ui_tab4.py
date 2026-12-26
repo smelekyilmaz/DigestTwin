@@ -112,3 +112,15 @@ def test_calibration_method_selectable_default_local() -> None:
     at.radio(key="gel4_method").set_value("southern").run(timeout=T)  # fourth method, selectable
     assert not at.exception, [e.value for e in at.exception]
     assert "Elder ve Southern 1983" in _text(at) and "yerel uyumlar" in _text(at)
+
+
+def test_returning_to_module_04_restores_the_method() -> None:
+    """Leave Module 04 and come back: the remembered band method is restored without an error (before this was
+    fixed, the restore got a function instead of the option list and the page failed with a TypeError)."""
+    at = _synthetic()
+    assert not at.exception, [e.value for e in at.exception]
+    method = at.radio(key="gel4_band_method").value
+    at = _goto(at, 2)
+    at = _goto(at, 3)
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.radio(key="gel4_band_method").value == method

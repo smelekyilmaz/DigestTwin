@@ -40,9 +40,10 @@ def test_start_page_shows_the_example_buttons() -> None:
     keys = {b.key for b in at.button}
     expected = {"home_ex_uyumlu", "home_ex_sorunlu"} | ({"home_ex_gercek"} if examples.real_gel_available() else set())
     assert expected <= keys
-    labels = {b.label for b in at.button}
-    assert {"Uyumlu örnek (sentetik)", "Sorunlu örnek (sentetik)"} <= labels
-    assert "ÖRNEK DENEYLER" in " ".join(h.proto.body for h in at.get("html"))
+    assert {b.label for b in at.button if b.key in expected} == {"Çalıştır"}
+    html = " ".join(h.proto.body for h in at.get("html"))
+    assert "Uyumlu örnek (sentetik)" in html and "Sorunlu örnek (sentetik)" in html
+    assert "Örnek deneyler" in [s.value for s in at.subheader]
 
 
 def test_real_gel_button_hidden_without_the_file(monkeypatch) -> None:

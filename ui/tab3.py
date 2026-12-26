@@ -25,7 +25,7 @@ from digesttwin.optimize.fitness import load_fitness_config
 from ui.gel_lanes import (GEL_LANES_PERSIST, GEL_LANES_WIDGET, MAX_LANES, LaneCandidate, build_candidates,
                           with_new_primaries)
 from ui.session import GEL, current_result, gel_fingerprint, invalidate_result, remember_widget, restore_widget, store_result
-from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_REALGEL, nav_button
+from ui.sidebar import MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_REALGEL, nav_button, set_forward, step_header
 
 NO_LADDER = "Merdiven yok"
 META_KEY = "p_gel_meta"  # {lane id: {"Sıra": int, "Şerit adı": str}}
@@ -143,7 +143,7 @@ def _downloads(result: GelResult, visual: GelVisual, png: bytes) -> None:
 
 
 def render() -> None:
-    st.title(MENU_LABELS[MODULE_GEL])
+    step_header(MODULE_GEL)
     st.markdown("**Bu modül ne yapar:** Kesim parçalarının agaroz jelde nerede görüneceğini d = a − b·log10(bp) göç modeliyle çizer; DNA merdiveniyle birlikte PNG ve CSV olarak indirilebilir.")
     st.warning(LIMITATION_NOTE)
 
@@ -223,5 +223,4 @@ def render() -> None:
     st.dataframe(result.table(), hide_index=True, width="stretch")
     st.caption(f"Birlikte göç eşiği |Δlog10| < {gel_cfg.comigration_log10_threshold} (görselleştirme varsayımı). "
                "Ölçek dışı parçalar ▲/▼ ile kenarda gösterilir; göç mesafesi verilmez.")
-    st.divider()
-    nav_button(MODULE_REALGEL, "goto_realgel_tab3", "Gerçek jel analizine geç →", primary=True)
+    set_forward(lambda: nav_button(MODULE_REALGEL, "goto_realgel_tab3", "Gerçek jel analizine geç →", primary=True))

@@ -1045,3 +1045,25 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   ölçülerek karar verilecek.
 - Testler: `tests/test_gel_region_plateau.py` (4), `tests/test_region_warning.py` (8; Picture5, pPSU ve 1_Thermo
   testleri dosya yoksa atlanır). Tam test: 497 geçti (atlanan yok).
+
+## Arayüz lila, 1. parça (dal: `arayuz-lila`; onaylandı)
+
+- Lila açık tema: `.streamlit/config.toml` (#6d55e8, zemin #f6f5fc) ve `ui/theme.py`. Simgeler Streamlit'in kendi
+  paketindeki "Material Symbols Rounded" fontundan gelir. DNA görseli `ui/assets/dna.svg` dosyasında durur ve sayfaya
+  veri olarak gömülür. Tarayıcı denetiminde bütün istekler localhost'a gitti.
+- Sol menü kaldırıldı, yerine üst menü geldi (`ui/sidebar.py: render_topbar`). Menüde logo, Başlangıç, 1–5. modüller ve
+  "Sıfırla" var; açık sayfa vurgulanır, hazır adımlarda ✓ kalır. Sayfa kayınca menü üstte kalır, dar ekranda alt satıra
+  iner. Eski menü altındaki "Çevrimdışı çalışır…" notu artık Başlangıç ve Sıfırla düğmelerinin ipucunda, ayrıca
+  Başlangıç'taki kapalı bölümde.
+- Her modülün üstünde "Adım N / 5" etiketi, başlık ve tek cümlelik açıklama var (`step_header`). Altta "← Geri" ve
+  modülün kendi ileri düğmeleri duruyor (`set_forward` / `render_step_nav`). İleri düğmeleri, anahtarları ve koşulları
+  aynı kaldı: `goto_ga_tab1`, `send_gel_tab1`, `send_gel`, `goto_realgel_tab3`, `send_compare`.
+- Başlangıç'ta DNA görselli üst bölüm, 5 adım kartı ve 4 örnek kartı ("Çalıştır" düğmesi, Gerçek/Sentetik etiketi)
+  var. "Hazır sonuç yoktur…" ile Kimler için / Ne gerekir / Ne elde edilir bilgileri kapalı bölüme taşındı. Altbilgide
+  ekip adları ve "Eğitim ve araştırma amaçlıdır…" yazıyor.
+- Eskiden kalan bir hata düzeltildi (46d9065'ten beri vardı): 4. modülden çıkıp geri dönünce yöntem seçimi geri
+  yüklenirken TypeError çıkıyordu. Sebebi, `restore_widget`'a seçenek listesi yerine fonksiyon verilmesiydi. Yeni test:
+  `test_returning_to_module_04_restores_the_method`.
+- Yalnızca menü, metin veya yer değişikliği yüzünden güncellenen testler: `tests/nav.py` (menü düğmeleri artık ana
+  sayfada), `test_ui_menu.py` (Sıfırla etiketi, modül başlıkları), `test_ui_tab1.py` (sıfırlama düğmesinin yeri),
+  `test_examples.py` (örnek düğmesi "Çalıştır", "Örnek deneyler" başlığı).

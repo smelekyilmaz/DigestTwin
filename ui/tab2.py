@@ -29,7 +29,7 @@ from ui.session import (
     restore_widget,
     store_result,
 )
-from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GA, nav_button
+from ui.sidebar import MODULE_DNA, MODULE_GA, nav_button, set_forward, step_header
 from ui.theme import CHART_PRIMARY, CHART_SECOND
 
 ABOUT = ("**Bu modül ne yapar:** Yapay zekâ (genetik algoritma), jelde birbirinden iyi ayrılan parçalar verecek enzim "
@@ -239,15 +239,15 @@ def _show_result(res: ComparisonResult, cfg: FitnessConfig) -> None:
         d3.download_button("Alternatifler CSV", _csv(res.alternatives), "ga_alternatifler.csv", "text/csv", key="dl_alt")
         d4.download_button("Nesil geçmişi CSV", _csv(history), "ga_nesil.csv", "text/csv", key="dl_hist")
 
-    st.divider()
     lane_id = ga_best_lane_id(st.session_state)
-    st.button("Sanal jele geç →", key="send_gel", type="primary", disabled=lane_id is None,
-              on_click=send_to_gel, args=(st.session_state, lane_id),
-              help="Önerilen kombinasyonun şeridini sanal jele ekler ve 3. modüle (sanal jel) geçer.")
+    set_forward(lambda: st.button(  # drawn in the step row at the bottom of the page
+        "Sanal jele geç →", key="send_gel", type="primary", disabled=lane_id is None,
+        on_click=send_to_gel, args=(st.session_state, lane_id),
+        help="Önerilen kombinasyonun şeridini sanal jele ekler ve 3. modüle (sanal jel) geçer."))
 
 
 def render() -> None:
-    st.title(MENU_LABELS[MODULE_GA])
+    step_header(MODULE_GA)
     st.markdown(ABOUT)
     with st.expander("Teknik açıklama, fitness formülü ve yöntem notu"):
         st.markdown(TECHNICAL_ABOUT)

@@ -1,4 +1,4 @@
-"""Sidebar menu, ✓ marks and start page (Streamlit AppTest, synthetic DNA)."""
+"""Top menu, ✓ marks and start page (Streamlit AppTest, synthetic DNA)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 from tests.nav import current_page, goto, open_module_01
 from ui.home import HERO_TITLE, NOTE
-from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_HOME, MODULES, PAGES
+from ui.sidebar import MENU_LABELS, STEP_HEADINGS, MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_HOME, MODULES, PAGES
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 T = 60
@@ -18,7 +18,7 @@ EXPECTED_LABELS = ["Başlangıç", "1 · DNA ve enzimler", "2 · Enzim kombinasy
 
 
 def _menu(at: AppTest) -> list:
-    return [at.sidebar.button(key=f"nav_btn_{i}") for i in range(len(PAGES))]
+    return [at.button(key=f"nav_btn_{i}") for i in range(len(PAGES))]
 
 
 def _labels(at: AppTest) -> list[str]:
@@ -43,7 +43,7 @@ def test_app_opens_on_start_page_with_menu_in_order() -> None:
     assert current_page(at) == MODULE_HOME
     assert _labels(at) == EXPECTED_LABELS
     assert [MENU_LABELS[p] for p in PAGES] == EXPECTED_LABELS
-    assert at.sidebar.button(key="reset_session").label == "Oturumu sıfırla"
+    assert at.button(key="reset_session").label == "Sıfırla"
 
 
 def test_selected_menu_button_is_primary() -> None:
@@ -62,7 +62,7 @@ def test_start_page_texts_and_start_button() -> None:
     at.button(key="home_start").click().run(timeout=T)
     assert not at.exception
     assert current_page(at) == MODULE_DNA
-    assert at.title[0].value == "1 · DNA ve enzimler"
+    assert at.title[0].value == "DNA dizisini ve enzimleri seç"
 
 
 def test_start_button_keeps_existing_inputs_and_result() -> None:
@@ -90,7 +90,7 @@ def test_check_marks_follow_valid_results() -> None:
 
 def test_reset_clears_marks_and_returns_to_start() -> None:
     at = _digest()
-    at.sidebar.button(key="reset_session").click().run(timeout=T)
+    at.button(key="reset_session").click().run(timeout=T)
     assert not at.exception
     assert current_page(at) == MODULE_HOME
     assert not any("✓" in label for label in _labels(at))
@@ -100,7 +100,7 @@ def test_module_titles_match_menu() -> None:
     at = AppTest.from_file(APP).run(timeout=T)
     for page in MODULES:
         at = goto(at, page, timeout=T)
-        assert at.title[0].value == MENU_LABELS[page], page
+        assert at.title[0].value == STEP_HEADINGS[page], page
 
 
 def test_redirect_button_opens_module_01() -> None:

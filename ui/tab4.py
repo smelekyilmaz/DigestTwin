@@ -43,7 +43,7 @@ from ui.session import (
     store_result,
 )
 from ui.mask_overlay import tint_mask
-from ui.sidebar import MENU_LABELS, MODULE_REALGEL
+from ui.sidebar import MODULE_REALGEL, set_forward, step_header
 
 IMAGE_KEY = "p_gel4_image"  # {"data": bytes, "name": str, "label": GelLabel | None, "origin": str}
 UPLOAD_SEEN = "p_gel4_upload_seen"
@@ -321,7 +321,7 @@ BAND_OPTIONS = [METHOD_V16, METHOD_UNET, METHOD_CLASSIC]
 def _band_method(unet: UnetSettings, notes=None) -> str:
     """Band detection method chosen in the UI; a model that cannot run falls back V16.1 -> v2 -> classic."""
     default, _ = resolve_method(unet, unet.default_method)
-    _widget("gel4_band_method", default, lambda v: v in BAND_OPTIONS)
+    _widget("gel4_band_method", default, BAND_OPTIONS)
     chosen = st.radio("Şerit ve bant tespit yöntemi", BAND_OPTIONS, format_func=BAND_METHOD_LABELS.get,
                       horizontal=True, key="gel4_band_method",
                       help="DigestTwin V16.1 (U-Net++) ve DigestTwin U-Net (v2): ekibin eğittiği bant bölütleme "
@@ -651,7 +651,7 @@ def _calibration_status(analysis: RealGelAnalysis, ladder: Ladder | None) -> str
 
 
 def render() -> None:
-    st.title(MENU_LABELS[MODULE_REALGEL])
+    step_header(MODULE_REALGEL)
     st.markdown("**Bu modül ne yapar:** Jel fotoğrafında şeritleri ve bantları bulur, merdiven şeridiyle kalibrasyon yaparak bantların bp boyunu tahmin eder; tespitler elle düzeltilebilir.")
     st.info(MODULE_NOTE)
     try:
@@ -694,7 +694,6 @@ def render() -> None:
     gel_col, side_col = st.columns([3, 2], gap="medium")
     card = side_col.container(key="dt_card_gel4")
     card_stats, card_ladder = card.container(), card.container()
-    send_box = side_col.container()
     details = st.container()
     advanced = st.expander("Düzeltme ve gelişmiş ayarlar (yöntem, ön işleme, şerit ve bant tabloları, kalibrasyon)")
     originals = st.expander("Orijinal ve işlenmiş görüntü")
@@ -799,10 +798,10 @@ def render() -> None:
             k2.metric("Bant sayısı", len(bands))
         st.markdown(f"**Yöntem:** {BAND_METHOD_LABELS[band_method]}")
         st.markdown(f"**Kalibrasyon:** {_calibration_status(analysis, ladder)}")
-    with send_box:
-        st.button("Karşılaştırmaya gönder →", key="send_compare", type="primary", on_click=go_to_compare,
-                  args=(st.session_state,), width="stretch",
-                  help="Modül 05'e geçer; bu analiz (kalibrasyon dahil) beklenen bantlarla karşılaştırılır.")
+    set_forward(lambda: st.button(  # drawn in the step row at the bottom of the page
+        "Karşılaştırmaya gönder →", key="send_compare", type="primary", on_click=go_to_compare,
+        args=(st.session_state,),
+        help="Modül 05'e geçer; bu analiz (kalibrasyon dahil) beklenen bantlarla karşılaştırılır."))
 
     with details:
         if analysis.calibration is None:

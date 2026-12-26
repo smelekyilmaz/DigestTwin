@@ -1,4 +1,4 @@
-"""Navigation helpers for the AppTest UI tests (sidebar menu buttons; the app opens with the start page)."""
+"""Navigation helpers for the AppTest UI tests (top menu buttons; the app opens with the start page)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from ui.sidebar import MODULE_DNA, MODULES, NAV_KEY, PAGES
 
 
 def goto(at: AppTest, page: str, timeout: float = 60) -> AppTest:
-    """Click the sidebar menu button of ``page`` (a module id from ui.sidebar) and rerun."""
-    return at.sidebar.button(key=f"nav_btn_{PAGES.index(page)}").click().run(timeout=timeout)
+    """Click the top menu button of ``page`` (a module id from ui.sidebar) and rerun."""
+    return at.button(key=f"nav_btn_{PAGES.index(page)}").click().run(timeout=timeout)
 
 
 def goto_index(at: AppTest, index: int, timeout: float = 60) -> AppTest:
@@ -29,5 +29,5 @@ def current_page(at: AppTest) -> str:
 
 def module_menu_pages(at: AppTest) -> list[str]:
     """Module ids of the module menu buttons, in menu order (start page excluded)."""
-    keys = [b.key for b in at.sidebar.button if b.key and b.key.startswith("nav_btn_")]
+    keys = [b.key for b in at.button if b.key and b.key.startswith("nav_btn_")]
     return [PAGES[int(k.removeprefix("nav_btn_"))] for k in keys if PAGES[int(k.removeprefix("nav_btn_"))] in MODULES]

@@ -36,7 +36,7 @@ from ui.session import (
     restore_widget,
     store_digest,
 )
-from ui.sidebar import MENU_LABELS, MODULE_DNA, MODULE_GA, nav_button
+from ui.sidebar import MODULE_DNA, MODULE_GA, nav_button, set_forward, step_header
 from ui.theme import CHART_PRIMARY
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -270,7 +270,7 @@ def _show_result(result: DigestResult) -> None:
 
 
 def render() -> None:
-    st.title(MENU_LABELS[MODULE_DNA])
+    step_header(MODULE_DNA)
     st.markdown(ABOUT)
     with st.expander("Yöntem notu ve sınırlılıklar"):
         st.markdown(METHOD_NOTE)
@@ -349,10 +349,12 @@ def render() -> None:
         st.markdown("_Henüz hesaplanmadı._")
     else:
         _show_result(result)
-        st.divider()
-        go_ga, go_gel = st.columns(2)
-        with go_ga:
+        lane_id = digest_lane_id(st.session_state)
+
+        def forward() -> None:  # drawn in the step row at the bottom of the page
             nav_button(MODULE_GA, "goto_ga_tab1", "Enzim kombinasyonuna geç →")
-        go_gel.button("Sanal jele geç →", key="send_gel_tab1", type="primary", on_click=send_to_gel,
-                      args=(st.session_state, digest_lane_id(st.session_state)),
+            st.button("Sanal jele geç →", key="send_gel_tab1", type="primary", on_click=send_to_gel,
+                      args=(st.session_state, lane_id),
                       help="Bu kesim sonucunu 3. modülde (sanal jel) şerit olarak ekler ve sanal jele geçer.")
+
+        set_forward(forward)

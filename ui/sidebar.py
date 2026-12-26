@@ -1,8 +1,9 @@
-"""Sidebar: the single navigation of the app (full-width menu buttons, ✓ for steps with a valid result)."""
+"""Navigation: the sticky top menu (✓ for steps with a valid result), the module step header ("Adım N / 5"),
+the Geri / forward row under each module and the footer. (The file keeps its old name; there is no sidebar now.)"""
 
 from __future__ import annotations
 
-from collections.abc import MutableMapping
+from collections.abc import Callable, MutableMapping
 from typing import Any
 
 import streamlit as st
@@ -23,6 +24,25 @@ MENU_LABELS = {MODULE_HOME: "Başlangıç", MODULE_DNA: "1 · DNA ve enzimler", 
                MODULE_GEL: "3 · Sanal jel", MODULE_REALGEL: "4 · Gerçek jel analizi",
                MODULE_COMPARE: "5 · Karşılaştırma"}
 NAV_KEY = "nav_module"  # current page (module ids above; other modules may set it, e.g. 04 -> 05)
+FORWARD_KEY = "dt_forward"  # this run's forward buttons (registered by the module page, drawn in the step row)
+# Step header: short name (chip), heading and one-sentence description of each module.
+STEP_NAMES = {MODULE_DNA: "DNA ve enzimler", MODULE_GA: "Enzim kombinasyonu", MODULE_GEL: "Sanal jel",
+              MODULE_REALGEL: "Gerçek jel analizi", MODULE_COMPARE: "Karşılaştırma"}
+STEP_HEADINGS = {MODULE_DNA: "DNA dizisini ve enzimleri seç",
+                 MODULE_GA: "En uygun enzim kombinasyonunu bul",
+                 MODULE_GEL: "Jelde ne görmeyi bekliyoruz?",
+                 MODULE_REALGEL: "Jel fotoğrafındaki bantları bul",
+                 MODULE_COMPARE: "Beklenen ve bulunan bantlar uyuşuyor mu?"}
+STEP_LEADS = {
+    MODULE_DNA: "Uygulama enzimlerin DNA'yı nereden keseceğini ve çıkacak parçaların boyunu hesaplar.",
+    MODULE_GA: "Genetik algoritma katalogdaki enzimleri dener ve jelde en iyi ayrılan parçaları veren seçimi önerir.",
+    MODULE_GEL: "Hesaplanan parçalar, boylarına göre sanal bir jelde gösterilir. Küçük parçalar daha aşağı iner.",
+    MODULE_REALGEL: "Fotoğrafı yükle; kendi eğittiğimiz model şeritleri ve bantları bulsun.",
+    MODULE_COMPARE: "Hesaplanan bantlar jelde bulunanlarla eşleştirilir; fark varsa olası nedenleri gösterilir.",
+}
+MENU_HELP = "Çevrimdışı çalışır. Sonuçlar yalnızca bu oturumda tutulur. ✓: sonucu hazır ve geçerli adım."
+FOOTER_NAMES = "Merve Sude Kaya · Sümeyye Melek Yılmaz"
+FOOTER_NOTE = "Eğitim ve araştırma amaçlıdır; laboratuvar doğrulamasının yerini almaz."
 
 
 def current_page(state: MutableMapping[str, Any]) -> str:
@@ -52,18 +72,55 @@ def menu_label(page: str, done: set[int]) -> str:
     return label
 
 
-def render_sidebar(page: str) -> None:
-    """Draw the sidebar after the page, so the ✓ marks reflect results made or invalidated in this run."""
+def step_header(page: str) -> None:
+    """Top of a module: "Adım N / 5 · name" chip, heading and one-sentence description."""
+    n = MODULES.index(page) + 1
+    with st.container(key="dt_step_head", gap="xsmall"):
+        st.html(f'<span class="dt-adim">Adım {n} / {len(MODULES)} · {STEP_NAMES[page]}</span>')
+        st.title(STEP_HEADINGS[page], anchor=False)
+        st.html(f'<p class="dt-lead">{STEP_LEADS[page]}</p>')
+
+
+def set_forward(draw: Callable[[], None]) -> None:
+    """Called by a module page: ``draw`` draws its existing forward button(s) (same keys, same conditions) in the
+    step row at the bottom of the page. Not called -> no forward button (e.g. no result yet, or the last step)."""
+    st.session_state[FORWARD_KEY] = draw
+
+
+def clear_forward(state: MutableMapping[str, Any]) -> None:
+    """Start of each run: forget the previous run's forward buttons."""
+    state.pop(FORWARD_KEY, None)
+
+
+def render_step_nav(page: str) -> None:
+    """Bottom of a module: "Geri" (previous page; step 1 goes to the start page) and the forward button(s)."""
+    if page not in MODULES:
+        return
+    previous = PAGES[PAGES.index(page) - 1]
+    draw = st.session_state.get(FORWARD_KEY)
+    with st.container(key="dt_step_nav", horizontal=True, vertical_alignment="center"):
+        st.button("← Geri", key="nav_back", on_click=go_to, args=(previous,),
+                  help=f"{MENU_LABELS[previous]} sayfasına döner; girdiler ve sonuçlar silinmez.")
+        st.space("stretch")
+        if callable(draw):
+            draw()
+
+
+def render_topbar(bar: Any, page: str) -> None:
+    """Fill the top menu (created before the page) after the page, so the ✓ marks reflect this run's results."""
     done = done_steps(st.session_state)
-    with st.sidebar:
-        st.html('<div class="dt-brand">DigestTwin</div><div class="dt-brand-sub">Restriksiyon kesimi · jel · '
-                'yapay zekâ</div>')
+    with bar:
+        st.html('<div class="dt-logo"><span class="dt-mi">genetics</span><span><b>DigestTwin</b>'
+                '<small>Restriksiyon kesimi · jel · yapay zekâ</small></span></div>', width="content")
         for i, name in enumerate(PAGES):
             st.button(menu_label(name, done), key=f"nav_btn_{i}", type="primary" if name == page else "secondary",
-                      width="stretch", on_click=go_to, args=(name,))
-        st.divider()
-        if st.button("Oturumu sıfırla", key="reset_session", help="Girdileri ve bütün sonuçları siler.",
-                     width="stretch"):
+                      help=MENU_HELP if i == 0 else None, on_click=go_to, args=(name,))
+        st.space("stretch")
+        if st.button("Sıfırla", key="reset_session", icon=":material/refresh:",
+                     help="Oturumu sıfırlar: girdileri ve bütün sonuçları siler. " + MENU_HELP):
             reset_session(st.session_state)
             st.rerun()
-        st.caption("Çevrimdışı çalışır. Sonuçlar yalnızca bu oturumda tutulur. ✓: sonucu hazır ve geçerli adım.")
+
+
+def render_footer() -> None:
+    st.html(f'<div class="dt-footer"><span>{FOOTER_NAMES}</span><span>{FOOTER_NOTE}</span></div>')

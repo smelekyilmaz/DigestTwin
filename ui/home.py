@@ -6,13 +6,17 @@ from __future__ import annotations
 import streamlit as st
 
 from ui import examples
-from ui.sidebar import MODULE_DNA, go_to
+from ui.sidebar import FOOTER_NOTE, MENU_HELP, MODULE_DNA, go_to
 
 HERO_TITLE = "Deneyini planla, sonucu tahmin et, gerçek jelle doğrula"
 HERO_TEXT = ("DigestTwin, DNA'nın hangi enzimle nereden kesileceğini hesaplar, jel fotoğrafındaki bantları kendi "
              "eğittiğimiz yapay zekâ modeliyle bulur ve beklenen sonuçla karşılaştırır.")
-STEPS = [("Keşfet", "DNA + enzimler"), ("Tasarla", "Genetik algoritma"), ("Tahmin et", "Sanal jel"),
-         ("Analiz et", "Jel fotoğrafı"), ("Karşılaştır", "Uyum puanı")]
+# (icon of the bundled Material Symbols font, title, text) of the five steps
+STEPS = [("genetics", "Keşfet", "DNA dizisini ve kesim yerlerini incele."),
+         ("science", "Tasarla", "Genetik algoritma en uygun enzimleri bulsun."),
+         ("subject", "Tahmin et", "Sanal jelde beklenen bantları gör."),
+         ("image_search", "Analiz et", "Yapay zekâ jel fotoğrafındaki bantları bulsun."),
+         ("compare", "Karşılaştır", "Uyum puanını ve olası nedenleri gör.")]
 CARDS = [
     ("Kimler için?", "Moleküler biyoloji öğrencileri ve laboratuvarda restriksiyon kesimi planlayan "
                      "araştırmacılar."),
@@ -21,8 +25,13 @@ CARDS = [
     ("Ne elde edilir?", "Kesim noktaları ve parça boyları, önerilen enzim kombinasyonu, sanal jel, fotoğraftaki "
                         "bantların bp tahmini ve beklenen–gözlenen uyum puanı ile olası açıklamalar."),
 ]
-NOTE = "Eğitim ve araştırma amaçlıdır; laboratuvar doğrulamasının yerini almaz."
-EXAMPLES_TITLE = "ÖRNEK DENEYLER"
+NOTE = FOOTER_NOTE  # shown in the footer of every page
+EXAMPLES_TITLE = "Örnek deneyler"
+ABOUT_TITLE = "Bu uygulama hakkında: kimler için, ne gerekir, ne elde edilir"
+# Card icon and data chip of each example (the chip says whether the gel image is real or computer-made).
+EXAMPLE_ICONS = {examples.EXAMPLE_PBAD: "biotech", examples.EXAMPLE_MATCH: "check_circle",
+                 examples.EXAMPLE_PARTIAL: "error", examples.EXAMPLE_REAL: "photo_camera"}
+REAL_EXAMPLES = {examples.EXAMPLE_PBAD, examples.EXAMPLE_REAL}
 EXAMPLES_TEXT = ("Hazır sonuç yoktur: düğmeye basınca bütün adımlar bu bilgisayarda hesaplanır (model CPU'da çalışır; "
                  "biraz sürebilir). Sentetik örnekler gerçek deney değildir.")
 CONFIRM_TEXT = ("Oturumda veri var (DNA, enzimler, görüntü veya sonuçlar). Örneği açmak bu verileri siler. "
@@ -42,13 +51,16 @@ def _run(key: str) -> None:
 
 
 def _examples() -> None:
-    st.html(f'<div class="dt-examples-title">{EXAMPLES_TITLE}</div>')
-    st.caption(EXAMPLES_TEXT)
+    st.subheader(EXAMPLES_TITLE, anchor=False)
     items = examples.available_examples()
     cols = st.columns(len(items))
     for col, ex in zip(cols, items):
-        clicked = col.button(ex.title, key=f"home_ex_{ex.key}", help=ex.help, width="stretch")
-        col.caption(ex.caption)
+        with col.container(key=f"dt_ex_card_{ex.key}"):
+            st.html(f'<div class="dt-ex-head"><span class="dt-ic"><span class="dt-mi">'
+                    f'{EXAMPLE_ICONS.get(ex.key, "science")}</span></span><b>{ex.title}</b></div>')
+            st.caption(ex.caption)
+            st.html(f'<span class="dt-cip">{"Gerçek" if ex.key in REAL_EXAMPLES else "Sentetik"}</span>')
+            clicked = st.button("Çalıştır", key=f"home_ex_{ex.key}", help=ex.help, type="primary", width="stretch")
         if clicked:
             if examples.has_session_data(st.session_state):
                 st.session_state[examples.PENDING] = ex.key  # ask first (drawn below)
@@ -67,14 +79,20 @@ def _examples() -> None:
 
 
 def render() -> None:
+    # Static text only (nothing from the user), so the HTML needs no escaping. The DNA picture is a CSS background
+    # embedded from ui/assets/dna.svg (no internet).
     st.html(f'<div class="dt-hero"><h1>{HERO_TITLE}</h1><p>{HERO_TEXT}</p></div>')
-    steps = "".join(f'<div class="dt-step"><div class="dt-num">{i}</div><div class="dt-title">{title}</div>'
-                    f'<div class="dt-sub">{sub}</div></div>' for i, (title, sub) in enumerate(STEPS, start=1))
+    with st.container(key="dt_hero_btn"):
+        st.button("Yeni deney başlat →", key="home_start", type="primary", on_click=go_to, args=(MODULE_DNA,),
+                  help="1. modüle (DNA ve enzimler) geçer; oturumdaki veriler silinmez.")
+    steps = "".join(f'<div class="dt-kart"><span class="dt-ic"><span class="dt-mi">{icon}</span></span>'
+                    f'<b>{i}. {title}</b><span class="dt-t">{text}</span></div>'
+                    for i, (icon, title, text) in enumerate(STEPS, start=1))
     st.html(f'<div class="dt-steps">{steps}</div>')
-    st.button("Yeni deney başlat →", key="home_start", type="primary", on_click=go_to, args=(MODULE_DNA,),
-              help="1. modüle (DNA ve enzimler) geçer; oturumdaki veriler silinmez.")
     _examples()
-    # One HTML grid: the three cards are white and always the same height (static text, nothing to escape).
-    cards = "".join(f'<div class="dt-card"><h3>{title}</h3><p>{text}</p></div>' for title, text in CARDS)
-    st.html(f'<div class="dt-cards">{cards}</div>')
-    st.html(f'<div class="dt-note">{NOTE}</div>')
+    with st.expander(ABOUT_TITLE, expanded=False):
+        st.caption(EXAMPLES_TEXT)
+        # One HTML grid: the three cards are white and always the same height.
+        cards = "".join(f'<div class="dt-card"><h3>{title}</h3><p>{text}</p></div>' for title, text in CARDS)
+        st.html(f'<div class="dt-cards">{cards}</div>')
+        st.caption(MENU_HELP)

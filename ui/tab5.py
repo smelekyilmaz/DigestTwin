@@ -45,7 +45,7 @@ from ui.session import (
     restore_widget,
     store_result,
 )
-from ui.sidebar import MENU_LABELS, MODULE_COMPARE, MODULE_DNA, MODULE_GA, MODULE_REALGEL, nav_button
+from ui.sidebar import MODULE_COMPARE, MODULE_DNA, MODULE_GA, MODULE_REALGEL, nav_button, step_header
 
 COLORS = {STATUS_MATCHED: "#2ca02c", STATUS_MISSING: "#d62728", STATUS_EXTRA: "#ff7f0e", STATUS_EXCLUDED: "#888888"}
 RGB = {k: tuple(int(v[i:i + 2], 16) for i in (1, 3, 5)) for k, v in COLORS.items()}
@@ -395,7 +395,7 @@ TECHNICAL_ABOUT = ("Beklenen (hesaplanan) bantları gözlenen (gerçek jel) bant
 
 
 def render() -> None:
-    st.title(MENU_LABELS[MODULE_COMPARE])
+    step_header(MODULE_COMPARE)
     st.markdown(ABOUT)
     with st.expander("Teknik açıklama (Macar algoritması, bulanık mantık, uzman sistem)"):
         st.markdown(TECHNICAL_ABOUT)
