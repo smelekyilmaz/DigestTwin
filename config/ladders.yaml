@@ -9,6 +9,10 @@ ladders:
     source: "Thermo Fisher Product Information Sheet MAN0000898 Rev. A.0 (3 Eylül 2017), https://assets.thermofisher.com/TFS-Assets/LSG/manuals/1Kb_Plus_DNA_ladder_man.pdf; erişim 2026-12-08"
     bands_bp: [15000, 10000, 8000, 7000, 6000, 5000, 4000, 3000, 2000, 1500, 1000, 850, 650, 500, 400, 300, 200, 100]
     notes: "18 bant; referans bant 1500; 2017 sonrası sürüm"
+  - name: "Thermo Scientific GeneRuler 1 kb DNA Ladder (SM0311)"
+    source: "Thermo Fisher kılavuzu Pub. No. MAN0013004 Rev. D.00 (26 Temmuz 2019), https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0013004_GeneRuler_1kb_DNALadder_250ug_UG.pdf; erişim 2026-12-26"
+    bands_bp: [10000, 8000, 6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1000, 750, 500, 250]
+    notes: "14 bant; referans bantlar 6000, 3000, 1000 (kılavuzdaki ifade: 'three reference bands')"
 # Kayıt biçimi:
 #   - name: "<merdiven adı>"
 #     source: "<üretici belgesi / katalog no>"

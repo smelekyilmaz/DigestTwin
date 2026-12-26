@@ -961,3 +961,16 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   - GA demosu (docs/DEMO.md): puanlar aynı (17,8 ve 100); açıklamalar değişmedi (fazla bantlar 703, 453, 994 bp hiçbir komşu
     toplamına %10 içinde değil).
   - Sorunlu örnek: puan aynı (74,0); açıklama K3 → K1 (önce) + K3 (daha düşük olasılık).
+
+## GeneRuler 1 kb DNA Ladder (SM0311) eklendi (2026-12-26)
+
+- `config/ladders.yaml`: Thermo Scientific GeneRuler 1 kb DNA Ladder (SM0311); 14 bant 10000, 8000, 6000, 5000, 4000, 3500,
+  3000, 2500, 2000, 1500, 1000, 750, 500, 250 bp; referans bantlar 6000, 3000, 1000. Kaynak: Thermo kılavuzu MAN0013004
+  Rev. D.00 (26 Temmuz 2019), documents.thermofisher.com; erişim 2026-12-26 (kılavuz metni okunarak doğrulandı).
+- Merdivenin yalnız bir kısmı görünüyorsa (ör. pBAD24 jeli, 10000–750; 500 ve 250 kırpılmış): yeni özellik eklenmedi.
+  Bulunan bant sayısı merdivenle uyuşmayınca otomatik eşleme yapılmaz ve mevcut elle eşleme tablosu açılır (Modül 04 →
+  "Düzeltme ve gelişmiş ayarlar" → Kalibrasyon). Uygulama eksik bantları tahmin etmez.
+- pBAD24 (pbad24_kirpilmis.png, varsayılan ayarlar, V16.1): merdivende 12 bant, 10000–750 elle eşleme, yerel interpolasyon,
+  LOO ort %1,19 / en büyük %2,90. Şerit 2: 3 373, 1 114 bp; Şerit 3: 3 851 (çok soluk), 3 355, 1 111 bp.
+- Testler: `tests/test_ladder_sm0311.py` (4); `tests/test_ui_tab4.py` merdiven listesi SM0311'i de içerecek şekilde
+  güncellendi (test merdiveni kontrolü aynı). 479 test geçti.
