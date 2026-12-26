@@ -18,6 +18,11 @@ preprocess:
   gel_min_contrast: 0.04    # blok ile dış arasındaki en küçük düzey farkı (0–1)
   gel_steep_frac: 0.03      # kenar bu oran içinde yükselmeli (yumuşak rampa kenar sayılmaz)
   gel_margin_frac: 0.015    # kenardan içeri atılan pay (parlak kenar çizgisi)
+  # Jel kenarı kuralı (2026-12-26, pPSU hatası): "plato" = geçişten sonra profil 2 × (gel_steep_frac × boyut) boyunca
+  # iç düzeyde kalmalı (karşıtlığın en az gel_plateau_frac'ı); bir sıra bandın yaptığı dar tümsek kenar sayılmaz.
+  # "eski" = ilk geçiş kenar sayılır (Deney 6 ve önceki sonuçlar bu kuralla üretildi; yeniden üretmek için "eski").
+  gel_edge_rule: "plato"
+  gel_plateau_frac: 0.5
   saturation_level: 0.98    # bu ham yoğunluk ve üstü doygun sayılır (uyarı)
   saturation_band_frac: 0.2 # bant merkez penceresinin bu oranı doygunsa bant "doygun" işaretlenir (tek piksel yetmez)
 

@@ -61,8 +61,13 @@ def needs_invert(gray: np.ndarray) -> tuple[bool, str]:
                    f"→ açık bantlar, çevrilmedi")
 
 
-def _edges(profile: np.ndarray, min_contrast: float, steep: int) -> tuple[int, int, str]:
-    """Slab limits [lo, hi) along one axis from a median profile; whole axis if no sharp step."""
+def _edges(profile: np.ndarray, min_contrast: float, steep: int, plateau: float | None = None) -> tuple[int, int, str]:
+    """Slab limits [lo, hi) along one axis from a median profile; whole axis if no sharp step.
+
+    ``plateau`` (rule "plato"): the step must lead to a plateau: over the next 2 x ``steep`` px the profile must stay
+    at or above this share of the outside->inside contrast. A row of bands across the lanes gives a narrow bump in
+    the row profile (it rises and falls back) and is not taken for the slab edge. None = old rule (first crossing).
+    """
     n = len(profile)
     p = np.convolve(profile, np.ones(5) / 5.0, mode="same")
     mid = float(np.median(p[n // 4: 3 * n // 4]))
@@ -81,6 +86,10 @@ def _edges(profile: np.ndarray, min_contrast: float, steep: int) -> tuple[int, i
             out.append(0)
             notes.append(f"{side}: geçiş yumuşak (rampa), kenar sayılmadı")
             continue
+        if plateau is not None and float(frac[hi_i:hi_i + 2 * steep].min()) < plateau:
+            out.append(0)
+            notes.append(f"{side}: geçişten sonra düzey geri düştü (dar tümsek, ör. bir sıra bant), kenar sayılmadı")
+            continue
         out.append(hi_i)
     lo, hi = out[0], n - out[1]
     if hi - lo < n // 4:
@@ -91,8 +100,9 @@ def _edges(profile: np.ndarray, min_contrast: float, steep: int) -> tuple[int, i
 def find_gel_region(img: np.ndarray, settings: PreprocessSettings) -> tuple[tuple[int, int, int, int] | None, str]:
     """(x0, y0, x1, y1) of the slab interior minus the margin, or None (whole image)."""
     h, w = img.shape
-    x0, x1, nx = _edges(np.median(img, axis=0), settings.gel_min_contrast, max(3, int(w * settings.gel_steep_frac)))
-    y0, y1, ny = _edges(np.median(img, axis=1), settings.gel_min_contrast, max(3, int(h * settings.gel_steep_frac)))
+    plateau = settings.gel_plateau_frac if settings.gel_edge_rule == "plato" else None
+    x0, x1, nx = _edges(np.median(img, axis=0), settings.gel_min_contrast, max(3, int(w * settings.gel_steep_frac)), plateau)
+    y0, y1, ny = _edges(np.median(img, axis=1), settings.gel_min_contrast, max(3, int(h * settings.gel_steep_frac)), plateau)
     if (x0, y0, x1, y1) == (0, 0, w, h):
         return None, "jel kenarı bulunamadı; bütün görüntü kullanıldı" + (f" ({nx}{'; ' if nx and ny else ''}{ny})" if nx or ny else "")
     mx, my = int(round(w * settings.gel_margin_frac)), int(round(h * settings.gel_margin_frac))

@@ -1010,3 +1010,38 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Görünüm: "Bu örnek hakkında ayrıntılar" kutusu 4. ve 5. modülde kapalı başlar (zaten öyleydi; testle kontrol).
   pBAD24'te DNA adı ekranda ve raporda "pBAD24 (X81837.1)" (yalnızca gösterim; FASTA dosyası ve kayıt adı "X81837.1"
   aynı). Tam test: 485 geçti.
+
+## Jel bölgesi: bir sıra bant "jel kenarı" sanılıyordu (2026-12-26)
+
+- Hata (pPSU jeli, ppsu_kirpilmis.png; dosya depoda değil): işlenmiş görüntünün alttaki %22'si zemin rengine
+  boyanıyor, oradaki bantlar sayılmıyordu (Şerit 2: 4, Şerit 3: 3, merdiven: 14).
+- Teşhis (`preprocess._edges`): kenar, satır medyan profilinin dış düzeyden orta düzeye %25 → %75 geçişinin 17 px
+  (gel_steep_frac × yükseklik) içinde olduğu ilk yer sayılıyordu. pPSU'da arka plan yukarıdan aşağı kararıyor (orta
+  medyan 0,284; alttaki 17 satır 0,217; fark 0,067 > gel_min_contrast 0,04). y≈452'deki bir sıra bant satır medyanını
+  birkaç satırlığına 0,243'ten 0,271'e çıkarıyor; %75 düzeyi (0,267) ilk orada geçiliyor, rampa 15 px ≤ 17 → "kenar".
+  Bölge y 0–444 oldu (kenar 453 − pay 9). V16.1 ham görüntüyü gördüğü için alttaki bantları buluyordu; bantlar
+  `edge_limits` (bölge alt sınırı − edge_margin_px) adımında, hem bant hem şerit bileşeni filtresinde düşüyordu.
+- Düzeltme: `gel_edge_rule: "plato"` (config/image.yaml). Kenar sayılması için geçişten sonraki 2 × 17 px boyunca
+  profil karşıtlığın en az `gel_plateau_frac` (0,5) kadarında kalmalı; dar tümsek (bir sıra bant) kenar değil. Gerçek
+  kenarlar (koyu/açık çerçeve) eskisi gibi bulunur. `gel_edge_rule: "eski"` eski davranıştır (kod varsayılanı da
+  "eski"; Deney 6 ve önceki sonuçlar eski kuralla üretildi, yeniden üretmek için config'te "eski" seçilir).
+- Etki (25 external_gels + 1_Thermo + pBAD24 + pPSU): yalnızca pPSU'nun sayıları değişti (7 şerit / 51 → 63 bant;
+  şerit başına 7 4 3 7 9 7 14 → 11 5 3 8 11 8 17). 20200904 G15 görüntüsünde silinen alan %35,7 → %17,9, sayılar aynı.
+  1_Thermo 12 / 218, pBAD24 100,0 (2/0/0) aynı.
+- Bilinen sınırlılık (Melek'in kararı: bölge sınırına dokunulmadı): gerçek bir jel kenarı bulunduğunda bölge sınırı
+  (kenar + gel_margin_frac payı) kenara yakın bantların içinden geçebilir; V16.1'in bulduğu bu bantlar sayılmaz.
+  - GelGenie external_gels/Picture5.jpg: en soldaki merdiven şeridi sol sınırın (x 68) dışında; 8 V16.1 bileşeni
+    (uyarıdaki sayım, ≥ 30 px: 7).
+  - GelGenie external_gels/CB 2022-04-07_18h15m13sAE.tif: jelin en altındaki bantlar ve alt kenar çizgisi alt sınırın
+    (y 1605) dışında (13 bileşen); sağ üstteki 4 bileşen tarak bölgesinde (jel dışı).
+- Modül 04 uyarısı (yalnızca bilgi): bölge sınırı yüzünden elenen model bileşeni varsa sarı uyarı: "Modelin bulduğu N
+  parça jel kenarının dışında kaldığı için sayılmadı. Kenara yakın bant varsa fotoğrafı daha geniş çekin veya bandı
+  elle ekleyin." N = `unet_bands.region_dropped_components`: bölge olmasa geçecek ama bölge sınırında (sütun dışı veya
+  bölge üst/alt kenarına edge_margin_px'ten yakın) elenen, en az lane_min_area_px (30) büyüklüğündeki, kuyucuk
+  bölgesinin altındaki bileşen sayısı. Sayım ve hesap değişmedi.
+- Sergi sonrası yapılacak iş (seçenek B, model koruması): bölgenin bir kenarı V16.1 bant bileşenini kesiyorsa o kenar
+  bileşeni içine alacak kadar dışa kaydırılsın. Risk: modelin cetvel, yazı veya taraktaki yanlış bileşenleri de kenarı
+  genişletebilir (CB 2022-04-07 sağ üst); boyut sınırı gerekebilir (yeni eşik). Aynı 28 görüntüde önce/sonra
+  ölçülerek karar verilecek.
+- Testler: `tests/test_gel_region_plateau.py` (4), `tests/test_region_warning.py` (8; Picture5, pPSU ve 1_Thermo
+  testleri dosya yoksa atlanır). Tam test: 497 geçti (atlanan yok).

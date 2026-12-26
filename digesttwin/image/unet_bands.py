@@ -346,3 +346,34 @@ def bands_from_mask(mask: np.ndarray, img: np.ndarray, lanes: Sequence[LaneBox],
                     corrected, _ = lane_band_profile(img, lane, settings)
                 bands.append(DetectedBand(index, y, 0.0, False, float(corrected[start:end].sum())))
     return normalise(bands)
+
+
+def region_dropped_components(mask: np.ndarray, region: tuple[int, int, int, int] | None, bands: BandSettings,
+                              unet: UnetSettings) -> int:
+    """Number of model mask components dropped only because of the gel region (information for the screen).
+
+    A component counts if it is at least ``unet.lane_min_area_px`` large, lies below the well zone, would pass the
+    image-edge limit without a region, and fails the region's limits (outside its columns, or nearer than
+    ``bands.edge_margin_px`` to its top / bottom edge). Detection is not changed by this count.
+    """
+    if region is None or mask is None:
+        return 0
+    band = mask.astype(bool)
+    labels, n = ndi.label(band)
+    if not n:
+        return 0
+    h = band.shape[0]
+    index = range(1, n + 1)
+    areas = np.asarray(ndi.sum(band, labels, index))
+    centres = ndi.center_of_mass(band, labels, index)
+    margin = int(bands.edge_margin_px)
+    lo_n, hi_n = edge_limits(h, None, margin)
+    lo_r, hi_r = edge_limits(h, region, margin)
+    top = h * bands.ignore_top_frac
+    dropped = 0
+    for area, (cy, cx) in zip(areas, centres):
+        if area < unet.lane_min_area_px or cy < top or not lo_n <= cy <= hi_n:
+            continue
+        if not (lo_r <= cy <= hi_r and region[0] <= cx < region[2]):
+            dropped += 1
+    return dropped

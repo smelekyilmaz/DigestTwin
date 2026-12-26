@@ -37,6 +37,11 @@ class PreprocessSettings:
     gel_min_contrast: float = 0.04  # slab vs outside level difference (0–1) needed to accept a slab edge
     gel_steep_frac: float = 0.03  # the edge must rise within this fraction of the image size (ramps are not edges)
     gel_margin_frac: float = 0.015  # margin removed inside the slab edge (bright rim)
+    # "plato": after the step the profile must stay inside (>= gel_plateau_frac of the contrast) for 2 x the steep
+    # length, so a row of bands (a narrow bump) is not taken for the slab edge. "eski": first crossing (before
+    # 2026-12-26; Deney 6 and older results).
+    gel_edge_rule: str = "eski"
+    gel_plateau_frac: float = 0.5
     saturation_level: float = 0.98  # raw intensity counted as saturated (0–1)
     saturation_band_frac: float = 0.2  # a band is "saturated" if this share of its centre window is clipped
 
@@ -45,6 +50,8 @@ class PreprocessSettings:
             raise ConfigError(f"Ters çevirme ayarı geçersiz: {self.invert!r}")
         if self.gel_region not in ("auto", "off"):
             raise ConfigError(f"Jel bölgesi ayarı geçersiz: {self.gel_region!r} (auto | off)")
+        if self.gel_edge_rule not in ("plato", "eski"):
+            raise ConfigError(f"Jel kenarı kuralı geçersiz: {self.gel_edge_rule!r} (plato | eski)")
         if self.median_ksize not in (0, 3, 5):
             raise ConfigError("Medyan filtre boyutu 0, 3 veya 5 olmalı.")
 

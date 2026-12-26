@@ -24,7 +24,7 @@ from digesttwin.image.plots import calibration_figure, caption_for, figure_png, 
 from digesttwin.image.preprocess import preprocess
 from digesttwin.image.settings import (BandSettings, ImageConfig, LaneSettings, PreprocessSettings, UnetSettings,
                                        load_image_config)
-from digesttwin.image.unet_bands import (FALLBACK, METHOD_CLASSIC, METHOD_UNET, METHOD_V16, bands_from_mask, is_model,
+from digesttwin.image.unet_bands import (FALLBACK, region_dropped_components, METHOD_CLASSIC, METHOD_UNET, METHOD_V16, bands_from_mask, is_model,
                                          lanes_from_mask, model_file, model_mask, model_path, model_probability,
                                          model_threshold, network_input, resolve_method)
 from digesttwin.image.unet_bands import METHOD_LABELS as BAND_METHOD_LABELS
@@ -468,6 +468,16 @@ _ONES = {1: "i", 2: "si", 3: "ü", 4: "ü", 5: "i", 6: "sı", 7: "si", 8: "i", 9
 _TENS = {1: "u", 2: "si", 3: "u", 4: "ı", 5: "si", 6: "ı", 7: "i", 8: "i", 9: "ı"}
 
 
+def region_warning(mask: np.ndarray, region: tuple[int, int, int, int] | None, bands: BandSettings,
+                   unet: UnetSettings) -> str | None:
+    """Yellow note when model band components were dropped only because of the gel region; None otherwise."""
+    n = region_dropped_components(mask, region, bands, unet)
+    if not n:
+        return None
+    return (f"Modelin bulduğu {n} parça jel kenarının dışında kaldığı için sayılmadı. Kenara yakın bant varsa "
+            "fotoğrafı daha geniş çekin veya bandı elle ekleyin.")
+
+
 def possessive(n: int) -> str:
     n = abs(int(n))
     if n % 10:
@@ -721,6 +731,10 @@ def render() -> None:
                                band_method, mask, cfg.unet, notes)
         st.markdown("**Kalibrasyon**")
         method = _calibration_method(cfg.default_method)
+    if is_model(band_method) and mask is not None:  # information only: counting is not changed
+        warning = region_warning(mask, processed.gel_region, band_settings, cfg.unet)
+        if warning:
+            notes.warning(warning)
 
     with card_ladder:
         ladder = _ladder_select(is_synthetic, label)
