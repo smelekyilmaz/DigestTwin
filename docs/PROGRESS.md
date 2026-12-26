@@ -1110,3 +1110,15 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   Rapor içeriği değişmedi (aynı `collect` çağrısı).
 - Yeni testler: `tests/test_ui_lila3.py` (3). Metin/yer nedeniyle güncellenen: `test_examples.py` (puan çubuğu testi
   halka testine çevrildi).
+
+## Uzman sistem: K5 halkasal DNA'nın tek kesiminde tetiklenmiyor (dal: `arayuz-lila`, commit yok)
+
+- Hata: pBAD24 (halkasal) + yalnızca HindIII + Şerit 5 → puan 100.0 (1/0/0, 4542 ↔ 4492 bp) ama "[K5] Kesim
+  gerçekleşmemiş" kartı çıkıyordu. Halkasal DNA tek yerden kesilince beklenen sonuç zaten tüm boyda tek doğrusal banttır.
+- Düzeltme (`digesttwin/compare/expert.py: uncut`, `config/expert_rules.yaml` K5): K5 yalnız birden çok parça
+  beklenirken tetiklenir: doğrusal DNA'da en az 1, halkasal DNA'da en az 2 kesim. Sayılar n kesim → n+1 / n parça
+  kuralından gelir. Puan, model ve eşikler değişmedi.
+- Modül 5: halkasal DNA + 1 kesim eşleşince "Belirgin bir fark bulunmadı" altında bilgi satırı (yalnız ekranda; rapor
+  içeriği değişmedi). Kural belgesi (`docs/RAPOR_SAYILARI.md`) K5 satırı güncellendi.
+- Yeni testler: `test_expert_rules.py` (3: halkasal 1 kesim → K5 yok; halkasal 2 kesim + tüm boyda tek bant → K5;
+  doğrusal 1 kesim + tüm boyda tek bant → K5), `test_ui_lila3.py` (1: bilgi satırının koşulu).

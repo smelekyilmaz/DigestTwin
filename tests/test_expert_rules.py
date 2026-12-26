@@ -174,6 +174,29 @@ def test_k5_single_band_at_uncut_length() -> None:
     assert "K5" not in _fired([1990, 501], expected=d.fragment_lengths, sequence=seq, digest=d)  # two bands
 
 
+def test_k5_linear_one_cut_single_full_length_band_fires() -> None:
+    seq = _fill(500) + "TCTAGA" + _fill(1494)  # 2 000 bp linear, one XbaI cut -> 2 fragments expected
+    d = digest(seq, ["XbaI"], False)
+    assert d.fragment_lengths == [501, 1499]
+    assert "K5" in _fired([1995], expected=d.fragment_lengths, sequence=seq, circular=False, digest=d)
+
+
+def test_k5_circular_one_cut_full_length_band_is_the_expected_result() -> None:
+    seq = _fill(500) + "TCTAGA" + _fill(1494)  # 2 000 bp circular, one XbaI cut -> one linear 2 000 bp fragment
+    d = digest(seq, ["XbaI"], True)
+    assert d.fragment_lengths == [2000]
+    result = _result([1995], expected=d.fragment_lengths, sequence=seq, circular=True, digest=d)
+    assert "K5" not in {f.rule.id for f in result.findings}
+    assert (len(result.findings), len(result.explanations)) == (0, 0)
+
+
+def test_k5_circular_two_cuts_single_full_length_band_fires() -> None:
+    seq = _fill(500) + "TCTAGA" + _fill(694) + "CCCGGG" + _fill(794)  # 2 000 bp circular, XbaI + SmaI -> 2 fragments
+    d = digest(seq, ["XbaI", "SmaI"], True)
+    assert len(d.fragment_lengths) == 2 and sum(d.fragment_lengths) == 2000
+    assert "2 000" in _fired([1995], expected=d.fragment_lengths, sequence=seq, circular=True, digest=d)["K5"]
+
+
 def test_k6_circular_extra_band() -> None:
     assert "halkasal" in _fired([3000, 2000, 1000, 1500], circular=True)["K6"]
     assert "K6" not in _fired([3000, 2000, 1000, 1500], circular=False)

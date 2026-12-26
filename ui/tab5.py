@@ -18,7 +18,7 @@ from digesttwin.models import DNA_SOURCE_LABELS, DNA_SOURCE_UNKNOWN
 from digesttwin.compare.report import URL_RE
 from digesttwin.enzymes import load_catalog
 from digesttwin.compare.fuzzy import INPUT_LABELS, INPUT_NAMES, SCALE_FORMULA, SCORE_NOTE, FuzzyConfig, describe_rules, load_fuzzy_config, membership_curves
-from digesttwin.compare.report import collect, expert_message, to_html, to_markdown
+from digesttwin.compare.report import NO_DIFFERENCE, collect, expert_message, to_html, to_markdown
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.gel.virtual_gel import (SOURCE_DIGEST, SOURCE_GA, SOURCE_LADDER, GelResult, GelVisual, draw_gel,
                                         load_gel_settings, png_bytes)
@@ -343,7 +343,21 @@ def _methylation_table() -> dict[str, dict[str, str]]:
         return {}
 
 
-def _expert_section(outcome: Outcome) -> None:
+CIRCULAR_SINGLE_CUT_NOTE = ("Halkasal DNA tek yerden kesilince aynı uzunlukta tek doğrusal parça oluşur. Kesimi "
+                            "kesinleştirmek için kesilmemiş kontrol şeridiyle karşılaştırın.")
+
+
+def circular_single_cut_note(outcome: Outcome, circular: bool) -> str | None:
+    """Information line under "no clear difference" when a circular DNA cut once (one fragment of the full length)
+    matched its single band: the band alone cannot tell a cut from an uncut DNA (display only)."""
+    m = outcome.match
+    if (circular and len(outcome.fragments) == 1 and m is not None and len(m.pairs) == 1 and not m.missing
+            and not m.extra and expert_message(outcome) == NO_DIFFERENCE):
+        return CIRCULAR_SINGLE_CUT_NOTE
+    return None
+
+
+def _expert_section(outcome: Outcome, circular: bool = False) -> None:
     st.subheader("Olası nedenler", anchor=False)
     st.caption("Uzman sistemin (kural tabanı) önerdiği olası açıklamalar; kesin tanı değildir. Her kartta gözlem, "
                "sınırlılık ve kaynak yazar.")
@@ -355,6 +369,9 @@ def _expert_section(outcome: Outcome) -> None:
     message = expert_message(outcome)  # no rule fired and no missing/extra band: "no clear difference"
     if message:
         (st.success if not ex.explanations and message != ex.message else st.info)(message)
+    note = circular_single_cut_note(outcome, circular)
+    if note:
+        st.caption(note)
     for finding in ex.explanations:
         r = finding.rule
         kind = f" _({r.kind})_" if r.kind else ""
@@ -538,7 +555,7 @@ def render() -> None:
     right_card = right.container(key="dt_card_match")
     with right_card:
         _compact_matching(outcome)
-        _expert_section(outcome)
+        _expert_section(outcome, bool(st.session_state.get(DNA_CIRCULAR)))
         report_slot = st.container()
 
     info = example_info(st.session_state)

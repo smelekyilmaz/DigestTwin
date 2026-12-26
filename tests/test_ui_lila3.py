@@ -66,3 +66,19 @@ def test_page_is_marked_turkish_and_not_to_be_translated() -> None:
     script = next(h.proto.body for h in at.get("html") if "dt-lang" in h.proto.body)
     assert 'setAttribute("lang", "tr")' in script and 'setAttribute("translate", "no")' in script
     assert "http" not in script  # local only, no request
+
+
+def test_circular_single_cut_note_only_for_a_matched_single_cut_circular_dna() -> None:
+    from types import SimpleNamespace
+
+    from ui.tab5 import CIRCULAR_SINGLE_CUT_NOTE, circular_single_cut_note
+
+    expert = SimpleNamespace(explanations=(), message="")
+    match = SimpleNamespace(pairs=(object(),), missing=(), extra=())
+    one = SimpleNamespace(fragments=(4542,), match=match, expert=expert)
+    assert circular_single_cut_note(one, True) == CIRCULAR_SINGLE_CUT_NOTE
+    assert circular_single_cut_note(one, False) is None  # linear DNA
+    two = SimpleNamespace(fragments=(3406, 1136), match=SimpleNamespace(pairs=(1, 2), missing=(), extra=()), expert=expert)
+    assert circular_single_cut_note(two, True) is None  # two cuts
+    extra = SimpleNamespace(fragments=(4542,), match=SimpleNamespace(pairs=(1,), missing=(), extra=(1,)), expert=expert)
+    assert circular_single_cut_note(extra, True) is None  # a difference: no note

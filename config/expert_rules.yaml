@@ -80,9 +80,12 @@ rules:
     kaynak: "https://www.neb.com/en-us/tools-and-resources/selection-charts/dam-dcm-and-cpg-methylation (erişim 2026-12-08, kontrol: Merve)"
   - id: K5
     ad: "Kesim gerçekleşmemiş"
-    kosul: {fonksiyon: kesilmemis_tek_bant, parametreler: {}}
+    # Koşul: şeritte yalnız tüm DNA boyunda tek bant VE birden çok parça bekleniyordu (doğrusal DNA'da en az 1, halkasal
+    # DNA'da en az 2 kesim). Halkasal DNA tek yerden kesilince beklenen sonuç zaten tüm boyda tek doğrusal banttır; o
+    # durumda kural tetiklenmez. Bu sayılar n kesim → n+1 (doğrusal) / n (halkasal) parça kuralından gelir, ayar değildir.
+    kosul: {fonksiyon: kesilmemis_tek_bant, parametreler: {en_az_kesim_dogrusal: 1, en_az_kesim_halkasal: 2}}
     aciklama: "DNA'daki bir kirletici (inhibitör) enzimi engellemiş olabilir; metilasyon da olası."
-    sinirlilik: "Yöntem sınırlılığı (DigestTwin): kesilmemiş boy kalibrasyon aralığı dışındaysa bandın bp'si yoktur ve kural tetiklenemez; halkasal DNA'nın kesilmemiş formları doğrusal boyuna karşılık gelen konumda göç etmeyebilir (kaynak: https://www.neb.com/en/faqs/what-are-the-additional-bands-i-see-on-the-gel)."
+    sinirlilik: "Yöntem sınırlılığı (DigestTwin): koşul, birden çok parça beklenirken (doğrusal DNA'da en az 1, halkasal DNA'da en az 2 kesim) şeritte yalnız tüm DNA boyunda tek bant görülmesidir; halkasal DNA'nın tek kesimi tüm boyda tek doğrusal parça verdiği için bu durumda kural tetiklenmez. Kesilmemiş boy kalibrasyon aralığı dışındaysa bandın bp'si yoktur ve kural tetiklenemez; halkasal DNA'nın kesilmemiş formları doğrusal boyuna karşılık gelen konumda göç etmeyebilir (kaynak: https://www.neb.com/en/faqs/what-are-the-additional-bands-i-see-on-the-gel)."
     kaynak: "https://www.neb.com/en/tools-and-resources/troubleshooting-guides/restriction-enzyme-troubleshooting-guide (erişim 2026-12-08, kontrol: Merve)"
   - id: K6
     ad: "Plazmit formları"

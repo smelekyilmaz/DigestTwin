@@ -290,8 +290,16 @@ def cpg_sensitive_missing(ctx: Context, p: Mapping[str, Any]) -> Evidence | None
 
 
 def uncut(ctx: Context, p: Mapping[str, Any]) -> str | None:
-    """Exactly one observed band, at the uncut DNA length (within tolerance), although cuts were expected."""
+    """Exactly one observed band, at the uncut DNA length (within tolerance), although the digest should have given
+    more than one fragment: at least 1 cut on linear DNA, at least 2 cuts on circular DNA.
+
+    A circular DNA cut once gives a single linear fragment of the full length: one band at that length is then the
+    expected result, not a sign of a failed digest (the rule does not fire)."""
     if ctx.digest is None or not ctx.digest.cut_sites:
+        return None
+    circular = bool(ctx.digest.circular)
+    need = int(p.get("en_az_kesim_halkasal", 2) if circular else p.get("en_az_kesim_dogrusal", 1))
+    if len(ctx.digest.cut_sites) < need:
         return None
     observed = ctx.observed_all
     if len(observed) != 1 or observed[0].bp is None:
