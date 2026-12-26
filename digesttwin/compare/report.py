@@ -20,7 +20,7 @@ from digesttwin import __version__
 from digesttwin.compare.comparison import STATUS_EXTRA, STATUS_MATCHED, STATUS_MISSING, Outcome
 from digesttwin.compare.expert import LEVEL_LOWER
 from digesttwin.image.calibration import METHOD_SOUTHERN, SOUTHERN_NOTE
-from digesttwin.compare.fuzzy import SCALE_FORMULA, SCORE_NOTE
+from digesttwin.compare.fuzzy import SCALE_FORMULA, SCORE_NOTE, set_label
 from digesttwin.gel.virtual_gel import GelResult
 from digesttwin.gel.virtual_gel import LIMITATION_NOTE as GEL_LIMITATION
 from digesttwin.image.analysis import RealGelAnalysis
@@ -30,6 +30,8 @@ MISSING = "hesaplanmadı"
 SYNTHETIC_BANNER = "Sentetik örnek, gerçek deney değildir."
 STATUS_CLASS = {STATUS_MATCHED: "st-ok", STATUS_MISSING: "st-missing", STATUS_EXTRA: "st-extra"}  # colour + text
 EXPERT_NOTE = "Olası açıklamalardır; kesin tanı değildir."
+NO_DIFFERENCE = "Belirgin bir fark bulunmadı; açıklama gerekmiyor."
+TECHNICAL = "Teknik ayrıntılar"
 LIMITATIONS = (
     "Kesim simülasyonu: metilasyon, yıldız aktivitesi, kısmi kesim ve tampon uyumu modellenmez.",
     GEL_LIMITATION,
@@ -38,11 +40,19 @@ LIMITATIONS = (
     SCORE_NOTE,
     "Uzman sistem açıklamaları olası açıklamalardır, kesin neden değildir.",
 )
-SOURCES = (
-    "Enzim tanıma dizileri ve kesim konumları: Biopython Bio.Restriction (REBASE tabanlı).",
-    "Ayarlar: config/fitness.yaml, config/gel.yaml, config/image.yaml, config/fuzzy.yaml, config/expert_rules.yaml "
-    "(her dosyanın 'source' alanı).",
-)
+SOURCES = ("Enzim tanıma dizileri ve kesim konumları: Biopython Bio.Restriction (REBASE tabanlı).",)
+CONFIG_NOTE = ("Ayarlar: config/fitness.yaml, config/gel.yaml, config/image.yaml, config/fuzzy.yaml, config/expert_rules.yaml "
+               "(her dosyanın 'source' alanı).")
+
+
+def expert_message(outcome: Outcome) -> str | None:
+    """Message above the expert explanations: no rule fired and no missing or extra band -> NO_DIFFERENCE."""
+    ex, m = outcome.expert, outcome.match
+    if ex is None:
+        return None
+    if not ex.explanations and m is not None and not m.missing and not m.extra:
+        return NO_DIFFERENCE
+    return ex.message
 
 
 @dataclass(frozen=True)
@@ -64,6 +74,7 @@ class Report:
     created: str
     sections: tuple[Section, ...] = field(default_factory=tuple)
     synthetic: bool = False  # observed data (or the DNA) is synthetic: banner at the top
+    summary: tuple[tuple[str, str], ...] = ()  # short "Özet" card at the top: (label, value)
 
 
 def _fmt(value: object) -> str:
@@ -78,11 +89,15 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
             circular: bool | None = None, digest: DigestResult | None = None, ga=None, gel: GelResult | None = None,
             real: RealGelAnalysis | None = None, outcome: Outcome | None = None,
             parameters: dict[str, object] | None = None, gel_png: bytes | None = None,
-            marked_png: bytes | None = None) -> Report:
+            marked_png: bytes | None = None, marked_tinted: bool = False,
+            technical: dict[str, object] | None = None) -> Report:
     """Report of the results in the session only; a missing result gives an empty section ("hesaplanmadı").
 
-    ``gel_png`` (virtual gel) and ``marked_png`` (marked real gel) are images already drawn by the app.
+    ``gel_png`` (virtual gel) and ``marked_png`` (marked real gel; ``marked_tinted``: the model's band mask is
+    drawn on it) are images already drawn by the app. ``technical`` (e.g. YAML sources) goes to the last section,
+    "Teknik ayrıntılar", together with the raw centroid and the rule codes.
     """
+    tech: list[str] = []
     s: list[Section] = []
     when = (created or datetime.now()).strftime("%Y-%m-%d %H:%M:%S")
     s.append(Section("Analiz kimliği ve tarihi", (f"Analiz kimliği: {analysis_id}", f"Tarih: {when}")))
@@ -115,7 +130,8 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
         f"Şerit sayısı: {len(real.lanes)}, bant sayısı: {len(real.bands)} (manuel: {sum(b.manual for b in real.bands)})",
         f"Şerit ve bant tespiti: {real.band_method}",
         f"Ters çevirme: {real.processed.invert_reason}"), image=marked_png if real is not None else None,
-        image_caption="İşaretli jel (Modül 04): şeritler ve bulunan bantlar"))
+        image_caption="İşaretli jel (Modül 04): şeritler ve bulunan bantlar"
+                      + ("; kırmızı: modelin bant maskesi" if marked_tinted else "")))
     cal = real.calibration if real is not None else None
     s.append(Section("Kalibrasyon", (() if real is None else (f"Kalibrasyon yapılmadı: {real.calibration_note}",))
                      if cal is None else (
@@ -150,28 +166,36 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
             lines.append(f.reason or "Puan hesaplanamadı.")
         else:
             lines += [f"Uyum puanı: {f.score:.1f} / 100 ({f.category})",
-                      f"Ham ağırlık merkezi: {f.raw_score:.2f}; yeniden ölçekleme: {SCALE_FORMULA}",
-                      f"Basit eşik puanı (ablasyon karşılaştırması): {_fmt(outcome.simple_score)}",
-                      "Tetiklenen bulanık kurallar: " + ", ".join(f"{rid} ({deg:.2f} → {out})" for rid, deg, out in f.fired)]
+                      f"Basit eşik puanı (ablasyon karşılaştırması): {_fmt(outcome.simple_score)}"]
             lines += [n for n in (f.inputs.notes if f.inputs else ())]
+            tech += [f"Ham ağırlık merkezi: {f.raw_score:.2f}; yeniden ölçekleme: {SCALE_FORMULA}",
+                     "Tetiklenen bulanık kurallar (kod, derece → çıktı kümesi): "
+                     + ", ".join(f"{rid} ({deg:.2f} → {set_label(out)})" for rid, deg, out in f.fired)]
         s.append(Section("Uyum puanı", tuple(lines)))
         ex = outcome.expert
         if ex is None:
             s.append(Section("Uzman sistem açıklamaları", ("Uzman sistem çalıştırılmadı (veri yetersiz).",)))
         else:
-            passive = (("Pasif kurallar (kaynak bekleniyor): " + "; ".join(f"{rid} — {why}" for rid, why in ex.inactive),)
-                       if ex.inactive else ())
             head = (f"DNA kaynağı (01): {outcome.dna_source_label}",)
+            message = expert_message(outcome)
+            # rule codes (K1, K4b, ...) are listed in "Teknik ayrıntılar"; the explanations show the rule names
             findings = tuple(
-                f"[{fd.rule.id}] {fd.rule.name}{' (' + fd.rule.kind + ')' if fd.rule.kind else ''}"
+                f"{fd.rule.name}{' (' + fd.rule.kind + ')' if fd.rule.kind else ''}"
                 f"{' — DAHA DÜŞÜK OLASILIK (' + fd.note + ')' if fd.level == LEVEL_LOWER else ''} — Olası açıklama: "
                 f"{fd.rule.explanation} (Gözlem: {fd.evidence}; sınırlılık: {fd.rule.limitation}; kaynak: {fd.rule.source})"
                 for fd in ex.explanations)
-            notes = tuple(f"Not ({fd.rule.id}, düşük öncelik): {fd.note} Kaynak: {fd.rule.source}" for fd in ex.notes)
-            info = tuple(f"Bilgi notu ({fd.rule.id}, {fd.rule.name}): {fd.evidence} Sınırlılık: {fd.rule.limitation} "
+            notes = tuple(f"Not (düşük öncelik, {fd.rule.name}): {fd.note} Kaynak: {fd.rule.source}" for fd in ex.notes)
+            info = tuple(f"Bilgi notu ({fd.rule.name}): {fd.evidence} Sınırlılık: {fd.rule.limitation} "
                          f"Kaynak: {fd.rule.source}" for fd in ex.info)
             s.append(Section("Uzman sistem açıklamaları",
-                             (EXPERT_NOTE,) + head + ((ex.message,) if ex.message else ()) + findings + notes + info + passive))
+                             (EXPERT_NOTE,) + head + ((message,) if message else ()) + findings + notes + info))
+            codes = ([f"{fd.rule.id} — {fd.rule.name} (açıklama)" for fd in ex.explanations]
+                     + [f"{fd.rule.id} — {fd.rule.name} (düşük öncelikli not)" for fd in ex.notes]
+                     + [f"{fd.rule.id} — {fd.rule.name} (bilgi notu)" for fd in ex.info])
+            if codes:
+                tech.append("Uzman sistem kural kodları (config/expert_rules.yaml): " + "; ".join(codes))
+            if ex.inactive:
+                tech.append("Pasif kurallar (kaynak bekleniyor): " + "; ".join(f"{rid} — {why}" for rid, why in ex.inactive))
     else:
         s.append(Section("Uyum puanı"))
         s.append(Section("Uzman sistem açıklamaları"))
@@ -186,9 +210,29 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
     s.append(Section("Parametreler", tuple(f"{k}: {v}" for k, v in (parameters or {}).items())))
     s.append(Section("Sınırlılıklar", LIMITATIONS))
     s.append(Section("Kaynaklar", SOURCES))
+    tech += [f"{k}: {v}" for k, v in (technical or {}).items()]
+    tech.append(CONFIG_NOTE)
+    s.append(Section(TECHNICAL, tuple(tech)))
     synthetic = bool((real is not None and real.data_label == "sentetik")
                      or (record is not None and "sentetik" in record.source_label.lower()))
-    return Report(analysis_id, when, tuple(s), synthetic)
+    return Report(analysis_id, when, tuple(s), synthetic, _summary(record, circular, enz, outcome))
+
+
+def _summary(record: SequenceRecord | None, circular: bool | None, enzymes: list[str],
+             outcome: Outcome | None) -> tuple[tuple[str, str], ...]:
+    """Short summary card: DNA, enzymes, score with its category, matched/missing/extra counts."""
+    dna = MISSING if record is None else (f"{record.name} ({len(record.sequence)} bp, "
+                                          f"{'halkasal' if circular else 'doğrusal'})")
+    if outcome is None:
+        score = MISSING
+    elif outcome.fuzzy.score is None:
+        score = outcome.fuzzy.reason or "Puan hesaplanamadı."
+    else:
+        score = f"{outcome.fuzzy.score:.1f} / 100 — {outcome.fuzzy.category}"
+    m = outcome.match if outcome is not None else None
+    counts = MISSING if m is None else f"{len(m.pairs)} eşleşen, {len(m.missing)} eksik, {len(m.extra)} fazla"
+    return (("DNA", dna), ("Enzimler", ", ".join(enzymes) or MISSING), ("Uyum puanı ve değerlendirme", score),
+            ("Bantlar", counts))
 
 
 def _md(text: object) -> str:
@@ -200,6 +244,8 @@ def to_markdown(report: Report) -> str:
     if report.synthetic:
         out += [f"**{_md(SYNTHETIC_BANNER)}**", ""]
     out += [f"_{_md(SCORE_NOTE)}_", ""]
+    if report.summary:
+        out += ["## Özet", ""] + [f"- **{_md(k)}:** {_md(v)}" for k, v in report.summary] + [""]
     for sec in report.sections:
         out += [f"## {_md(sec.title)}", ""]
         if sec.empty:
@@ -225,6 +271,10 @@ _CSS = ("body{font-family:'Segoe UI',Arial,sans-serif;max-width:980px;margin:2em
         ".missing{color:#55627a;font-style:italic}figure{margin:.6em 0}img{max-width:100%;border:1px solid #d6deee}"
         "figcaption{color:#55627a;font-size:.9em}.st-ok{background:#dff3e4}.st-missing{background:#fbe0e0}"
         ".st-extra{background:#ffe9d2}.hint{color:#55627a;font-size:.9em}"
+        ".summary{border:2px solid #c9c1f5;background:#f6f4ff;border-radius:10px;padding:.4em 1.1em .8em;margin:1em 0}"
+        ".summary h2{border:none;margin-top:.4em}.summary table{width:100%}.summary th{width:30%;text-align:left}"
+        ".summary td,.summary th{border:none;border-bottom:1px solid #e1dcfb;font-size:1em;background:none}"
+        ".technical{color:#55627a;font-size:.92em}"
         "@media print{body{margin:0;max-width:none}.hint{display:none}h2,figure,table{break-inside:avoid}}")
 
 
@@ -245,8 +295,11 @@ def to_html(report: Report) -> str:
     if report.synthetic:
         parts.append(f'<p class="synthetic">{e(SYNTHETIC_BANNER)}</p>')
     parts.append(f'<p class="note">{e(SCORE_NOTE)}</p>')
+    if report.summary:
+        parts.append('<div class="summary"><h2>Özet</h2><table>'
+                     + "".join(f"<tr><th>{e(k)}</th><td>{e(v)}</td></tr>" for k, v in report.summary) + "</table></div>")
     for sec in report.sections:
-        parts.append(f"<h2>{e(sec.title)}</h2>")
+        parts.append(f"<h2>{e(sec.title)}</h2>" if sec.title != TECHNICAL else f'<h2 class="technical">{e(sec.title)}</h2>')
         if sec.empty:
             parts.append(f'<p class="missing">{MISSING}</p>')
             continue

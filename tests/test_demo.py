@@ -111,7 +111,9 @@ def test_demo_ga_steps_with_ten_enzyme_catalog() -> None:
     from digesttwin.compare.report import collect, to_html
     page = to_html(collect(analysis_id="t", record=None, circular=False, outcome=at.session_state["comparison_result"]))
     # demo DNA source "bilinmiyor (sentetik)": K4b only as a one-line low-priority note
-    assert "[K1] Kısmi kesim" in page and "Not (K4b, düşük öncelik)" in page and "bilinmiyor (sentetik)" in page
+    # UI part 5: rule names in the explanations, codes under "Teknik ayrıntılar"
+    assert "K1 — Kısmi kesim (açıklama)" in page and "Not (düşük öncelik, " in page and "bilinmiyor (sentetik)" in page
+    assert "K4b — " in page and "(düşük öncelikli not)" in page
     assert "[K4b]" not in page and "Pasif kurallar" not in page
     assert '<a href="https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest">' in page
     at.selectbox(key="cmp_lane").set_value("Şerit 3").run(timeout=60)

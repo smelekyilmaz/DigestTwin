@@ -16,12 +16,13 @@ from digesttwin.models import DNA_SOURCE_LABELS, DNA_SOURCE_UNKNOWN
 from digesttwin.compare.report import URL_RE
 from digesttwin.enzymes import load_catalog
 from digesttwin.compare.fuzzy import INPUT_LABELS, INPUT_NAMES, SCALE_FORMULA, SCORE_NOTE, FuzzyConfig, describe_rules, load_fuzzy_config, membership_curves
-from digesttwin.compare.report import collect, to_html, to_markdown
+from digesttwin.compare.report import collect, expert_message, to_html, to_markdown
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.gel.virtual_gel import (SOURCE_DIGEST, SOURCE_GA, SOURCE_LADDER, GelResult, GelVisual, draw_gel,
                                         load_gel_settings, png_bytes)
 from digesttwin.image.analysis import RealGelAnalysis, overlay
 from ui.gel_lanes import current_gel_lanes
+from ui.mask_overlay import tint_mask
 from ui.session import (
     COMPARISON,
     DNA_CIRCULAR,
@@ -31,6 +32,7 @@ from ui.session import (
     GA_RESULT,
     GEL_RESULT,
     REALGEL_FINGERPRINT,
+    REALGEL_MASK,
     REALGEL_RESULT,
     TAB1_ENZYMES,
     current_digest,
@@ -173,9 +175,12 @@ def _membership_figure(cfg: FuzzyConfig, outcome: Outcome) -> plt.Figure:
 
 
 def _score_bar(score: float) -> str:
-    """Coloured bar: a continuous red–amber–green scale with the unreached part greyed out (no thresholds)."""
-    rest = max(0.0, min(100.0, 100.0 - score))
-    return (f'<div class="dt-scorebar"><div class="dt-scorebar-rest" style="width:{rest:.1f}%"></div></div>'
+    """Coloured bar: a continuous red–amber–green scale with the unreached part greyed out (no thresholds) and a
+    marker with the score at its position."""
+    pos = max(0.0, min(100.0, score))
+    return (f'<div class="dt-scorebar-wrap"><div class="dt-scorebar-tag" style="left:{min(max(pos, 4.0), 96.0):.1f}%">{score:.1f}</div>'
+            f'<div class="dt-scorebar"><div class="dt-scorebar-rest" style="width:{100.0 - pos:.1f}%"></div>'
+            f'<div class="dt-scorebar-marker" style="left:{pos:.1f}%"></div></div></div>'
             '<div class="dt-scorebar-scale"><span>0</span><span>100</span></div>')
 
 
@@ -189,7 +194,8 @@ def _score_card(outcome: Outcome) -> None:
             if f.score is None:
                 st.error(f.reason or "Puan hesaplanamadı.")
             else:
-                st.metric("Uyum puanı (0–100)", f"{f.score:.1f}", f.category, delta_color="off")
+                st.metric("Uyum puanı (0–100)", f"{f.score:.1f}")
+                st.markdown(f"**Değerlendirme:** {f.category}")
                 st.html(_score_bar(f.score))
             st.caption(SCORE_NOTE)
         with right:
@@ -242,12 +248,36 @@ def _status_style(value: object) -> str:
             STATUS_EXTRA: "background-color: #ffe9d2; color: #7c2d12"}.get(value, "")
 
 
+INT_COLUMNS = ("Beklenen bp", "Gözlenen bp", "Gözlenen bant no")
+DASH = "—"
+
+
+def screen_matching_table(table: pd.DataFrame) -> pd.DataFrame:
+    """Screen copy of the matching table as text: bp and band numbers as integers ("698"), % error with two
+    decimals, empty cells "—". Display only; the computation, the report and the downloads use the table as it is
+    (Streamlit's table shows a missing number as "None", so the empty cells are written out here)."""
+    def cell(value, fmt) -> str:
+        if value is None or (isinstance(value, float) and value != value) or value == "":
+            return DASH
+        return fmt(value)
+
+    out = table.copy().astype(object)
+    for col in out.columns:
+        if col in INT_COLUMNS:
+            out[col] = [cell(v, lambda x: f"{round(float(x)):d}") for v in table[col]]
+        elif col == "% hata":
+            out[col] = [cell(v, lambda x: f"{float(x):.2f}") for v in table[col]]
+        else:
+            out[col] = [cell(v, str) for v in table[col]]
+    return out
+
+
 def _matching_table(outcome: Outcome) -> None:
     table = outcome.table()
     if table.empty:
         return
     st.subheader("Eşleştirme tablosu")
-    st.dataframe(table.style.format(na_rep="—", precision=2).map(_status_style, subset=["Durum"]),
+    st.dataframe(screen_matching_table(table).style.map(_status_style, subset=["Durum"]),
                  hide_index=True, width="stretch")
     st.caption("Durum: eşleşti (yeşil), eksik (kırmızı: beklenen bant jelde yok), fazla (turuncu: beklenmeyen bant), "
                "karşılaştırma dışı (renksiz).")
@@ -274,8 +304,9 @@ def _expert_section(outcome: Outcome) -> None:
         st.markdown("_Uzman sistem çalıştırılmadı: veri yetersiz._")
         return
     st.caption(f"DNA kaynağı (01): {outcome.dna_source_label}. Metilasyon kuralları bu seçime göre gösterilir.")
-    if ex.message:
-        st.info(ex.message)
+    message = expert_message(outcome)  # no rule fired and no missing/extra band: "no clear difference"
+    if message:
+        (st.success if not ex.explanations and message != ex.message else st.info)(message)
     for finding in ex.explanations:
         r = finding.rule
         kind = f" _({r.kind})_" if r.kind else ""
@@ -292,6 +323,51 @@ def _expert_section(outcome: Outcome) -> None:
     st.caption("Açıklamalar olası açıklamalardır, kesin neden değildir.")
 
 
+def report_mask(state) -> np.ndarray | None:
+    """Model band mask stored by Module 04 for the current analysis (None for the classic method or an old mask)."""
+    stored = state.get(REALGEL_MASK)
+    if stored and state.get(REALGEL_FINGERPRINT) and stored.get("fp") == state.get(REALGEL_FINGERPRINT):
+        return stored["mask"]
+    return None
+
+
+def comparison_fingerprint(state, src: dict, lane_index: int, tol: float) -> str:
+    # the DNA source is part of the fingerprint: changing it invalidates the expert system result
+    dna_source = state.get(DNA_SOURCE) or DNA_SOURCE_UNKNOWN
+    return payload_fingerprint([src["fp"], state.get(REALGEL_FINGERPRINT), lane_index, float(tol), dna_source])
+
+
+def run_comparison(state, src: dict, analysis: RealGelAnalysis, lane_index: int, tol: float, fuzzy_cfg: FuzzyConfig,
+                   rules, gel_cfg) -> tuple[str, Outcome]:
+    """Stored outcome for these inputs, else compute and store it (used by the screen and the example experiments)."""
+    fp = comparison_fingerprint(state, src, lane_index, tol)
+    invalidate_result(state, COMPARISON, fp)
+    outcome: Outcome | None = current_result(state, COMPARISON, fp)
+    if outcome is None:
+        record = state.get(DNA_RECORD)
+        outcome = compare(fragments=src["fragments"], enzymes=src["enzymes"], source=src["source"], analysis=analysis,
+                          lane_index=lane_index, fuzzy_cfg=fuzzy_cfg, rules=rules,
+                          comigration_threshold=gel_cfg.comigration_log10_threshold, tolerance_pct=float(tol),
+                          sequence=record.sequence if record else None, circular=bool(state.get(DNA_CIRCULAR)),
+                          methylation=_methylation_table(), dna_source=state.get(DNA_SOURCE) or DNA_SOURCE_UNKNOWN)
+        store_result(state, COMPARISON, outcome, fp)
+    return fp, outcome
+
+
+def prepare_default_comparison(state) -> Outcome | None:
+    """Comparison with the screen's default choices (first expected source, first sample lane, YAML tolerance)."""
+    sources = expected_sources(state)
+    analysis = state.get(REALGEL_RESULT)
+    if not sources or analysis is None:
+        return None
+    lanes = [i for i in range(len(analysis.lanes)) if i != analysis.ladder_lane]
+    if not lanes:
+        return None
+    fuzzy_cfg, rules, (gel_cfg, _) = load_fuzzy_config(), load_rules(), load_gel_settings()
+    return run_comparison(state, sources[next(iter(sources))], analysis, lanes[0], float(fuzzy_cfg.tolerance_pct),
+                          fuzzy_cfg, rules, gel_cfg)[1]
+
+
 def _report_images(analysis: RealGelAnalysis) -> tuple[bytes | None, bytes | None]:
     """PNG of the current virtual gel (None if there is no valid gel) and of the marked real gel (drawing only)."""
     gel = current_gel(st.session_state)
@@ -302,6 +378,9 @@ def _report_images(analysis: RealGelAnalysis) -> tuple[bytes | None, bytes | Non
         plt.close(fig)
     ladder_lane = analysis.ladder_lane if analysis.ladder is not None else None
     rgb = overlay(analysis.processed.image, analysis.lanes, analysis.bands, ladder_lane)
+    mask = report_mask(st.session_state)
+    if mask is not None:  # the model's band mask in colour, as on the Module 04 screen (drawing only)
+        rgb = tint_mask(rgb, analysis.processed.image, mask)
     if rgb.shape[1] > 1000:  # keep the report file small
         scale = 1000 / rgb.shape[1]
         rgb = cv2.resize(rgb, (1000, max(1, round(rgb.shape[0] * scale))), interpolation=cv2.INTER_AREA)
@@ -373,20 +452,13 @@ def render() -> None:
                f"görüntü: {analysis.image_name} · veri etiketi: **{analysis.data_label}**")
 
     lane_index = lanes[names.index(lane_name)]
-    dna_source = st.session_state.get(DNA_SOURCE) or DNA_SOURCE_UNKNOWN
-    # the DNA source is part of the fingerprint: changing it invalidates the expert system result
-    fp = payload_fingerprint([src["fp"], st.session_state.get(REALGEL_FINGERPRINT), lane_index, float(tol), dna_source])
-    invalidate_result(st.session_state, COMPARISON, fp)
-    outcome: Outcome | None = current_result(st.session_state, COMPARISON, fp)
-    if outcome is None:
-        outcome = compare(fragments=src["fragments"], enzymes=src["enzymes"], source=src["source"], analysis=analysis,
-                          lane_index=lane_index, fuzzy_cfg=fuzzy_cfg, rules=rules,
-                          comigration_threshold=gel_cfg.comigration_log10_threshold, tolerance_pct=float(tol),
-                          sequence=record.sequence if record else None, circular=bool(st.session_state.get(DNA_CIRCULAR)),
-                          methylation=_methylation_table(), dna_source=dna_source)
-        store_result(st.session_state, COMPARISON, outcome, fp)
+    fp, outcome = run_comparison(st.session_state, src, analysis, lane_index, float(tol), fuzzy_cfg, rules, gel_cfg)
 
     st.subheader("Sonuç")
+    from ui.examples import example_info, info_text  # local import: ui.examples imports this module
+    info = example_info(st.session_state)
+    if info:
+        st.info(info_text(info))
     if analysis.data_label == "sentetik":
         st.warning("**Sentetik örnek, gerçek deney değildir.** Gözlenen veri SENTETİK: sonuç yazılım testidir, "
                    "gerçek deney sonucu değildir.")
@@ -412,9 +484,10 @@ def render() -> None:
     report = collect(analysis_id=fp[:12], record=record, circular=bool(st.session_state.get(DNA_CIRCULAR)),
                      digest=src.get("digest"), ga=st.session_state.get(GA_RESULT), gel=current_gel(st.session_state),
                      real=analysis, outcome=outcome, gel_png=gel_png, marked_png=marked_png,
-                     parameters={"Tolerans (% bp)": tol, "Birlikte göç eşiği (log10)": gel_cfg.comigration_log10_threshold,
-                                 "fuzzy.yaml kaynağı": fuzzy_cfg.source, "expert_rules.yaml kaynağı": rules.source or "—",
-                                 "Etkin uzman kuralı": len(rules.active)})
+                     marked_tinted=report_mask(st.session_state) is not None,
+                     parameters={"Tolerans (% bp)": tol, "Birlikte göç eşiği (log10)": gel_cfg.comigration_log10_threshold},
+                     technical={"fuzzy.yaml kaynağı": fuzzy_cfg.source, "expert_rules.yaml kaynağı": rules.source or "—",
+                                "Etkin uzman kuralı": len(rules.active)})
     r1, r2, r3 = st.columns([2, 1, 1])
     r1.download_button("Raporu indir (HTML)", to_html(report).encode("utf-8"), f"digesttwin_rapor_{fp[:8]}.html",
                        "text/html", key="dl_report_html", type="primary", width="stretch",

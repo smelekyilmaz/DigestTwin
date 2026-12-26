@@ -890,3 +890,34 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Rapor (`digesttwin/compare/report.py`): gömülü sanal jel ve işaretli jel (base64 PNG), yazdırma CSS'i, eksik bölümde
   "hesaplanmadı", kalibrasyon durumu, beklenen parçalar, veri kaynağı, sentetik bandı. "Raporu indir (HTML)".
 - Testler: `test_ui_tab5.py` düğme etiketi güncellendi; yeni `tests/test_report.py` (4) ve 4 arayüz testi. 454 test geçti.
+
+## Arayüz yenileme — 5. parça (örnek deneyler; commit edilmedi, ekran incelemesi bekleniyor)
+
+- Başlangıç "ÖRNEK DENEYLER": Uyumlu örnek (sentetik), Sorunlu örnek (sentetik), Gerçek jel örneği (`ui/examples.py`).
+  Hazır sonuç yok; 1–5 adımları uygulamanın kendi fonksiyonlarıyla ekranların varsayılan ayarlarıyla hesaplanır
+  (`tab2.prepare_default_ga`, `tab3.prepare_default_gel`, `tab4.prepare_default_analysis`, `tab5.prepare_default_comparison`).
+  Test: örnekten sonra bütün modüller açılınca hiçbir parmak izi değişmiyor (ekranlarla aynı hesap).
+  Oturumda veri varsa silmeden önce onay sorulur. Bekleme göstergesi (spinner) görünür.
+- Sorunlu örnek: sentetik jel şeridi 250/452/698/600 + 1298 bp (1400. bazdaki XbaI kesimi kısmen yok). Üreticide değişiklik
+  gerekmedi (parça listesi verildi). Sonuç (kural/eşik değişmeden): 4 eşleşen, 0 eksik, 1 fazla (1301 bp), uyum puanı 74,0
+  "iyi uyum"; uzman sistem K3 (enzimin DNA'ya bağlı kalması) gösterdi, K1 (kısmi kesim) tetiklenmedi.
+- Gerçek jel örneği: GelGenie quantitation_ladder_gels/test_images/1_Thermo.tif (CC BY 4.0, atıf gerekli; Zenodo
+  10.5281/zenodo.14641949). Dosya .gitignore'da (data/gels/gelgenie/), depoya girmez; yoksa düğme gizlenir. 12 şerit / 218 bant.
+  V16.1 ayrımı (Melek, 2026-12-26): V16.1'in split.csv'si SHA-256 050e94f302db3fc9a7235e32a1a1dd18535e6f737281ae65c70bb9fbff4229a8
+  (V16.1 notebook'undaki SPLIT değeriyle aynı); satır uid quantitation_ladder_gels/test/1_thermo, role val,
+  original_role test, image_sha256 d2339601b59223b73ca35baa5e0fd87f2adb9a5308d3fb008c149f55467b4743. Bilgisayardaki
+  1_Thermo.tif'in SHA-256'sı bu değerle aynı (kontrol 2026-12-26). split.csv bu bilgisayarda bulunmadığı için satırın kendisi
+  burada açılıp okunmadı; satır bilgisi Melek'ten. Sonuç: 1_Thermo V16.1'in eğitiminde kullanılmadı, ama model seçilirken
+  doğrulama setindeydi; şerit bulma düzeltmesi de bu görüntüye bakıldıktan sonra yapıldı → V16.1 için bağımsız test
+  değildir. (U-Net v2 için: eğitim ve model seçiminde kullanılmadı.) Ekrandaki not buna göre düzeltildi.
+- Modül 04: 03'te şerit seçilmediyse sentetik örnek 01 kesimini kullanır; kalibrasyon grafiği ve "Etikete göre başarı" kapalı
+  bölümde; uzun jeller en fazla 760 px yükseklikte gösterilir; model maskesi rapor için oturumda saklanır.
+- Modül 05: puan çubuğunda işaret; metrik oku kaldırıldı ("Değerlendirme:" metni); kural yoksa ve eksik/fazla bant yoksa
+  "Belirgin bir fark bulunmadı; açıklama gerekmiyor."; eşleştirme tablosu ekranda metin kopyasıyla gösterilir: bp tam
+  sayı ("698"), boş hücre "—" (Streamlit tablosu boş sayıyı "None" yazıyordu). Yalnız görünüm; rapor ve indirmeler aynı.
+- Rapor: üstte Özet kartı; işaretli jelde model maskesi renkli; bulanık küme kodları Türkçe; ham ağırlık merkezi, kural
+  kodları ve YAML bilgileri en sondaki "Teknik ayrıntılar" bölümünde.
+- Testler: 467 geçti (13 yeni: tests/test_examples.py; tablo görünümü için 2 test dahil). Metin değişikliği nedeniyle güncellenen 4 assert: test_compare_e2e (K8b, K8a
+  kodları), test_demo (K1/K4b kodları), test_ui_tab5 (yeni "fark bulunmadı" metni).
+- Tarayıcı (soğuk sunucu): uyumlu 7,0 sn, sorunlu 5,9 sn, gerçek jel 11,1 sn. Ağ: 186 isteğin hepsi localhost.
+

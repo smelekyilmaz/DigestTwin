@@ -37,6 +37,14 @@ DEFAULT_FUZZY = Path(__file__).resolve().parents[2] / "config" / "fuzzy.yaml"
 INPUT_NAMES = ("match_ratio", "error_pct", "extra_bands")
 INPUT_LABELS = {"match_ratio": "Eşleşme oranı", "error_pct": "Ortalama % bp hatası", "extra_bands": "Fazla bant sayısı"}
 SCORE_NOTE = "Uyum puanı model çıktısıdır; deneyin doğruluk olasılığı değildir."
+# Turkish display names of the fuzzy set codes in config/fuzzy.yaml (display only; the codes stay in the YAML).
+SET_LABELS = {"cok_iyi": "çok iyi", "iyi": "iyi", "orta": "orta", "zayif": "zayıf", "dusuk": "düşük",
+              "yuksek": "yüksek", "yok": "yok", "az": "az", "cok": "çok"}
+
+
+def set_label(name: str) -> str:
+    """Turkish display name of a fuzzy set code (unknown codes: underscores become spaces)."""
+    return SET_LABELS.get(name, name.replace("_", " "))
 
 
 def _edge(x: np.ndarray, lo: float, hi: float, rising: bool) -> np.ndarray:

@@ -121,6 +121,20 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"] {{
     background: linear-gradient(90deg, #d64545 0%, #e8a33d 50%, #2e9e5b 100%);
 }}
 .dt-scorebar-rest {{ position: absolute; right: 0; top: 0; bottom: 0; background: #e6eaf3; }}
+.dt-examples-title {{ font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; color: {MUTED}; margin-top: 0.6rem; }}
+.dt-scorebar-wrap {{ position: relative; padding-top: 1.55rem; }}
+.dt-scorebar-tag {{
+    position: absolute; top: 0; transform: translateX(-50%); background: #17243c; color: #fff; font-weight: 700;
+    font-size: 0.85rem; padding: 0 0.4rem; border-radius: 4px; white-space: nowrap;
+}}
+.dt-scorebar-tag::after {{
+    content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+    border: 5px solid transparent; border-top-color: #17243c;
+}}
+.dt-scorebar-marker {{
+    position: absolute; top: 0; bottom: 0; width: 4px; transform: translateX(-50%); background: #17243c;
+    border: 1px solid #fff; border-radius: 2px;
+}}
 .dt-scorebar-scale {{ display: flex; justify-content: space-between; font-size: 0.85rem; color: {MUTED}; }}
 </style>
 """

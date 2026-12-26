@@ -38,6 +38,37 @@ def order_lanes(ids: list[str], meta: dict[str, dict]) -> list[str]:
     return [i for _, _, i in sorted((int(meta.get(i, {}).get("Sıra", pos + 1)), pos, i) for pos, i in enumerate(ids))]
 
 
+def gel_inputs(ordered: list[tuple[str, str]], candidates: dict[str, LaneCandidate], ladder, gel_cfg,
+               visible_range: tuple[float, float]) -> tuple[list[Lane], str | None]:
+    """Lanes in gel order and the fingerprint of the gel inputs (lane contents, ladder, model settings)."""
+    lanes = [Lane(name, candidates[i].lane.fragments, candidates[i].lane.source, candidates[i].lane.enzymes,
+                  candidates[i].lane.note) for i, name in ordered]
+    lane_payload = [{"id": i, "name": name, "fragments": list(candidates[i].lane.fragments),
+                     "note": candidates[i].lane.note} for i, name in ordered]
+    ladder_payload = None if ladder is None else {"name": ladder.name, "bands": list(ladder.bands_bp)}
+    model = {"d_top": gel_cfg.d_top, "d_bottom": gel_cfg.d_bottom,
+             "threshold": gel_cfg.comigration_log10_threshold, "visible_range": list(visible_range)}
+    return lanes, gel_fingerprint(lane_payload, ladder_payload, model)
+
+
+def prepare_default_gel(state) -> GelResult | None:
+    """Virtual gel with the screen's defaults (no ladder, default lanes in selection order), as Module 03 computes
+    it when opened without changes. Used by the example experiments."""
+    gel_cfg, _ = load_gel_settings()
+    base_fit = load_fitness_config()
+    visible_range = (base_fit.min_bp, base_fit.max_bp)
+    candidates = build_candidates(state)
+    ids = [i for i in with_new_primaries(state, candidates, state.get(GEL_LANES_PERSIST)) if i in candidates][:MAX_LANES]
+    state[GEL_LANES_PERSIST] = ids
+    lanes, fp = gel_inputs([(i, candidates[i].lane.name) for i in ids], candidates, None, gel_cfg, visible_range)
+    invalidate_result(state, GEL, fp)
+    if fp is None:
+        return None
+    result = compute_gel(lanes, None, gel_cfg, visible_range, RANGE_SOURCE)
+    store_result(state, GEL, result, fp)
+    return result
+
+
 def _select_lanes(candidates: dict[str, LaneCandidate], limit: int) -> list[str]:
     # Module 01 result and GA recommendation are selected by default when they appear (both if both exist)
     persisted = with_new_primaries(st.session_state, candidates, st.session_state.get(GEL_LANES_PERSIST))
@@ -156,14 +187,7 @@ def render() -> None:
         if ladder:
             st.caption("Merdiven her zaman ilk şerittir ve 10 şerit sınırına dahildir.")
 
-    lanes: list[Lane] = [Lane(name, candidates[i].lane.fragments, candidates[i].lane.source,
-                              candidates[i].lane.enzymes, candidates[i].lane.note) for i, name in ordered]
-    lane_payload = [{"id": i, "name": name, "fragments": list(candidates[i].lane.fragments),
-                     "note": candidates[i].lane.note} for i, name in ordered]
-    ladder_payload = None if ladder is None else {"name": ladder.name, "bands": list(ladder.bands_bp)}
-    model = {"d_top": gel_cfg.d_top, "d_bottom": gel_cfg.d_bottom,
-             "threshold": gel_cfg.comigration_log10_threshold, "visible_range": list(visible_range)}
-    fp = gel_fingerprint(lane_payload, ladder_payload, model)
+    lanes, fp = gel_inputs(ordered, candidates, ladder, gel_cfg, visible_range)
     invalidate_result(st.session_state, GEL, fp)
 
     if fp is None:

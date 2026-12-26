@@ -51,6 +51,7 @@ GEL_FINGERPRINT = "gel_fingerprint"
 REALGEL = "realgel"
 REALGEL_RESULT = "realgel_result"
 REALGEL_FINGERPRINT = "realgel_fingerprint"
+REALGEL_MASK = "realgel_mask"  # {"fp": realgel fingerprint, "mask": model band mask} (report drawing only)
 COMPARISON = "comparison"
 COMPARISON_RESULT = "comparison_result"
 COMPARISON_FINGERPRINT = "comparison_fingerprint"
@@ -62,7 +63,7 @@ DEPENDENT_KEYS: dict[str, tuple[str, ...]] = {
     DIGEST: (DIGEST_RESULT, DIGEST_FINGERPRINT, *_COMPARISON_KEYS),
     GA: (GA_RESULT, GA_FINGERPRINT, GA_DNA_FP, *_COMPARISON_KEYS),
     GEL: (GEL_RESULT, GEL_FINGERPRINT),
-    REALGEL: (REALGEL_RESULT, REALGEL_FINGERPRINT, *_COMPARISON_KEYS),
+    REALGEL: (REALGEL_RESULT, REALGEL_FINGERPRINT, REALGEL_MASK, *_COMPARISON_KEYS),
     COMPARISON: _COMPARISON_KEYS,
 }
 DIGEST_DEPENDENT_KEYS = DEPENDENT_KEYS[DIGEST]

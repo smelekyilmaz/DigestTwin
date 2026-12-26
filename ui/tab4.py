@@ -29,10 +29,11 @@ from digesttwin.image.unet_bands import (FALLBACK, METHOD_CLASSIC, METHOD_UNET, 
                                          model_threshold, network_input, resolve_method)
 from digesttwin.image.unet_bands import METHOD_LABELS as BAND_METHOD_LABELS
 from digesttwin.image.synthetic import SyntheticSettings, generate, load_test_ladder
-from ui.gel_lanes import current_gel_lanes
+from ui.gel_lanes import build_candidates, current_gel_lanes, digest_lane_id
 from ui.session import (
     DNA_RECORD,
     REALGEL,
+    REALGEL_MASK,
     current_result,
     invalidate_result,
     payload_fingerprint,
@@ -56,6 +57,7 @@ MODULE_NOTE = (
     "Bu modül fotoğraftan bant konumu ölçer. bp tahmini yalnızca merdivenle kalibrasyon aralığında verilir; "
     "aralık dışı bantlara bp yazılmaz. Yoğunluk göreli bir ölçüdür (en güçlü bant = 1), DNA miktarı değildir."
 )
+MAX_GEL_HEIGHT_PX = 760  # tall gels are shown at most this high, so the whole gel fits on the screen
 SYNTHETIC_NOTE = ("SENTETİK görüntü: Aşama 3 göç modelinden üretildi; gerçek jel verisi yerine geçmez. "
                   "Buradaki başarı ölçüleri yalnızca yazılımın regresyon kontrolüdür.")
 
@@ -120,10 +122,11 @@ def _other_options(cfg: ImageConfig):
     _widget("gel4_syn_inv", False)
     inv = s4.checkbox("Ters renk", key="gel4_syn_inv")
     _remember("gel4_syn_inv", inv)
-    gel_lanes = current_gel_lanes(st.session_state)
+    gel_lanes, from_01 = synthetic_lanes(st.session_state)
     _widget("gel4_syn_use03", bool(gel_lanes))
-    use03 = st.checkbox(f"Modül 03 şeritlerini kullan ({len(gel_lanes)} şerit)", key="gel4_syn_use03",
-                        disabled=not gel_lanes,
+    label = ("Modül 01 kesim sonucunu kullan (1 şerit; Modül 03'te şerit seçilmedi)" if from_01
+             else f"Modül 03 şeritlerini kullan ({len(gel_lanes)} şerit)")
+    use03 = st.checkbox(label, key="gel4_syn_use03", disabled=not gel_lanes,
                         help="Kapalıysa örnek şeritler seed'e bağlı rastgele parçalardır.")
     _remember("gel4_syn_use03", use03)
     if st.button("Sentetik örnek üret", key="gel4_syn_make"):
@@ -135,6 +138,18 @@ def _other_options(cfg: ImageConfig):
         gel = generate(settings, lanes, dna=record.name if (lanes and record) else "", enzymes=enzymes)
         set_image(st.session_state, gel.png, gel.name, gel.label, "sentetik üretici")
     return label_file
+
+
+def synthetic_lanes(state) -> tuple[list, bool]:
+    """Lanes for the synthetic example: Module 03 selection; if none is selected, the Module 01 digest
+    (True = taken from Module 01). Empty when neither exists (the generator then uses random lanes)."""
+    lanes = current_gel_lanes(state)
+    if lanes:
+        return lanes, False
+    lane_id = digest_lane_id(state)
+    if lane_id is None:
+        return [], False
+    return [build_candidates(state)[lane_id].lane], True
 
 
 def _image_uploader(cfg: ImageConfig):
@@ -464,7 +479,11 @@ def _metrics(analysis: RealGelAnalysis) -> None:
     ev = analysis.evaluation
     if ev is None:
         return
-    st.subheader("Etikete göre başarı")
+    with st.expander("Etikete göre başarı (etiket dosyasıyla karşılaştırma)"):
+        _metric_rows(ev)
+
+
+def _metric_rows(ev) -> None:
     fmt = lambda v: "—" if v is None else f"{v:.3f}"  # noqa: E731
     m = st.columns(6)
     for col, (name, value) in zip(m, (("Precision", fmt(ev.precision)), ("Recall", fmt(ev.recall)), ("F1", fmt(ev.f1)),
@@ -501,6 +520,64 @@ def _downloads(analysis: RealGelAnalysis, rgb: np.ndarray, settings_payload: dic
 
 # --- page --------------------------------------------------------------------
 
+def _store_mask(state, fp: str, mask: np.ndarray | None) -> None:
+    """Keep the model mask of the current analysis for the report's marked gel (drawing only)."""
+    if mask is None:
+        state.pop(REALGEL_MASK, None)
+    else:
+        state[REALGEL_MASK] = {"fp": fp, "mask": mask}
+
+
+def display_width(shape: tuple[int, ...]) -> int | str:
+    """st.image width: tall gels are scaled down so that they are at most MAX_GEL_HEIGHT_PX high."""
+    h, w = shape[:2]
+    return "stretch" if h <= w else max(200, int(MAX_GEL_HEIGHT_PX * w / h))
+
+
+def prepare_default_analysis(state) -> RealGelAnalysis | None:
+    """Analyse the current image with the screen's default settings, as Module 04 does when it is opened without
+    changes (same functions, same fingerprint), and store the result. Used by the example experiments."""
+    current = state.get(IMAGE_KEY)
+    if current is None:
+        return None
+    cfg = load_image_config()
+    img = load_image(current["data"], current["name"], cfg.limits)
+    label: GelLabel | None = current["label"]
+    base = cfg.preprocess
+    settings = replace(base, crop=None, rotate_deg=0.0, invert=base.invert, median_ksize=int(base.median_ksize),
+                       clahe=bool(base.clahe))
+    processed = preprocess(img.gray, settings)
+    method, _ = resolve_method(cfg.unet, cfg.unet.default_method)
+    band_method, mask, _, _ = _run_model(img, settings, cfg.unet, method)
+    lane_settings = replace(cfg.lanes, expected=(len(label.lanes) if label else 0) or None)
+    from_mask = is_model(band_method) and mask is not None
+    found = (lanes_from_mask(mask, lane_settings, cfg.unet, processed.gel_region, cfg.bands) if from_mask
+             else detect_lanes(processed.image, lane_settings)).lanes
+    w = processed.image.shape[1]
+    lanes = sorted((LaneBox(max(0, int(lane.x0)), min(w, int(lane.x1)), lane.name, i == 0, False)
+                    for i, lane in enumerate(found) if min(w, int(lane.x1)) - max(0, int(lane.x0)) >= 3),
+                   key=lambda lane: lane.x0)
+    band_settings = cfg.bands
+    if is_model(band_method) and mask is not None:
+        bands = bands_from_mask(mask, processed.image, lanes, band_settings, cfg.unet, processed.gel_region) if lanes else []
+    else:
+        bands = detect_bands(processed.image, lanes, band_settings, processed.gel_region) if lanes else []
+    bands = normalise(bands)
+    options, ladders, _ = _ladder_options(bool(label and label.label == LABEL_SYNTHETIC))
+    ladder = ladders.get(label.ladder) if (label and label.ladder in ladders) else None
+    method_cal = cfg.default_method
+    analysis = analyse(mapping=None, image_name=img.name, image_sha=img.sha256, processed=processed, lanes=lanes,
+                       bands=bands, ladder=ladder, method=method_cal, label=label, tolerance_px=cfg.tolerance_px,
+                       min_linear=cfg.min_points_linear, min_quadratic=cfg.min_points_quadratic,
+                       band_method=BAND_METHOD_LABELS[band_method])
+    fp = payload_fingerprint([img.sha256, asdict(settings), [asdict(lane) for lane in lanes],
+                              [(b.lane, round(b.y, 2), b.manual) for b in bands], ladder.name if ladder else None,
+                              None, method_cal, dump_label(label) if label else None, band_method])
+    invalidate_result(state, REALGEL, fp)
+    store_result(state, REALGEL, analysis, fp)
+    _store_mask(state, fp, mask)
+    return analysis
+
 def _calibration_status(analysis: RealGelAnalysis, ladder: Ladder | None) -> str:
     if analysis.calibration is not None:
         lo, hi = analysis.calibration.bp_range
@@ -534,6 +611,10 @@ def render() -> None:
     tag = label.label if label else "etiketsiz (kullanıcı görüntüsü)"
     st.markdown(f"**Görüntü:** {img.name} · {img.shape[1]}×{img.shape[0]} px · kaynak: {current['origin']} · "
                 f"veri etiketi: **{tag}**")
+    from ui.examples import example_info, info_text  # local import: ui.examples imports this module
+    info = example_info(st.session_state)
+    if info:
+        st.info(info_text(info))
     if is_synthetic:
         st.warning(SYNTHETIC_NOTE)
     for note in img.notes:
@@ -615,6 +696,7 @@ def render() -> None:
     invalidate_result(st.session_state, REALGEL, fp)
     if current_result(st.session_state, REALGEL, fp) is None:
         store_result(st.session_state, REALGEL, analysis, fp)
+    _store_mask(st.session_state, fp, mask)
 
     # Drawing only: without a chosen ladder no lane is shown as the (yellow) ladder lane; the analysis is unchanged.
     rgb = overlay(processed.image, lanes, bands, analysis.ladder_lane if ladder is not None else None)
@@ -629,8 +711,9 @@ def render() -> None:
             _remember("gel4_tint_mask", tint)
             if tint:
                 shown = tint_mask(rgb, processed.image, mask)
-        st.image(shown, caption=f"Şeritler (mavi; merdiven sarı) ve bantlar (otomatik camgöbeği, manuel pembe)"
-                                f"{'; kırmızı: model maskesi' if shown is not rgb else ''} · {caption_for(analysis)}")
+        st.image(shown, width=display_width(shown.shape),
+                 caption=f"Şeritler (mavi; merdiven sarı) ve bantlar (otomatik camgöbeği, manuel pembe)"
+                         f"{'; kırmızı: model maskesi' if shown is not rgb else ''} · {caption_for(analysis)}")
 
     with card_stats:
         st.subheader("Sonuç")
@@ -657,9 +740,10 @@ def render() -> None:
             if cal.loo_failed:
                 st.warning(f"LOO: {cal.loo_failed} iç merdiven bandında Southern uyumu kararsız (tahmin yok); "
                            "ortalamaya katılmadı.")
-            fig = calibration_figure(analysis)
-            st.pyplot(fig)
-            plt.close(fig)
+            with st.expander("Kalibrasyon grafiği"):
+                fig = calibration_figure(analysis)
+                st.pyplot(fig)
+                plt.close(fig)
 
         table = analysis.table()
         with st.expander(f"Bant tablosu ({len(table)} satır)"):

@@ -104,6 +104,32 @@ def _num(container: object, label: str, key: str, default: float, **kwargs: obje
     return value
 
 
+def default_fitness(n_catalog: int, base: FitnessConfig) -> FitnessConfig:
+    """Fitness settings exactly as _settings() returns them when no widget was changed (same types)."""
+    return replace(base, min_bp=float(base.min_bp), max_bp=float(base.max_bp), target_fragments=int(base.target_fragments),
+                   ref_log_diff=float(base.ref_log_diff), max_enzymes=int(min(base.max_enzymes, max(1, n_catalog))),
+                   w_count=float(base.w_count), w_separation=float(base.w_separation), w_enzyme=float(base.w_enzyme),
+                   w_range=float(base.w_range))
+
+
+def prepare_default_ga(state) -> ComparisonResult | None:
+    """Run the optimisation with the screen's default settings (seed 0, no experiment mode), as the
+    'Optimizasyonu çalıştır' button does, and store it. Used by the example experiments."""
+    record = state.get(DNA_RECORD)
+    if record is None:
+        return None
+    circular = bool(state.get(DNA_CIRCULAR, False))
+    catalog = tuple(load_catalog().names)
+    if block_reason(len(catalog)):
+        return None
+    cfg, ga_cfg = default_fitness(len(catalog), load_fitness_config()), load_ga_config()
+    fp = ga_fingerprint(record.sequence, circular, catalog, cfg.as_dict(), 0, None)
+    res = compare_methods(record.sequence, circular, catalog, cfg, 0, ga_cfg, n_seeds=None)
+    store_result(state, GA, res, fp)
+    state[GA_DNA_FP] = dna_fingerprint(record.sequence, circular)
+    return res
+
+
 def _settings(n_catalog: int, base: FitnessConfig, ga_cfg: GAConfig) -> tuple[FitnessConfig, int, int | None]:
     """Draw settings; return (fitness config incl. k, seed, n_seeds or None). May raise ConfigError."""
     c1, _ = st.columns(2)

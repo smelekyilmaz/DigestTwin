@@ -183,7 +183,9 @@ def test_k8b_fires_in_the_real_pipeline_synthetic_example() -> None:
     ids = [f.rule.id for f in out.expert.explanations]
     assert ids and ids[0] == "K8b", ids
     page = to_html(collect(analysis_id="k8b", real=_analysis((3000, 1030)), outcome=out))
-    assert "[K8b] Eksik bant – yakın parça" in page
+    # UI part 5: the report shows rule names; the codes are listed under "Teknik ayrıntılar"
+    assert "Eksik bant – yakın parça" in page and "K8b — Eksik bant – yakın parça (açıklama)" in page
     merged = _compare([3000, 1020, 1000], _analysis((3000, 1010)), rules=load_rules())  # 0.0086 < 0.02: merged
     assert [f.rule.id for f in merged.expert.info] == ["K8a"] and merged.expert.message == NONE_FIRED
-    assert "Bilgi notu (K8a" in to_html(collect(analysis_id="k8a", real=_analysis((3000, 1010)), outcome=merged))
+    merged_page = to_html(collect(analysis_id="k8a", real=_analysis((3000, 1010)), outcome=merged))
+    assert "Bilgi notu (" in merged_page and "K8a — " in merged_page and "(bilgi notu)" in merged_page
