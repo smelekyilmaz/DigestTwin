@@ -138,11 +138,12 @@ def test_module_04_sections_and_tall_gel_width() -> None:
     assert "Precision" in _metrics(at)
 
 
-def test_score_bar_marker_and_no_delta_arrow() -> None:
-    from ui.tab5 import _score_bar
+def test_score_ring_fill_and_no_delta_arrow() -> None:
+    from ui.tab5 import score_ring
 
-    bar = _score_bar(74.0)
-    assert 'class="dt-scorebar-marker" style="left:74.0%"' in bar and ">74.0<" in bar
+    assert 'style="--p:74.00%"' in score_ring(74.0)  # filled by the real score
+    empty = score_ring(None)  # no score: no fill and no 0, "hesaplanmadı" instead
+    assert "hesaplanmadı" in empty and "--p" not in empty and ">0<" not in empty
     at = _run_example(EXAMPLE_MATCH)
     score = next(m for m in at.metric if m.label == "Uyum puanı (0–100)")
     assert not score.proto.delta  # category is plain text, no metric arrow

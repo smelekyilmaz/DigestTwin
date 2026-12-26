@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import html
 import json
-from dataclasses import replace
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -16,6 +15,7 @@ from digesttwin.gel.ladders import load_ladders
 from digesttwin.gel.virtual_gel import (
     LIMITATION_NOTE,
     SOURCE_LADDER,
+    screen_visual,
     GelResult,
     GelVisual,
     Lane,
@@ -116,7 +116,6 @@ def _order_editor(ids: list[str], candidates: dict[str, LaneCandidate]) -> list[
 
 ABOUT = ("**Bu modül ne yapar:** Kesim parçalarının agaroz jelde nerede görüneceğini d = a − b·log10(bp) göç "
          "modeliyle çizer; DNA merdiveniyle birlikte PNG ve CSV olarak indirilebilir.")
-SCREEN_GEL_PX = 400  # on-screen gel height (px) so that the whole gel fits a 1366x768 screen; display only
 SCREEN_DPI = 150
 
 
@@ -252,18 +251,18 @@ def render() -> None:
     fig = draw_gel(result, visual)  # download: full height, 300 dpi
     png = png_bytes(fig, dpi=visual.dpi)
     plt.close(fig)
-    # Screen copy: shorter figure, same model and positions (d is relative), so the whole gel fits on the screen.
-    screen = replace(visual, height_in=visual.screen_height_in)
-    fig = draw_gel(result, screen)
-    width_in, height_in = fig.get_size_inches()
+    # Screen copy: shorter and as wide as the card, same model and positions (d is relative), so the whole gel fits
+    # on the screen; the PNG download above keeps the full size.
+    fig = draw_gel(result, screen_visual(result, visual))
     screen_png = png_bytes(fig, dpi=SCREEN_DPI)
     plt.close(fig)
-    with gel_card:
-        st.subheader("Sanal jel", anchor=False)
-        st.image(screen_png, width=int(SCREEN_GEL_PX * width_in / height_in))
+    with method_box:
         st.caption(f"Ölçek: {result.scale.source}. Model: d = a − b·log10(bp), a = {result.scale.a:.4f}, "
                    f"b = {result.scale.b:.4f}; d göreli (0 = kuyucuk, 1 = jel sonu). Soldaki bp ölçeği aynı "
-                   "modelden hesaplanır.")
+                   "modelden hesaplanır. Ekrandaki jel kısaltılmış bir kopyadır; indirilen PNG tam boydadır.")
+    with gel_card:
+        st.subheader("Sanal jel", anchor=False)
+        st.image(screen_png, width="stretch")
         if ladder:
             st.caption("Sanal jelde merdiven de aynı modelle çizilir: boy referansıdır, ölçüm değildir "
                        "(gerçek kalibrasyon Modül 04'te).")

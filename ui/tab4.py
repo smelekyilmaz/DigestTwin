@@ -58,7 +58,10 @@ MODULE_NOTE = (
     "Bu modül fotoğraftan bant konumu ölçer. bp tahmini yalnızca merdivenle kalibrasyon aralığında verilir; "
     "aralık dışı bantlara bp yazılmaz. Yoğunluk göreli bir ölçüdür (en güçlü bant = 1), DNA miktarı değildir."
 )
-MAX_GEL_HEIGHT_PX = 760  # tall gels are shown at most this high, so the whole gel fits on the screen
+MAX_GEL_HEIGHT_PX = 520  # tall gels are shown at most this high, so the whole gel fits a 1366x768 screen
+ABOUT = ("**Bu modül ne yapar:** Jel fotoğrafında şeritleri ve bantları bulur, merdiven şeridiyle kalibrasyon yaparak "
+         "bantların bp boyunu tahmin eder; tespitler elle düzeltilebilir.")
+CHANGE_IMAGE = "Fotoğrafı değiştir (yeni fotoğraf, etiket dosyası, sentetik örnek üretme)"
 SYNTHETIC_NOTE = ("SENTETİK görüntü: Aşama 3 göç modelinden üretildi; gerçek jel verisi yerine geçmez. "
                   "Buradaki başarı ölçüleri yalnızca yazılımın regresyon kontrolüdür.")
 
@@ -160,20 +163,23 @@ def _image_uploader(cfg: ImageConfig):
                                  f"{cfg.limits.max_pixels / 1e6:g} megapiksel.")
 
 
-def _image_section(cfg: ImageConfig) -> None:
-    """Empty screen: a large upload card (other options closed). With an image: a closed 'change image' section."""
+def _image_section(cfg: ImageConfig, change_box=None) -> None:
+    """Empty screen: a large upload card (other options closed). With an image: a closed 'change image' section
+    drawn in ``change_box`` (under the marked gel)."""
     had_image = st.session_state.get(IMAGE_KEY) is not None
     if not had_image:
-        _, mid, _ = st.columns([1, 4, 1])
+        _, mid, _ = st.columns([1, 6, 1])
         with mid.container(key="dt_card_upload"):
-            st.subheader("Jel fotoğrafı yükleyin")
+            st.subheader("Jel fotoğrafı yükleyin", anchor=False)
+            st.markdown("Jel fotoğrafını buraya sürükleyin veya **Upload** düğmesiyle seçin. Model şeritleri ve "
+                        "bantları bulur; merdiveni seçerseniz bantların bp boyu tahmin edilir.")
             upload = _image_uploader(cfg)
             st.caption(f"PNG, JPG veya TIFF; en fazla {cfg.limits.max_file_mb:g} MB ve "
                        f"{cfg.limits.max_pixels / 1e6:g} megapiksel. Görüntü yalnızca bu bilgisayarda işlenir.")
             with st.expander("Diğer seçenekler (etiket dosyası, sentetik örnek üretme)"):
                 label_file = _other_options(cfg)
     else:
-        with st.expander("Görüntüyü değiştir ve diğer seçenekler (etiket dosyası, sentetik örnek üretme)"):
+        with (change_box or st.container()), st.expander(CHANGE_IMAGE):
             upload = _image_uploader(cfg)
             label_file = _other_options(cfg)
     if upload is not None:
@@ -441,10 +447,7 @@ def _ladder_select(is_synthetic: bool, label: GelLabel | None) -> Ladder | None:
     for note in notes:
         st.caption(note)
     ladder = ladders.get(name)
-    if ladder is None:
-        st.info("Merdiven seçilmedi: bantların konumu ölçüldü, bp tahmini yapılmadı. Görüntüdeki merdiveni "
-                "listeden seçerseniz kalibrasyon yapılır.")
-    elif is_test_ladder(ladder.name):
+    if ladder is not None and is_test_ladder(ladder.name):
         st.warning("TEST MERDİVENİ — gerçek değil. bp değerleri sahtedir; yalnızca sentetik görüntüyle yazılım testi içindir.")
     return ladder
 
@@ -574,9 +577,10 @@ def _store_mask(state, fp: str, mask: np.ndarray | None) -> None:
 
 
 def display_width(shape: tuple[int, ...]) -> int | str:
-    """st.image width: tall gels are scaled down so that they are at most MAX_GEL_HEIGHT_PX high."""
+    """st.image width: card-wide for wide gels (at least 2:1); others are scaled down so that they are at most
+    MAX_GEL_HEIGHT_PX high (a wider value is limited to the card width; the aspect ratio is kept)."""
     h, w = shape[:2]
-    return "stretch" if h <= w else max(200, int(MAX_GEL_HEIGHT_PX * w / h))
+    return "stretch" if 2 * h <= w else max(200, int(MAX_GEL_HEIGHT_PX * w / h))
 
 
 def prepare_default_analysis(state, ladder_name: str | None = None,
@@ -641,29 +645,63 @@ def prepare_default_analysis(state, ladder_name: str | None = None,
     _store_mask(state, fp, mask)
     return analysis
 
-def _calibration_status(analysis: RealGelAnalysis, ladder: Ladder | None) -> str:
+def _calibration_card(analysis: RealGelAnalysis, ladder: Ladder | None, done: str | None) -> None:
+    """Calibration part of the result card: done (range) or clearly not done, and why."""
+    st.markdown("**Kalibrasyon**")
     if analysis.calibration is not None:
         lo, hi = analysis.calibration.bp_range
-        return f"yapıldı ({lo}–{hi} bp aralığında)"
-    if ladder is None:
-        return "pasif (merdiven seçilmedi)"
-    return "yapılamadı (ayrıntı aşağıda)"
+        st.success(f"**Kalibrasyon yapıldı** · {lo}–{hi} bp aralığında. Bu aralık dışındaki bantlara bp yazılmaz.")
+        if done:
+            st.info(done)
+        if analysis.calibration.loo_failed:
+            st.warning(f"LOO: {analysis.calibration.loo_failed} iç merdiven bandında Southern uyumu kararsız "
+                       "(tahmin yok); ortalamaya katılmadı.")
+    elif ladder is None:
+        st.html('<div class="dt-bilgi"><b>Kalibrasyon yapılmadı</b> · merdiven seçilmedi. Bantların konumu ölçüldü, '
+                'bp tahmini yapılmadı. Görüntüdeki merdiveni yukarıdaki listeden seçerseniz kalibrasyon yapılır.</div>')
+    elif analysis.needs_mapping:
+        st.warning("**Kalibrasyon yapılmadı** · merdiven bantları eşlenmedi (yukarıdaki kırmızı uyarı). Eşlemeyi "
+                   "'Düzeltme ve gelişmiş ayarlar' → Kalibrasyon bölümünde yapın.")
+    else:
+        st.warning(f"**Kalibrasyon yapılmadı** · {analysis.calibration_note}")
+
+
+def _method_box() -> None:
+    with st.expander("Yöntem notu ve sınırlılıklar"):
+        st.markdown(ABOUT)
+        st.info(MODULE_NOTE)
 
 
 def render() -> None:
     step_header(MODULE_REALGEL)
-    st.markdown("**Bu modül ne yapar:** Jel fotoğrafında şeritleri ve bantları bulur, merdiven şeridiyle kalibrasyon yaparak bantların bp boyunu tahmin eder; tespitler elle düzeltilebilir.")
-    st.info(MODULE_NOTE)
     try:
         cfg = load_image_config()
     except DigestTwinError as exc:
         st.error(str(exc))
         return
-    _image_section(cfg)
-    current = st.session_state.get(IMAGE_KEY)
-    if current is None:
+    if st.session_state.get(IMAGE_KEY) is None:  # empty screen: the upload card is the main element
+        _image_section(cfg)
         st.markdown("_Henüz görüntü yok: bir görüntü yükleyin veya sentetik örnek üretin._")
+        _method_box()
         return
+
+    # Layout first (top to bottom), filled in computation order below: the result sits on top, while the settings
+    # that produce it are drawn further down. Streamlit reads the widgets before the result is drawn, so every
+    # change in the settings section shows in the result of the same run.
+    notes = st.container()                      # model progress, fallbacks and detection warnings (always visible)
+    gel_col, side_col = st.columns([3, 2], gap="medium")
+    gel_card = gel_col.container(key="dt_card_gel4_img")
+    gel_slot, gel_tint, change_box = gel_card.container(), gel_card.container(), gel_card.container()
+    card = side_col.container(key="dt_card_gel4")
+    card_stats, card_ladder, card_cal, card_info = card.container(), card.container(), card.container(), card.container()
+    details = st.container()                    # band table and label metrics (wide: full width)
+    advanced = st.expander("Düzeltme ve gelişmiş ayarlar (yöntem, ön işleme, şerit ve bant tabloları, kalibrasyon)")
+    originals = st.expander("Orijinal ve işlenmiş görüntü")
+    mask_box, cal_box, downloads_box = st.container(), st.container(), st.container()
+    _image_section(cfg, change_box)  # a new image here replaces the current one before it is read below
+    _method_box()
+
+    current = st.session_state.get(IMAGE_KEY)
     try:
         img = load_image(current["data"], current["name"], cfg.limits)
     except DigestTwinError as exc:
@@ -671,32 +709,24 @@ def render() -> None:
         return
     label: GelLabel | None = current["label"]
     is_synthetic = bool(label and label.label == LABEL_SYNTHETIC)
-    from ui.examples import image_label  # local import: ui.examples imports this module
+    from ui.examples import example_info, image_label, info_text  # local import: ui.examples imports this module
     tag = image_label(st.session_state, label.label if label else "etiketsiz (kullanıcı görüntüsü)")
-    st.markdown(f"**Görüntü:** {img.name} · {img.shape[1]}×{img.shape[0]} px · kaynak: {current['origin']} · "
-                f"veri etiketi: **{tag}**")
-    from ui.examples import example_info, info_text  # local import: ui.examples imports this module
     info = example_info(st.session_state)
-    if info:
-        st.info(info_text(info))
-        if info.get("details"):
-            with st.expander("Bu örnek hakkında ayrıntılar"):
-                st.markdown("\n".join(f"- {d}" for d in info["details"]))
     if is_synthetic:
-        st.warning(SYNTHETIC_NOTE)
-    for note in img.notes:
-        st.caption(note)
-
-    # Layout first (top to bottom), filled in computation order below: the result sits on top, while the settings
-    # that produce it are drawn further down. Streamlit reads the widgets before the result is drawn, so every
-    # change in the settings section shows in the result of the same run.
-    notes = st.container()                      # model progress, fallbacks and detection warnings (always visible)
-    gel_col, side_col = st.columns([3, 2], gap="medium")
-    card = side_col.container(key="dt_card_gel4")
-    card_stats, card_ladder = card.container(), card.container()
-    details = st.container()
-    advanced = st.expander("Düzeltme ve gelişmiş ayarlar (yöntem, ön işleme, şerit ve bant tabloları, kalibrasyon)")
-    originals = st.expander("Orijinal ve işlenmiş görüntü")
+        notes.warning(SYNTHETIC_NOTE)
+    with card_info:
+        if info and info.get("short_source"):
+            st.caption(info["short_source"])
+        st.markdown(f"**Görüntü:** {img.name} · {img.shape[1]}×{img.shape[0]} px · kaynak: {current['origin']} · "
+                   f"veri etiketi: **{tag}**")
+        for note in img.notes:
+            st.caption(note)
+        if info:
+            with st.expander("Bu örnek hakkında ayrıntılar"):
+                st.info(info_text(info))
+                if info.get("details"):
+                    st.markdown("\n".join(f"- {d}" for d in info["details"]))
+        st.caption("Bant tablosu ve düzeltme ayarları aşağıda, tam genişlikte.")
 
     with advanced:
         chosen = _band_method(cfg.unet, notes)
@@ -714,7 +744,7 @@ def render() -> None:
     if mask is not None:
         model_label = BAND_METHOD_LABELS[band_method]
         rule = "≥" if band_method == METHOD_V16 else ">"
-        with st.expander(f"{model_label} maskesi (olasılık haritası)"):
+        with mask_box, st.expander(f"{model_label} maskesi (olasılık haritası)"):
             m1, m2 = st.columns(2)
             m1.image(prob, caption="Bant olasılığı (0–1)", clamp=True)
             m2.image(mask.astype(np.float32), caption=f"Maske (olasılık {rule} "
@@ -744,6 +774,7 @@ def render() -> None:
                   band_method=BAND_METHOD_LABELS[band_method])
     analysis = analyse(mapping=None, **common)
     mapping = None
+    done = None
     if ladder is not None and analysis.ladder_lane is not None:
         ladder_ys = [b.y for b in analysis.lane_bands(analysis.ladder_lane)]
         with advanced:
@@ -758,9 +789,7 @@ def render() -> None:
                 analysis = analyse(mapping=mapping, **common)
                 if needs:  # counts differ: red until the mapping is complete and the calibration is made
                     done = mapping_done_note(ladder, mapping, analysis)
-                    if done:
-                        notes.info(done)
-                    else:
+                    if not done:
                         notes.error(count_note + " Eşlemeyi 'Düzeltme ve gelişmiş ayarlar' bölümünde yapın.")
     for warning in analysis.warnings:
         notes.warning(warning)
@@ -775,51 +804,37 @@ def render() -> None:
 
     # Drawing only: without a chosen ladder no lane is shown as the (yellow) ladder lane; the analysis is unchanged.
     rgb = overlay(processed.image, lanes, bands, analysis.ladder_lane if ladder is not None else None)
-    with gel_col:
-        st.subheader("İşaretli jel")
-        shown = rgb
-        if mask is not None:  # classic method: no mask, no option
+    shown = rgb
+    if mask is not None:  # classic method: no mask, no option
+        with gel_tint:
             _widget("gel4_tint_mask", True)
             tint = st.checkbox("Modelin bulduğu bantları renklendir", key="gel4_tint_mask",
                                help="Modelin bant maskesini yarı saydam kırmızıyla gösterir (yalnızca görüntü; "
                                     "ölçümleri değiştirmez, model yeniden çalışmaz).")
             _remember("gel4_tint_mask", tint)
-            if tint:
-                shown = tint_mask(rgb, processed.image, mask)
+        if tint:
+            shown = tint_mask(rgb, processed.image, mask)
+    with gel_slot:
+        st.subheader("İşaretli jel", anchor=False)
         st.image(shown, width=display_width(shown.shape),
                  caption=f"Şeritler (mavi; merdiven sarı) ve bantlar (otomatik camgöbeği, manuel pembe)"
                          f"{'; kırmızı: model maskesi' if shown is not rgb else ''} · {_caption(analysis)}")
 
     with card_stats:
-        st.subheader("Sonuç")
+        st.subheader("Sonuç", anchor=False)
         with st.container(key="dt_stats_gel4"):
             k1, k2 = st.columns(2)
             k1.metric("Şerit sayısı", len(lanes))
             k2.metric("Bant sayısı", len(bands))
+    with card_cal:
+        _calibration_card(analysis, ladder, done)
         st.markdown(f"**Yöntem:** {BAND_METHOD_LABELS[band_method]}")
-        st.markdown(f"**Kalibrasyon:** {_calibration_status(analysis, ladder)}")
     set_forward(lambda: st.button(  # drawn in the step row at the bottom of the page
         "Karşılaştırmaya gönder →", key="send_compare", type="primary", on_click=go_to_compare,
         args=(st.session_state,),
         help="Modül 05'e geçer; bu analiz (kalibrasyon dahil) beklenen bantlarla karşılaştırılır."))
 
     with details:
-        if analysis.calibration is None:
-            if not analysis.needs_mapping and ladder is not None:  # "no ladder" is said once, in the result card
-                st.info(analysis.calibration_note)
-        else:
-            cal = analysis.calibration
-            st.success(f"{analysis.calibration_note} {cal.r2_text}; LOO yüzde bp hatası: ortalama {cal.loo_mean_pct:.2f} %, "
-                       f"en büyük {cal.loo_max_pct:.2f} %; kalibrasyon aralığı {cal.bp_range[0]}–{cal.bp_range[1]} bp "
-                       f"(y {cal.y_range[0]:.1f}–{cal.y_range[1]:.1f} px).")
-            if cal.loo_failed:
-                st.warning(f"LOO: {cal.loo_failed} iç merdiven bandında Southern uyumu kararsız (tahmin yok); "
-                           "ortalamaya katılmadı.")
-            with st.expander("Kalibrasyon grafiği"):
-                fig = calibration_figure(analysis)
-                st.pyplot(fig)
-                plt.close(fig)
-
         table = analysis.table()
         with st.expander(f"Bant tablosu ({len(table)} satır)"):
             if table.empty:
@@ -827,7 +842,21 @@ def render() -> None:
             else:  # empty cells show "—" on screen; the CSV download keeps the table as it is
                 st.dataframe(table.style.format(na_rep="—", precision=2), hide_index=True, width="stretch")
         _metrics(analysis)
+    with cal_box:
+        if analysis.calibration is None:
+            if not analysis.needs_mapping and ladder is not None:  # "no ladder" is said once, in the result card
+                st.caption(analysis.calibration_note)
+        else:
+            cal = analysis.calibration
+            with st.expander("Kalibrasyon grafiği"):
+                st.caption(f"{analysis.calibration_note} {cal.r2_text}; LOO yüzde bp hatası: ortalama "
+                           f"{cal.loo_mean_pct:.2f} %, en büyük {cal.loo_max_pct:.2f} %; kalibrasyon aralığı "
+                           f"{cal.bp_range[0]}–{cal.bp_range[1]} bp (y {cal.y_range[0]:.1f}–{cal.y_range[1]:.1f} px).")
+                fig = calibration_figure(analysis)
+                st.pyplot(fig)
+                plt.close(fig)
 
+    with downloads_box:
         payload = {"görüntü": img.name, "sha256": img.sha256, "veri_etiketi": tag, "ön_işleme": asdict(settings),
                    "ters_çevirme": processed.invert_reason, "şeritler": [asdict(lane) for lane in lanes],
                    "bant_ayarları": asdict(band_settings), "şerit_ve_bant_tespit_yöntemi": BAND_METHOD_LABELS[band_method],
@@ -845,5 +874,5 @@ def render() -> None:
                            **asdict(analysis.evaluation.band_free), "precision": analysis.evaluation.band_free.precision,
                            "recall": analysis.evaluation.band_free.recall, "f1": analysis.evaluation.band_free.f1}},
                    "ayar_kaynağı": "config/image.yaml — görüntü işleme varsayılanları, doğrulanmış değer değil"}
-        st.subheader("İndirmeler")
-        _downloads(analysis, rgb, payload)
+        with st.expander("İndirmeler (işlenmiş ve işaretli görüntü, bant tablosu CSV, kalibrasyon, ayarlar)"):
+            _downloads(analysis, rgb, payload)

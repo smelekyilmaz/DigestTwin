@@ -205,15 +205,16 @@ def _apply_combo(combo: tuple[str, ...]) -> None:
 
 
 def fragment_bar(fragments: tuple[int, ...] | list[int], visible: tuple[int, ...] | list[int]) -> str:
-    """Bar with one segment per fragment, widths proportional to the length. Labels hide themselves (CSS container
-    query) when a segment is too narrow, so small fragments never spill text; the full list is in the title."""
+    """Bar with one segment per fragment, widths proportional to the length. A narrow segment shows the number
+    without "bp"; a still narrower one shows nothing (CSS container queries), so text never spills; the full list is
+    in the title and in the caption under the bar."""
     total = sum(fragments) or 1
     shown = set(visible)
     parts = []
     for i, bp in enumerate(fragments):
         color = BAR_COLORS[i % len(BAR_COLORS)] if bp in shown else "#c9c2e3"
         parts.append(f'<div class="dt-seg" style="flex:{bp / total:.6f} 1 0;background:{color}" title="{bp} bp">'
-                     f'<span>{bp} bp</span></div>')
+                     f'<span class="dt-l">{bp} bp</span><span class="dt-n">{bp}</span></div>')
     return f'<div class="dt-bar">{"".join(parts)}</div>'
 
 

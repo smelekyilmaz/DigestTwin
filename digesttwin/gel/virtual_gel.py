@@ -31,7 +31,7 @@ import io
 import math
 import textwrap
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import matplotlib
@@ -103,6 +103,9 @@ class GelVisual:
     dpi: int = 300
     height_in: float = 6.0
     screen_height_in: float = 3.6  # on-screen copy only (shorter; same positions); the PNG download uses height_in
+    screen_aspect: float = 1.85  # on-screen copy: width / height, so that it fills the gel card
+    screen_max_lane_in: float = 1.4  # on-screen copy: widest lane when there are few lanes
+    fixed_width_in: float = 0.0  # 0 = width from the number of lanes; > 0 = this width (drawing only)
     lane_width_in: float = 0.9
     min_width_in: float = 4.0
     background: str = "#0d1117"
@@ -276,11 +279,22 @@ def scale_ticks(scale: GelScale, min_gap: float = 0.05) -> list[float]:
     return ticks
 
 
+def screen_visual(result: GelResult, visual: GelVisual) -> GelVisual:
+    """Settings of the on-screen copy: shorter (screen_height_in) and as wide as screen_aspect asks, with wider lanes
+    when there are few. Drawing only: the bands keep their computed d values, so their order and relative vertical
+    positions are the same as in the PNG download."""
+    n = max(1, len(result.layouts))
+    auto = max(visual.min_width_in, visual.lane_width_in * n + 1.6)
+    width = max(auto, visual.screen_height_in * visual.screen_aspect)
+    lane = min(visual.screen_max_lane_in, max(visual.lane_width_in, (width - 1.6) / n))
+    return replace(visual, height_in=visual.screen_height_in, fixed_width_in=width, lane_width_in=lane)
+
+
 def draw_gel(result: GelResult, visual: GelVisual | None = None) -> Figure:
     """Draw the gel. Positions come from ``result``; ``visual`` only changes appearance."""
     visual = visual or GelVisual()
     n = max(1, len(result.layouts))
-    width = max(visual.min_width_in, visual.lane_width_in * n + 1.6)
+    width = visual.fixed_width_in or max(visual.min_width_in, visual.lane_width_in * n + 1.6)
     fig, ax = plt.subplots(figsize=(width, visual.height_in))
     fig.patch.set_facecolor(visual.background)
     ax.set_facecolor(visual.background)

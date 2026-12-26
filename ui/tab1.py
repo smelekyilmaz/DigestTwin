@@ -271,7 +271,7 @@ def _enzyme_table(infos: dict[str, EnzymeInfo], outside: dict[str, EnzymeInfo], 
     head = st.columns(widths, vertical_alignment="center")
     for col, title in zip(head, ("Enzim", "Tanıma dizisi", "Uç", "Kesim sayısı")):
         col.html(f'<span class="dt-th">{title}</span>')
-    with st.container(key="dt_enz_table", height=min(38 * max(len(rows), 1) + 8, 236), border=False):
+    with st.container(key="dt_enz_table", height=min(28 * max(len(rows), 1) + 8, 236), border=False):
         if not rows:
             st.caption("Aramaya uyan enzim yok.")
         for name in rows:

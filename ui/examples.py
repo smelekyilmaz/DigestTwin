@@ -101,6 +101,10 @@ NO_HAND_LABEL = "Görüntü için elle çizilmiş bant etiketi yok; bant bulma b
 REAL_IMAGE_SOURCE = ("Görüntü: GelGenie veri seti (Aquilina vd., 2025), quantitation_ladder_gels test bölümü, 1_Thermo.tif; "
                      "CC BY 4.0, Zenodo DOI 10.5281/zenodo.14641949. Bant etiketleri GelGenie ekibinin elle çizdiği "
                      "maskeden çıkarıldı.")
+# one short source line for the Module 04 result card (the full sources stay in the example's details)
+PBAD_SHORT_SOURCE = "Jel: Ilosvai vd., 2023, IJMS 24:14190, Şekil 7 (CC BY 4.0), kırpılmıştır."
+REAL_SHORT_SOURCE = "Jel: GelGenie veri seti (Aquilina vd., 2025), 1_Thermo.tif (CC BY 4.0)."
+SYNTHETIC_SHORT_SOURCE = "Jel: bu oturumda bilgisayarda üretildi (sentetik; gerçek deney değil)."
 MATCH_NOTE = ("Uyumlu örnek (sentetik): demo DNA + XbaI + SmaI; sentetik jelde beklenen 4 bant (250, 452, 698, 600 bp). "
               "Bütün adımlar bu oturumda hesaplandı.")
 PARTIAL_NOTE = (f"Sorunlu örnek (sentetik): demo DNA + XbaI + SmaI; sentetik jel kısmi kesimi gösterir (1400. bazdaki "
@@ -193,7 +197,7 @@ def _synthetic_example(state: MutableMapping[str, Any], partial: bool) -> None:
     tab4.prepare_default_analysis(state)  # step 4 (default band model)
     tab5.prepare_default_comparison(state)  # step 5
     state[INFO] = {"title": TITLES[EXAMPLE_PARTIAL if partial else EXAMPLE_MATCH], "image_sha": image_hash(gel.png),
-                   "note": PARTIAL_NOTE if partial else MATCH_NOTE}
+                   "note": PARTIAL_NOTE if partial else MATCH_NOTE, "short_source": SYNTHETIC_SHORT_SOURCE}
     state[NAV_KEY] = MODULE_COMPARE
 
 
@@ -230,7 +234,7 @@ def _pbad_example(state: MutableMapping[str, Any]) -> None:
     tab4.prepare_default_analysis(state, ladder_name=PBAD_LADDER, ladder_bp=pbad_ladder_bp())  # step 4
     tab5.prepare_default_comparison(state)  # step 5 (first sample lane = Şerit 2)
     state[INFO] = {"title": TITLES[EXAMPLE_PBAD], "image_sha": image_hash(data), "note": PBAD_NOTE,
-                   "details": list(PBAD_DETAILS),
+                   "short_source": PBAD_SHORT_SOURCE, "details": list(PBAD_DETAILS),
                    "provenance": {"image_label": LITERATURE_LABEL, "dna_label": LITERATURE_LABEL, "dna_name": PBAD_DNA_NAME,
                                   "dna_sha": sequence_hash(record.sequence), "image_sources": [PBAD_IMAGE_SOURCE, NO_HAND_LABEL],
                                   "dna_sources": [PBAD_DNA_SOURCE], "notes": list(PBAD_DETAILS)}}
@@ -243,7 +247,7 @@ def _real_example(state: MutableMapping[str, Any]) -> None:
     tab4.set_image(state, data, REAL_GEL.name, label, "örnek deney (GelGenie, CC BY 4.0)")
     tab4.prepare_default_analysis(state)  # step 4 is computed here; Module 04 shows the same result
     state[INFO] = {"title": TITLES[EXAMPLE_REAL], "image_sha": image_hash(data), "note": REAL_NOTE,
-                   "provenance": {"image_sources": [REAL_IMAGE_SOURCE], "notes": [REAL_NOTE]}}
+                   "short_source": REAL_SHORT_SOURCE, "provenance": {"image_sources": [REAL_IMAGE_SOURCE], "notes": [REAL_NOTE]}}
     state[NAV_KEY] = MODULE_REALGEL
 
 

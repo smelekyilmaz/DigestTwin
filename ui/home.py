@@ -55,7 +55,7 @@ def _examples() -> None:
     items = examples.available_examples()
     cols = st.columns(len(items))
     for col, ex in zip(cols, items):
-        with col.container(key=f"dt_ex_card_{ex.key}"):
+        with col.container(key=f"dt_ex_card_{ex.key}", height="stretch"):
             st.html(f'<div class="dt-ex-head"><span class="dt-ic"><span class="dt-mi">'
                     f'{EXAMPLE_ICONS.get(ex.key, "science")}</span></span><b>{ex.title}</b></div>')
             st.caption(ex.caption)

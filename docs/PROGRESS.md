@@ -1088,3 +1088,25 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - 1. parçadan: logo ile menü arasına boşluk; dar ekranda örnek kartı simgeleri yuvarlak kalıyor.
 - Yeni testler: `tests/test_ui_lila2.py` (7). Metin/yer nedeniyle güncellenen: `test_examples.py` (Modül 2'de DNA adı
   artık etikette, kaynak etiketi açıklama satırında).
+
+## Arayüz lila: küçük düzeltmeler ve 3. parça (Modül 4–5'in içleri; dal: `arayuz-lila`, commit yok)
+
+- Küçük düzeltmeler: pasif ana düğmeler açık lila zemin ve koyu gri yazıyla (bütün sayfalar). DNA etiketleri
+  arasında boşluk. Enzim tablosunda satır 55 → 28 px (aynı yükseklikte yaklaşık 8 enzim). Modül 2 parça çubuğunda dar
+  kutuda yalnızca sayı, o da sığmazsa yazı yok (CSS container query). Modül 3'te ekrandaki jel kartı dolduruyor
+  (`digesttwin/gel/virtual_gel.py: screen_visual`; yükseklik, `d` değerleri ve ylim aynı); ölçek yazısı "Yöntem notu
+  ve ölçek" kutusunda. 900 px'de dört örnek kartı aynı yükseklikte.
+- Modül 4: fotoğraf yokken yükleme kartı sayfanın ana öğesi. Fotoğraf varken sol kart "İşaretli jel" (görüntü,
+  renklendirme kutusu, "Fotoğrafı değiştir"); görüntü karttan taşmaz, en-boy oranı korunur, uzun jeller en çok 520 px.
+  Sağ kart "Sonuç": şerit/bant sayısı, merdiven, kalibrasyon (yapıldı + aralık ya da açıkça "yapılmadı" ve nedeni),
+  merdiven eşleme notu, yöntem, kısa kaynak satırı, örnek ayrıntıları kapalı kutuda. Üstteki mavi bilgi kutuları
+  kaldırıldı (yöntem notu kutusuna ve örnek ayrıntılarına taşındı). Gerçek uyarılar üstte görünür kaldı. Bant tablosu,
+  düzeltme ayarları, kalibrasyon grafiği (R²/LOO metniyle), maske ve indirmeler alt tarafta tam genişlik kapalı kutularda.
+- Modül 5: üst satırda beklenen kaynak, gözlenen şerit, tolerans (kapalı) ve veri etiketi (sentetik / gerçek /
+  kullanıcı görüntüsü). Sol kart: puana göre dolan halka (CSS conic-gradient; st.html SVG'yi siliyor), değerlendirme,
+  not, Eşleşen/Eksik/Fazla. Puan yoksa halka boş ve "hesaplanmadı" + neden. Sağ kart: kısa eşleştirme tablosu (renkli
+  ve yazılı durum, Fark %), olası nedenler (açık), "Raporu indir (HTML)". Tam tablo, puan ayrıntıları, kapsama, bant
+  çizimleri, Markdown/JSON indirmeleri ve yöntem notu kapalı kutularda. Eski renkli puan çubuğu (`_score_bar`) kaldırıldı.
+  Rapor içeriği değişmedi (aynı `collect` çağrısı).
+- Yeni testler: `tests/test_ui_lila3.py` (3). Metin/yer nedeniyle güncellenen: `test_examples.py` (puan çubuğu testi
+  halka testine çevrildi).

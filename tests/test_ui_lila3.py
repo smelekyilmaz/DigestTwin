@@ -1,0 +1,56 @@
+"""Third UI part (lilac design): Module 03 card-wide screen gel, Module 05 ring, short matching table and data tag.
+
+Display only: the values come from the app's own functions (compute_gel, compare); nothing here is recomputed.
+"""
+
+from __future__ import annotations
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from digesttwin.gel.virtual_gel import (SOURCE_DIGEST, GelVisual, Lane, compute_gel, draw_gel,  # noqa: E402
+                                        load_gel_settings, screen_visual)
+from ui.tab5 import compact_matching_html, data_chip  # noqa: E402
+
+
+def test_screen_gel_is_wider_but_bands_keep_their_relative_positions() -> None:
+    cfg, visual = load_gel_settings()
+    result = compute_gel([Lane("A", (3406, 1136), SOURCE_DIGEST)], None, cfg, (100, 10000), "test")
+    screen = screen_visual(result, visual)
+    assert screen.height_in == visual.screen_height_in
+    assert screen.fixed_width_in >= visual.screen_height_in * visual.screen_aspect
+    assert visual.lane_width_in <= screen.lane_width_in <= visual.screen_max_lane_in
+    big, small = draw_gel(result, visual), draw_gel(result, screen)
+    assert tuple(small.get_size_inches()) == (screen.fixed_width_in, screen.height_in)
+    assert small.axes[0].get_ylim() == big.axes[0].get_ylim()  # same relative scale d, same limits
+    texts_big = {t.get_text(): t.get_position()[1] for t in big.axes[0].texts}
+    texts_small = {t.get_text(): t.get_position()[1] for t in small.axes[0].texts}
+    for label in ("10000", "1000", "100"):  # bp axis at d = a − b·log10(bp) in both copies
+        assert texts_small[label] == texts_big[label] == result.scale.distance(float(label))
+    plt.close(big)
+    plt.close(small)
+
+
+def test_compact_matching_table_colours_and_names_each_status() -> None:
+    table = pd.DataFrame([
+        {"Durum": "eşleşti", "Beklenen bp": 3406, "Beklenen parçalar": "3406", "Gözlenen bp": 3373,
+         "Gözlenen bant no": 1, "% hata": -0.96, "Not": ""},
+        {"Durum": "eksik", "Beklenen bp": 1136, "Beklenen parçalar": "1136", "Gözlenen bp": None,
+         "Gözlenen bant no": None, "% hata": None, "Not": ""},
+        {"Durum": "fazla", "Beklenen bp": None, "Beklenen parçalar": "", "Gözlenen bp": 2100,
+         "Gözlenen bant no": 2, "% hata": None, "Not": ""},
+    ])
+    page = compact_matching_html(table)
+    assert '<span class="dt-durum dt-ok">eşleşti</span></td><td>3406</td><td>3373</td><td>−%0,96</td>' in page
+    assert '<span class="dt-durum dt-eksik">eksik</span></td><td>1136</td><td>—</td><td>—</td>' in page
+    assert '<span class="dt-durum dt-fazla">fazla</span></td><td>—</td><td>2100</td><td>—</td>' in page
+
+
+def test_data_chip_says_synthetic_real_or_user_image() -> None:
+    assert "Sentetik örnek" in data_chip("sentetik", "sentetik")
+    assert 'title="Gözlenen veri: Gerçek jel (literatür' in data_chip("etiketsiz (kullanıcı görüntüsü)", "literatür (yayımlanmış makale)")
+    assert "Kullanıcı görüntüsü" in data_chip("etiketsiz (kullanıcı görüntüsü)", "etiketsiz (kullanıcı görüntüsü)")
+    assert "&lt;b&gt;" in data_chip("gerçek", "<b>")  # escaped

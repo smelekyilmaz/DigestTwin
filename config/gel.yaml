@@ -17,6 +17,8 @@ visual:
   dpi: 300
   height_in: 6.0          # indirilen PNG
   screen_height_in: 3.6   # ekrandaki kopya (daha kısa; bant konumları ve sıraları aynı)
+  screen_aspect: 1.85     # ekrandaki kopya: genişlik / yükseklik (jel kartını doldurur)
+  screen_max_lane_in: 1.4 # ekrandaki kopya: az şeritte en geniş şerit
   lane_width_in: 0.9
   min_width_in: 4.0
   background: "#0d1117"

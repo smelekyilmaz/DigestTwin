@@ -57,6 +57,12 @@ h1 {{ font-weight: 750; color: {TEXT}; letter-spacing: -0.4px; }}
     background: {GRADIENT}; border: 0; font-weight: 650; box-shadow: 0 6px 16px rgba(123, 85, 226, 0.30);
 }}
 [data-testid="stMain"] button[kind="secondary"] {{ background: {CARD_BG}; border-color: {BORDER}; }}
+/* disabled buttons (all pages): light lilac, readable dark grey text */
+[data-testid="stMain"] button:disabled, [data-testid="stMain"] button[kind="primary"]:disabled {{
+    background: #ebe6f8 !important; color: #57516e !important; border: 1px solid #ddd5f3 !important;
+    box-shadow: none !important; opacity: 1 !important; cursor: not-allowed;
+}}
+[data-testid="stMain"] button:disabled p {{ color: #57516e !important; }}
 
 /* top menu: sticky white bar (the sticky box is Streamlit's wrapper around it, whose parent is the whole page);
    buttons wrap to a new line on narrow screens */
@@ -121,7 +127,7 @@ h1 {{ font-weight: 750; color: {TEXT}; letter-spacing: -0.4px; }}
 .dt-ex-text {{ color: {MUTED}; font-size: 0.95rem; margin: 0.5rem 0 0.6rem 0; min-height: 2.9rem; }}
 .dt-cip {{
     display: inline-block; background: {SOFT}; color: #5139c4; border-radius: 9px; padding: 3px 11px;
-    font-size: 0.85rem; font-weight: 600;
+    font-size: 0.85rem; font-weight: 600; margin: 0 6px 6px 0;
 }}
 .dt-cards {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 0.8rem; }}
 .dt-card {{ background: {CARD_BG}; border-radius: 16px; padding: 1.1rem 1.2rem; border: 1px solid {BORDER}; }}
@@ -159,9 +165,9 @@ table.dt-t td {{ padding: 7px 10px; border-bottom: 1px solid #f0ecfa; }}
 .dt-th {{ color: #5f5979; font-weight: 600; font-size: 0.85rem; }}
 .dt-td {{ font-size: 0.92rem; color: {TEXT}; white-space: nowrap; }}
 .st-key-dt_enz_table {{ border-top: 1px solid {BORDER}; border-bottom: 1px solid {BORDER}; }}
-.st-key-dt_enz_table [data-testid="stHorizontalBlock"] {{ border-bottom: 1px solid #f0ecfa; padding: 0; min-height: 38px; }}
+.st-key-dt_enz_table [data-testid="stHorizontalBlock"] {{ border-bottom: 1px solid #f0ecfa; padding: 0; min-height: 28px; }}
 .st-key-dt_enz_table [data-testid="stCheckbox"] label {{ min-height: 0; padding: 0; }}
-.st-key-dt_enz_table [data-testid="stVerticalBlock"] {{ gap: 0; }}
+.st-key-dt_enz_table, .st-key-dt_enz_table [data-testid="stVerticalBlock"] {{ gap: 0 !important; }}
 .st-key-dt_enz_table [data-testid="stCheckbox"] label p {{ font-weight: 650; }}
 .dt-bar {{ display: flex; gap: 4px; height: 52px; margin: 0.3rem 0; }}
 .dt-seg {{
@@ -169,7 +175,9 @@ table.dt-t td {{ padding: 7px 10px; border-bottom: 1px solid #f0ecfa; }}
     container-type: inline-size;
 }}
 .dt-seg span {{ color: #fff; font-weight: 650; font-size: 0.85rem; white-space: nowrap; }}
-@container (max-width: 62px) {{ .dt-seg span {{ display: none; }} }}
+.dt-seg .dt-n {{ display: none; }}
+@container (max-width: 62px) {{ .dt-seg .dt-l {{ display: none; }} .dt-seg .dt-n {{ display: inline; }} }}
+@container (max-width: 30px) {{ .dt-seg .dt-n {{ display: none; }} }}
 .st-key-dt_best_ga [data-testid="stMetricValue"] div {{ white-space: normal; line-height: 1.15; }}
 
 /* white rounded cards: st.container(border=True) and module input cards (key dt_card_*) */
@@ -192,31 +200,50 @@ table.dt-t td {{ padding: 7px 10px; border-bottom: 1px solid #f0ecfa; }}
 /* GA best-result card */
 .st-key-dt_best_ga {{ background: #f4f1fe; border-radius: 18px; padding: 1.3rem 1.4rem; border: 1px solid #ddd3fa; }}
 .st-key-dt_best_ga [data-testid="stMetricValue"] {{ font-size: 2.1rem; font-weight: 750; color: {PRIMARY_DARK}; }}
-/* comparison: score card and colour bar (continuous scale, no thresholds) */
-.st-key-dt_score_card {{
-    background: {CARD_BG}; border-radius: 18px; padding: 1.3rem 1.5rem; border: 1px solid #fff;
-    box-shadow: 0 6px 22px rgba(91, 65, 184, 0.09);
+/* comparison (5th module): score ring with the metric over it, status pills, data chip */
+.dt-ring {{
+    --p: 0%; width: 200px; height: 200px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(#6a50e6 0%, #a566ea var(--p), #ebe5fd var(--p) 100%);
 }}
-.st-key-dt_score_card [data-testid="stMetricValue"] {{ font-size: 2.2rem; font-weight: 750; color: {PRIMARY_DARK}; }}
-.dt-scorebar {{
-    position: relative; height: 18px; border-radius: 9px; overflow: hidden; margin: 0.3rem 0 0.2rem 0;
-    background: linear-gradient(90deg, #d64545 0%, #e8a33d 50%, #2e9e5b 100%);
+.dt-ring-none {{ background: #ebe5fd; }}
+.dt-ring-in {{
+    width: 166px; height: 166px; border-radius: 50%; background: {CARD_BG}; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
 }}
-.dt-scorebar-rest {{ position: absolute; right: 0; top: 0; bottom: 0; background: #e9e5f5; }}
-.dt-scorebar-wrap {{ position: relative; padding-top: 1.55rem; }}
-.dt-scorebar-tag {{
-    position: absolute; top: 0; transform: translateX(-50%); background: {TEXT}; color: #fff; font-weight: 700;
-    font-size: 0.85rem; padding: 0 0.4rem; border-radius: 4px; white-space: nowrap;
+.dt-ring-in b {{ font-size: 2.6rem; color: #9a93b5; line-height: 1.1; min-height: 3.4rem; }}
+.dt-ring-in span {{ font-size: 0.85rem; color: #5f5979; }}
+.st-key-dt_ring {{ position: relative; }}
+.st-key-dt_ring [data-testid="stElementContainer"]:has([data-testid="stMetric"]) {{
+    position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-62%); width: auto !important;
 }}
-.dt-scorebar-tag::after {{
-    content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
-    border: 5px solid transparent; border-top-color: {TEXT};
+.st-key-dt_ring [data-testid="stMetric"] {{ text-align: center; }}
+.st-key-dt_ring [data-testid="stMetricValue"], .st-key-dt_ring [data-testid="stMetricValue"] > div {{
+    justify-content: center; text-align: center; font-size: 3.1rem; font-weight: 750; color: {PRIMARY_DARK};
+    line-height: 1.1;
 }}
-.dt-scorebar-marker {{
-    position: absolute; top: 0; bottom: 0; width: 4px; transform: translateX(-50%); background: {TEXT};
-    border: 1px solid #fff; border-radius: 2px;
+.st-key-dt_ring_text, .st-key-dt_ring_text p {{ text-align: center; }}
+.st-key-dt_ring_text [data-testid="stMarkdownContainer"] p {{ font-size: 1.15rem; }}
+.st-key-dt_stats_cmp [data-testid="stMetric"] {{ padding: 0.6rem 0.8rem; }}
+.st-key-dt_stats_cmp [data-testid="stMetricValue"] {{ font-size: 1.9rem; }}
+.st-key-dt_stats_cmp [data-testid="stMetricLabel"] p {{ font-size: 0.9rem; }}
+.dt-durum {{ display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 650; font-size: 0.85rem; white-space: nowrap; }}
+.dt-ok {{ background: #dff3e4; color: #14532d; }}
+.dt-eksik {{ background: #fbe0e0; color: #7f1d1d; }}
+.dt-fazla {{ background: #ffe4c4; color: #7c2d12; }}
+.dt-dis {{ background: #eeedf3; color: #45425a; }}
+.dt-chip {{ font-size: 0.9rem; padding: 6px 12px; margin-bottom: 0.45rem; white-space: nowrap; }}
+.dt-chip-syn {{ background: #ffe4c4; color: #7c2d12; }}
+.dt-chip-real {{ background: #dff3e4; color: #14532d; }}
+.dt-chip-user {{ background: #eeedf3; color: #45425a; }}
+/* 4th module: the marked gel never leaves its card (aspect ratio kept) */
+.st-key-dt_card_gel4_img [data-testid="stImage"], .st-key-dt_card_gel4_img [data-testid="stImageContainer"],
+.st-key-dt_card_gel4_img [data-testid="stElementContainer"] {{ max-width: 100%; }}
+.st-key-dt_card_gel4_img img {{ max-width: 100% !important; height: auto !important; }}
+/* 4th module: the upload card is the main element of the empty screen */
+.st-key-dt_card_upload {{ border: 2px dashed #b9a9f2; padding: 1.8rem 2rem; }}
+.st-key-dt_card_upload [data-testid="stFileUploaderDropzone"] {{
+    padding: 2rem 1.5rem; background: #f4f1fe; border: 1px solid #d9cff8; border-radius: 14px;
 }}
-.dt-scorebar-scale {{ display: flex; justify-content: space-between; font-size: 0.85rem; color: {MUTED}; }}
 </style>
 """
 
