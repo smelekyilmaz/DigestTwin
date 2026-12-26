@@ -37,6 +37,7 @@ from ui.session import (
     current_result,
     invalidate_result,
     payload_fingerprint,
+    persist_key,
     remember_widget,
     restore_widget,
     store_result,
@@ -462,6 +463,33 @@ def _calibration_method(default_method: str) -> str:
     return str(method)
 
 
+# Turkish 3rd-person possessive suffix after a number, by how its last word is pronounced (12 -> "12'si").
+_ONES = {1: "i", 2: "si", 3: "ü", 4: "ü", 5: "i", 6: "sı", 7: "si", 8: "i", 9: "u"}
+_TENS = {1: "u", 2: "si", 3: "u", 4: "ı", 5: "si", 6: "ı", 7: "i", 8: "i", 9: "ı"}
+
+
+def possessive(n: int) -> str:
+    n = abs(int(n))
+    if n % 10:
+        return f"{n}'{_ONES[n % 10]}"
+    if n % 100:
+        return f"{n}'{_TENS[(n // 10) % 10]}"
+    if n % 1000:
+        return f"{n}'ü"  # yüz
+    return f"{n}'i"  # bin, milyon
+
+
+def mapping_done_note(ladder: Ladder, mapping: list[tuple[float, int | None]] | None,
+                      analysis: RealGelAnalysis) -> str | None:
+    """Calm note when the band counts differ but every ladder band found has been mapped by hand and the
+    calibration was made; None (keep the red warning) if the mapping is missing, incomplete or invalid."""
+    if not mapping or any(bp is None for _, bp in mapping) or analysis.calibration is None:
+        return None
+    bps = [bp for _, bp in mapping]
+    return (f"Görüntüde merdivenin {len(ladder.bands_bp)} bandından {possessive(len(mapping))} var; eşleme elle "
+            f"yapıldı ({max(bps)}–{min(bps)} bp).")
+
+
 def _mapping_editor(ladder: Ladder, ladder_ys: list[float], base: str) -> list[tuple[float, int | None]]:
     auto_rows = [{"y (px)": round(y, 2), "bp": NO_MAP} for y in sorted(ladder_ys)]
     rows = _rows_state(MAP_ROWS, base, auto_rows)
@@ -497,8 +525,15 @@ def _metric_rows(ev) -> None:
                "Sentetik ve gerçek görüntü sonuçları ayrı raporlanır; sentetik başarı gerçek jel başarısı değildir.")
 
 
+def _caption(analysis: RealGelAnalysis) -> str:
+    """caption_for() with the shown data label (an example's "literatür" label; display only)."""
+    from ui.examples import image_label  # local import: ui.examples imports this module
+    shown = image_label(st.session_state, analysis.data_label)
+    return caption_for(analysis).replace(f"Veri: {analysis.data_label}", f"Veri: {shown}", 1)
+
+
 def _downloads(analysis: RealGelAnalysis, rgb: np.ndarray, settings_payload: dict) -> None:
-    caption = caption_for(analysis)
+    caption = _caption(analysis)
     fig = image_figure(rgb, caption)
     overlay_png = figure_png(fig)
     plt.close(fig)
@@ -534,9 +569,14 @@ def display_width(shape: tuple[int, ...]) -> int | str:
     return "stretch" if h <= w else max(200, int(MAX_GEL_HEIGHT_PX * w / h))
 
 
-def prepare_default_analysis(state) -> RealGelAnalysis | None:
+def prepare_default_analysis(state, ladder_name: str | None = None,
+                             ladder_bp: list[int] | None = None) -> RealGelAnalysis | None:
     """Analyse the current image with the screen's default settings, as Module 04 does when it is opened without
-    changes (same functions, same fingerprint), and store the result. Used by the example experiments."""
+    changes (same functions, same fingerprint), and store the result. Used by the example experiments.
+
+    ``ladder_name`` chooses the ladder as the user would in the "Merdiven" list. ``ladder_bp`` fills the screen's
+    mapping table (Düzeltme ve gelişmiş ayarlar -> Kalibrasyon) when the band counts differ: the i-th ladder band
+    from the top gets ladder_bp[i]. Nothing is guessed: the counts must agree, else ValueError."""
     current = state.get(IMAGE_KEY)
     if current is None:
         return None
@@ -565,14 +605,27 @@ def prepare_default_analysis(state) -> RealGelAnalysis | None:
     bands = normalise(bands)
     options, ladders, _ = _ladder_options(bool(label and label.label == LABEL_SYNTHETIC))
     ladder = ladders.get(label.ladder) if (label and label.ladder in ladders) else None
+    if ladder_name is not None:  # as choosing it in the "Merdiven" list (persistent copy read by the screen)
+        ladder = ladders[ladder_name]
+        state[persist_key("gel4_ladder")] = ladder_name
     method_cal = cfg.default_method
-    analysis = analyse(mapping=None, image_name=img.name, image_sha=img.sha256, processed=processed, lanes=lanes,
-                       bands=bands, ladder=ladder, method=method_cal, label=label, tolerance_px=cfg.tolerance_px,
-                       min_linear=cfg.min_points_linear, min_quadratic=cfg.min_points_quadratic,
-                       band_method=BAND_METHOD_LABELS[band_method])
+    common = dict(image_name=img.name, image_sha=img.sha256, processed=processed, lanes=lanes, bands=bands,
+                  ladder=ladder, method=method_cal, label=label, tolerance_px=cfg.tolerance_px,
+                  min_linear=cfg.min_points_linear, min_quadratic=cfg.min_points_quadratic,
+                  band_method=BAND_METHOD_LABELS[band_method])
+    analysis = analyse(mapping=None, **common)
+    mapping = None
+    if ladder_bp is not None and ladder is not None and analysis.ladder_lane is not None and analysis.needs_mapping:
+        ladder_ys = [b.y for b in analysis.lane_bands(analysis.ladder_lane)]
+        if len(ladder_ys) != len(ladder_bp):
+            raise ValueError(f"Merdiven şeridinde {len(ladder_ys)} bant var, eşleme {len(ladder_bp)} değer veriyor.")
+        rows = [{"y (px)": round(y, 2), "bp": str(bp)} for y, bp in zip(sorted(ladder_ys), ladder_bp)]
+        state[MAP_ROWS] = {"base": payload_fingerprint([ladder.name, [round(y, 2) for y in ladder_ys]]), "rows": rows}
+        mapping = [(float(r["y (px)"]), int(r["bp"])) for r in rows]  # what the screen's mapping table returns
+        analysis = analyse(mapping=mapping, **common)
     fp = payload_fingerprint([img.sha256, asdict(settings), [asdict(lane) for lane in lanes],
                               [(b.lane, round(b.y, 2), b.manual) for b in bands], ladder.name if ladder else None,
-                              None, method_cal, dump_label(label) if label else None, band_method])
+                              mapping, method_cal, dump_label(label) if label else None, band_method])
     invalidate_result(state, REALGEL, fp)
     store_result(state, REALGEL, analysis, fp)
     _store_mask(state, fp, mask)
@@ -608,13 +661,17 @@ def render() -> None:
         return
     label: GelLabel | None = current["label"]
     is_synthetic = bool(label and label.label == LABEL_SYNTHETIC)
-    tag = label.label if label else "etiketsiz (kullanıcı görüntüsü)"
+    from ui.examples import image_label  # local import: ui.examples imports this module
+    tag = image_label(st.session_state, label.label if label else "etiketsiz (kullanıcı görüntüsü)")
     st.markdown(f"**Görüntü:** {img.name} · {img.shape[1]}×{img.shape[0]} px · kaynak: {current['origin']} · "
                 f"veri etiketi: **{tag}**")
     from ui.examples import example_info, info_text  # local import: ui.examples imports this module
     info = example_info(st.session_state)
     if info:
         st.info(info_text(info))
+        if info.get("details"):
+            with st.expander("Bu örnek hakkında ayrıntılar"):
+                st.markdown("\n".join(f"- {d}" for d in info["details"]))
     if is_synthetic:
         st.warning(SYNTHETIC_NOTE)
     for note in img.notes:
@@ -682,11 +739,16 @@ def render() -> None:
                                  help="Merdiven bantlarını bilinen bp değerleriyle tek tek eşleyin.")
             _remember("gel4_manual_map", manual)
             if analysis.needs_mapping or manual:
-                if analysis.needs_mapping:
-                    notes.error(analysis.calibration_note + " Eşlemeyi 'Düzeltme ve gelişmiş ayarlar' bölümünde yapın.")
+                needs, count_note = analysis.needs_mapping, analysis.calibration_note
                 mapping = _mapping_editor(ladder, ladder_ys,
                                           payload_fingerprint([ladder.name, [round(y, 2) for y in ladder_ys]]))
                 analysis = analyse(mapping=mapping, **common)
+                if needs:  # counts differ: red until the mapping is complete and the calibration is made
+                    done = mapping_done_note(ladder, mapping, analysis)
+                    if done:
+                        notes.info(done)
+                    else:
+                        notes.error(count_note + " Eşlemeyi 'Düzeltme ve gelişmiş ayarlar' bölümünde yapın.")
     for warning in analysis.warnings:
         notes.warning(warning)
 
@@ -713,7 +775,7 @@ def render() -> None:
                 shown = tint_mask(rgb, processed.image, mask)
         st.image(shown, width=display_width(shown.shape),
                  caption=f"Şeritler (mavi; merdiven sarı) ve bantlar (otomatik camgöbeği, manuel pembe)"
-                         f"{'; kırmızı: model maskesi' if shown is not rgb else ''} · {caption_for(analysis)}")
+                         f"{'; kırmızı: model maskesi' if shown is not rgb else ''} · {_caption(analysis)}")
 
     with card_stats:
         st.subheader("Sonuç")

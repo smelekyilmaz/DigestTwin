@@ -55,6 +55,24 @@ def expert_message(outcome: Outcome) -> str | None:
     return ex.message
 
 
+LITERATURE_LABEL = "literatür (yayımlanmış makale)"
+
+
+@dataclass(frozen=True)
+class Provenance:
+    """Where an example experiment's data comes from (display only; no result changes).
+
+    Given only by the example experiments of the start page; a user's own files keep the plain labels.
+    ``image_label`` / ``dna_label`` replace the shown data labels ("etiketsiz (kullanıcı görüntüsü)",
+    "kullanıcı girdisi"); ``sources`` and ``notes`` are listed under "Veri kaynağı"."""
+
+    image_label: str | None = None
+    dna_label: str | None = None
+    dna_name: str | None = None  # shown DNA name (e.g. "pBAD24 (X81837.1)" instead of the FASTA header's first word)
+    sources: tuple[str, ...] = ()
+    notes: tuple[str, ...] = ()
+
+
 @dataclass(frozen=True)
 class Section:
     title: str
@@ -90,7 +108,7 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
             real: RealGelAnalysis | None = None, outcome: Outcome | None = None,
             parameters: dict[str, object] | None = None, gel_png: bytes | None = None,
             marked_png: bytes | None = None, marked_tinted: bool = False,
-            technical: dict[str, object] | None = None) -> Report:
+            technical: dict[str, object] | None = None, provenance: Provenance | None = None) -> Report:
     """Report of the results in the session only; a missing result gives an empty section ("hesaplanmadı").
 
     ``gel_png`` (virtual gel) and ``marked_png`` (marked real gel; ``marked_tinted``: the model's band mask is
@@ -99,11 +117,15 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
     """
     tech: list[str] = []
     s: list[Section] = []
+    prov = provenance or Provenance()
+    dna_label = prov.dna_label or (record.source_label if record is not None else "")
+    dna_name = prov.dna_name or (record.name if record is not None else "")
+    image_label = prov.image_label or (real.data_label if real is not None else "")
     when = (created or datetime.now()).strftime("%Y-%m-%d %H:%M:%S")
     s.append(Section("Analiz kimliği ve tarihi", (f"Analiz kimliği: {analysis_id}", f"Tarih: {when}")))
     s.append(Section("Uygulama sürümü", (f"DigestTwin {__version__}",)))
     s.append(Section("DNA bilgisi", () if record is None else (
-        f"Ad: {record.name}", f"Uzunluk: {len(record.sequence)} bp", f"Kaynak etiketi: {record.source_label}",
+        f"Ad: {dna_name}", f"Uzunluk: {len(record.sequence)} bp", f"Kaynak etiketi: {dna_label}",
         f"Topoloji: {'halkasal' if circular else 'doğrusal'}")))
     enz = list(outcome.enzymes) if outcome else (list(digest.enzymes) if digest else [])
     s.append(Section("Enzimler", (", ".join(enz),) if enz else ()))
@@ -126,7 +148,7 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
         f"Ölçek: {gel.scale.source}", "Şeritler: " + "; ".join(f"{lay.lane.name} ({len(lay.bands)} bant)" for lay in gel.layouts),
         GEL_LIMITATION), image=gel_png if gel is not None else None, image_caption="Sanal jel (Modül 03; teorik simülasyon)"))
     s.append(Section("Gerçek jel analizi", () if real is None else (
-        f"Görüntü: {real.image_name} (SHA-256 {real.image_sha[:16]}…)", f"Veri etiketi: {real.data_label}",
+        f"Görüntü: {real.image_name} (SHA-256 {real.image_sha[:16]}…)", f"Veri etiketi: {image_label}",
         f"Şerit sayısı: {len(real.lanes)}, bant sayısı: {len(real.bands)} (manuel: {sum(b.manual for b in real.bands)})",
         f"Şerit ve bant tespiti: {real.band_method}",
         f"Ters çevirme: {real.processed.invert_reason}"), image=marked_png if real is not None else None,
@@ -202,11 +224,12 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
         s.append(Section("Uzman sistem açıklamaları"))
     data = []
     if record is not None:
-        data.append(f"DNA: {record.source_label}")
+        data.append(f"DNA: {dna_label}")
     if outcome is not None:
         data.append(f"DNA kaynağı (01): {outcome.dna_source_label}")
     if real is not None:
-        data.append(f"Jel görüntüsü: {real.data_label} ({real.image_name})")
+        data.append(f"Jel görüntüsü: {image_label} ({real.image_name})")
+    data += [*prov.sources, *prov.notes]
     s.append(Section("Veri kaynağı", tuple(data)))
     s.append(Section("Parametreler", tuple(f"{k}: {v}" for k, v in (parameters or {}).items())))
     s.append(Section("Sınırlılıklar", LIMITATIONS))
@@ -216,13 +239,13 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
     s.append(Section(TECHNICAL, tuple(tech)))
     synthetic = bool((real is not None and real.data_label == "sentetik")
                      or (record is not None and "sentetik" in record.source_label.lower()))
-    return Report(analysis_id, when, tuple(s), synthetic, _summary(record, circular, enz, outcome))
+    return Report(analysis_id, when, tuple(s), synthetic, _summary(record, circular, enz, outcome, dna_name))
 
 
 def _summary(record: SequenceRecord | None, circular: bool | None, enzymes: list[str],
-             outcome: Outcome | None) -> tuple[tuple[str, str], ...]:
+             outcome: Outcome | None, dna_name: str = "") -> tuple[tuple[str, str], ...]:
     """Short summary card: DNA, enzymes, score with its category, matched/missing/extra counts."""
-    dna = MISSING if record is None else (f"{record.name} ({len(record.sequence)} bp, "
+    dna = MISSING if record is None else (f"{dna_name or record.name} ({len(record.sequence)} bp, "
                                           f"{'halkasal' if circular else 'doğrusal'})")
     if outcome is None:
         score = MISSING

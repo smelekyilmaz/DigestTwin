@@ -112,6 +112,16 @@ def default_fitness(n_catalog: int, base: FitnessConfig) -> FitnessConfig:
                    w_range=float(base.w_range))
 
 
+def _dna_name(record) -> str:
+    from ui.examples import dna_name  # local import: ui.examples imports this module
+    return dna_name(st.session_state, record)
+
+
+def _dna_label(record) -> str:
+    from ui.examples import dna_label  # local import: ui.examples imports this module
+    return dna_label(st.session_state, record)
+
+
 def prepare_default_ga(state) -> ComparisonResult | None:
     """Run the optimisation with the screen's default settings (seed 0, no experiment mode), as the
     'Optimizasyonu çalıştır' button does, and store it. Used by the example experiments."""
@@ -250,8 +260,8 @@ def render() -> None:
         nav_button(MODULE_DNA, "goto_dna_tab2", primary=True)
         return
     st.markdown(
-        f"**DNA:** {record.name} · {len(record)} bp · {'halkasal' if circular else 'doğrusal'} · "
-        f"kaynak etiketi: `{record.source_label}` (01'den)"
+        f"**DNA:** {_dna_name(record)} · {len(record)} bp · {'halkasal' if circular else 'doğrusal'} · "
+        f"kaynak etiketi: `{_dna_label(record)}` (01'den)"
     )
 
     try:

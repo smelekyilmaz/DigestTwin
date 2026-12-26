@@ -974,3 +974,39 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   LOO ort %1,19 / en büyük %2,90. Şerit 2: 3 373, 1 114 bp; Şerit 3: 3 851 (çok soluk), 3 355, 1 111 bp.
 - Testler: `tests/test_ladder_sm0311.py` (4); `tests/test_ui_tab4.py` merdiven listesi SM0311'i de içerecek şekilde
   güncellendi (test merdiveni kontrolü aynı). 479 test geçti.
+
+## Başlangıç: "Gerçek deney (pBAD24)" örneği (2026-12-26)
+
+- Yayımlanmış gerçek deney: Ilosvai vd., 2023, IJMS 24:14190, Şekil 7 (CC BY 4.0; lisans makale sayfasından
+  doğrulandı). Görüntü (şeklin sağ yarısı, yazılar kırpılmış) `data/gels/literature/ilosvai2023_fig7_kirpilmis.png`,
+  kaynak ve lisans bilgisi `data/gels/literature/ilosvai2023_fig7.yaml`.
+- Dizi: NCBI GenBank X81837.1 (pBAD24, 4542 bp, halkasal), değiştirilmeden `data/sequences/pBAD24_X81837.1.fasta`.
+  `sequences.yaml`'a bilerek kaydedilmedi (kayıtlı diziler Deney 1 ve 4'e girer).
+- Kesim (uygulamanın kendi `digest()` fonksiyonu): HindIII 1361, VspI 2497 → 3406 + 1136 bp. Makale 3407 + 1135 bp
+  veriyor. 1 bp fark büyük olasılıkla makaledeki değerlerin kesim noktası yerine tanıma dizisi başlangıcından
+  hesaplanmasından kaynaklanıyor (2496 − 1361 = 1135). Değerlerde düzeltme yapılmadı; not ekranda.
+- Düğme 01–05 adımlarını ekranların varsayılan yollarıyla hesaplar. 04: SM0311 merdiveni, bulunan 12 merdiven bandı
+  üstten 10000–750 bp olarak ekrandaki elle eşleme tablosuna yazılır (kullanıcının yapacağı işin aynısı). 05: Şerit 2
+  (makaledeki 6. şerit). Eşik, model, kural ve puan ayarı değişmedi.
+- VspI 10 enzimlik katalogda yok. Katalog değiştirilmedi (175 kombinasyon, GA aynı). Modül 01 yalnızca arayüzde:
+  kayıtlı seçimde katalog dışı ama Bio.Restriction'ın bildiği bir enzim varsa seçim kutusunda "katalog dışı" diye
+  kalır (önceden sessizce düşerdi ve kesim sonucu geçersiz sayılırdı).
+- `tab4.prepare_default_analysis` isteğe bağlı `ladder_name` ve `ladder_bp` aldı (varsayılan yol aynı).
+- Dört örnek düğmesinin altına birer cümlelik açıklama eklendi.
+- Sonuç: Şerit 2'de 2 bant (3373 ve 1114 bp), ikisi de eşleşti (−%0,96, −%1,92); uyum puanı 100,0 "çok iyi uyum";
+  hiçbir uzman kuralı tetiklenmedi. Makaledeki 7. şeritte (Şerit 3) model fazladan 1 soluk bant buluyor; gösterim için
+  Şerit 2 seçildiği için sonuç genel bir başarı ölçüsü değildir.
+- Testler: yeni `test_pbad24_example_is_first_and_computes_every_step`. `test_real_gel_button_hidden_without_the_file`
+  beklenen listesi Melek'in onayıyla [pbad24, uyumlu, sorunlu] yapıldı (gizleme kontrolü aynı).
+- Modül 04 uyarısı: merdiven bant sayısı uyuşmasa da elle eşleme tamamsa ve kalibrasyon yapıldıysa kırmızı uyarı yerine
+  bilgi yazısı çıkar ("Görüntüde merdivenin 14 bandından 12'si var; eşleme elle yapıldı (10000–750 bp)."; sayılar
+  merdivenden ve eşlemeden gelir). Eşleme eksik, hatalı veya hiç yapılmamışsa kırmızı uyarı aynen kalır.
+- Raporda kaynak: `report.collect(..., provenance=)` (yalnızca gösterim). pBAD24 örneğinde HTML/Markdown raporun
+  "Veri kaynağı" bölümünde görüntü (Ilosvai vd., 2023, DOI, CC BY 4.0, kırpılmış), DNA (NCBI GenBank X81837.1) ve
+  notun ayrıntıları yazar; DNA ve görüntü etiketi ekranda ve raporda "literatür (yayımlanmış makale)" (görüntü için
+  "elle çizilmiş bant etiketi yok" bilgisi kalır). 1_Thermo.tif örneğinde GelGenie kaynağı yazar. Kullanıcının kendi
+  dosyalarında provenance yoktur, davranış aynı. Kayıtlı sonuçlardaki etiketler değişmedi.
+- Tam test: 485 geçti. pBAD24: 100,0, 2/0/0; 1_Thermo 12 / 218. Tarayıcıda düğme 13,8 sn; bütün istekler localhost.
+- Görünüm: "Bu örnek hakkında ayrıntılar" kutusu 4. ve 5. modülde kapalı başlar (zaten öyleydi; testle kontrol).
+  pBAD24'te DNA adı ekranda ve raporda "pBAD24 (X81837.1)" (yalnızca gösterim; FASTA dosyası ve kayıt adı "X81837.1"
+  aynı). Tam test: 485 geçti.

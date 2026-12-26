@@ -1,0 +1,31 @@
+veri_etiketi: literatür jeli (gerçek deney; Başlangıç'taki "Gerçek deney (pBAD24)" örneği; parametre ayarında kullanılmaz)
+dosya: ilosvai2023_fig7_kirpilmis.png
+sha256: 8373ac5779f4670d4c4084e42b28312bcc895ef89ea139c69e5576a395761358
+boyut_px: [1317, 840]
+kaynak:
+  makale: "Ilosvai ÁM, Gerzsenyi TB, Sikora E, Harasztosi L, Kristály F, Viskolcz B, Váradi C, Szőri-Dorogházi E, Vanyorek L. Simplified Synthesis of the Amine-Functionalized Magnesium Ferrite Magnetic Nanoparticles and Their Application in DNA Purification Method. Int. J. Mol. Sci. 2023, 24(18), 14190."
+  doi: 10.3390/ijms241814190
+  url: https://www.mdpi.com/1422-0067/24/18/14190
+  figur: Figure 7
+  lisans: "CC BY 4.0 (makale sayfası: 'This article is an open access article distributed under the terms and conditions of the Creative Commons Attribution (CC BY) license (https://creativecommons.org/licenses/by/4.0/).'); © 2023 by the authors. Licensee MDPI, Basel, Switzerland."
+  lisans_dogrulama: "makale sayfası okundu, 2026-12-26"
+kirpma: "Şeklin sağ yarısı (MgFe2O4-H&R örneği, makaledeki 6–10. şeritler ve merdiven), yazıları dışarıda bırakacak şekilde kırpıldı (kırpmayı ekip yaptı; görüntüde başka değişiklik yok)."
+figur_aciklamasi: "Fast digest (HindIII + VspI): 1, 2 ve 6, 7. şeritler; tek enzimle gece boyu kesim: 3, 4, 5 ve 8, 9, 10. şeritler (8: ClaI, 9: HindIII, 10: VspI)."
+seritler_bu_goruntude:
+  Şerit 1: merdiven
+  Şerit 2: makaledeki 6. şerit (HindIII + VspI)
+  Şerit 3: makaledeki 7. şerit (HindIII + VspI)
+  Şerit 4-6: makaledeki 8-10. şeritler (tek enzim, doğrusallaştırılmış plazmit)
+merdiven:
+  makalede: "1 kb DNA ladder (Thermo Fisher Scientific, Waltham, MA, USA)  (Yöntemler 3.1; ürün kodu yok, Şekil 7 ile ilişkilendirilmemiş)"
+  kullanilan: "Thermo Scientific GeneRuler 1 kb DNA Ladder (SM0311) — bant sayısı ve parlak bantlara bakarak ekibin çıkarımı (makalede yazmıyor)"
+  esleme: "merdiven şeridinde bulunan 12 bant, üstten 10000–750 bp (elle eşleme)"
+beklenen_bantlar:
+  makalede: "3407 + 1135 bp (Bölüm 2.7); tek enzim: 4542 bp"
+  digesttwin: "3406 + 1136 bp (NCBI X81837.1, halkasal, HindIII + VspI; digesttwin 01). 1 bp fark büyük olasılıkla makaledeki değerlerin kesim noktası yerine tanıma dizisi başlangıcından hesaplanmasından kaynaklanıyor (HindIII tanıma dizisi 1361, VspI 2496. bazda başlıyor; 2496 − 1361 = 1135)."
+dizi:
+  dosya: data/sequences/pBAD24_X81837.1.fasta
+  erisim: "NCBI GenBank X81837.1 (E.coli DNA for pBAD24 cloning vector; LOCUS X81837 4542 bp DNA circular SYN), https://www.ncbi.nlm.nih.gov/nuccore/X81837.1"
+  indirme_tarihi: "2026-12-26 (NCBI E-utilities efetch, rettype=fasta; dosya değiştirilmedi)"
+  sha256: d19e0d2c49728ddf1ead64b6c5de7bf7f59ecadf2af95fabafc7593e6b635d2b
+  not: "sequences.yaml'a bilerek kaydedilmedi: kayıtlı diziler Deney 1 ve 4'e girer, yeniden çalıştırmada sonuçlar değişirdi."

@@ -17,7 +17,7 @@ from digesttwin.models import (
     DNA_SOURCE_UNKNOWN_SYNTHETIC,
 )
 from digesttwin.digest import digest
-from digesttwin.enzymes import load_catalog
+from digesttwin.enzymes import enzyme_info, load_catalog
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.models import DigestResult, EnzymeInfo, SequenceRecord
 from digesttwin.sequence_io import load_registered, load_sequence_registry, parse_input, sequence_stats
@@ -92,6 +92,23 @@ def preview(seq: str, n: int = PREVIEW_BASES) -> str:
     if len(seq) <= 2 * n:
         return seq
     return f"{seq[:n]} … {seq[-n:]}  ({len(seq):,} bp)".replace(",", ".")
+
+
+OUTSIDE_CATALOG = "katalog dışı"
+
+
+def outside_catalog(selection: list[str], catalog: dict[str, EnzymeInfo]) -> dict[str, EnzymeInfo]:
+    """Enzymes of the stored selection (e.g. set by an example experiment) that are not in the catalogue but are
+    known to Bio.Restriction: kept selectable so that opening Module 01 does not silently drop them."""
+    out: dict[str, EnzymeInfo] = {}
+    for name in selection:
+        if name in catalog or name in out:
+            continue
+        try:
+            out[name] = enzyme_info(name)
+        except DigestTwinError:
+            continue  # unknown names are dropped, as before
+    return out
 
 
 def _enzyme_label(info: EnzymeInfo) -> str:
@@ -178,7 +195,8 @@ def _load_demo() -> None:
 
 def _show_dna(record: SequenceRecord) -> None:
     stats = sequence_stats(record.sequence)
-    st.markdown(f"**{record.name}** · kaynak etiketi: `{record.source_label}`")
+    from ui.examples import dna_label, dna_name  # local import: ui.examples imports tab1 lazily too
+    st.markdown(f"**{dna_name(st.session_state, record)}** · kaynak etiketi: `{dna_label(st.session_state, record)}`")
     st.code(preview(record.sequence), language=None)
     c1, c2, c3 = st.columns(3)
     c1.metric("Uzunluk", f"{stats.length} bp")
@@ -292,11 +310,19 @@ def render() -> None:
             st.error(f"Enzim kataloğu yüklenemedi: {exc}")
             return
         by_name = {e.name: e for e in catalog.enzymes}
-        _restore("enzymes", list(by_name))
+        outside = outside_catalog(st.session_state.get(TAB1_ENZYMES) or [], by_name)
+        options = [*by_name, *outside]
+        _restore("enzymes", options)
         selected = st.multiselect(
-            "Enzimler (katalogdaki bütün enzimler seçilebilir)", list(by_name),
-            format_func=lambda n: _enzyme_label(by_name[n]), key="enzymes", placeholder="Enzim seçin",
+            "Enzimler (katalogdaki bütün enzimler seçilebilir)", options,
+            format_func=lambda n: _enzyme_label(by_name[n]) if n in by_name else f"{_enzyme_label(outside[n])} "
+                                  f"— {OUTSIDE_CATALOG}",
+            key="enzymes", placeholder="Enzim seçin",
         )
+        if outside:
+            st.caption(f"{', '.join(outside)}: {OUTSIDE_CATALOG}. Bir örnek deneyden geldi; kesim Bio.Restriction'daki "
+                       "tanıma dizisiyle hesaplanır. Optimizasyon (02) yalnızca katalogdaki 10 enzimi kullanır; "
+                       "metilasyon bilgisi olmadığı için metilasyon kuralı bu enzim için çalışmaz.")
         _remember("enzymes", selected)
         if catalog.missing_entries:
             st.caption(f"Katalogda {len(catalog.missing_entries)} kayıt eksik veri: TODO: Merve kaynaktan dolduracak.")

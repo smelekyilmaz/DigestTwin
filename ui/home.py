@@ -47,7 +47,9 @@ def _examples() -> None:
     items = examples.available_examples()
     cols = st.columns(len(items))
     for col, ex in zip(cols, items):
-        if col.button(ex.title, key=f"home_ex_{ex.key}", help=ex.help, width="stretch"):
+        clicked = col.button(ex.title, key=f"home_ex_{ex.key}", help=ex.help, width="stretch")
+        col.caption(ex.caption)
+        if clicked:
             if examples.has_session_data(st.session_state):
                 st.session_state[examples.PENDING] = ex.key  # ask first (drawn below)
             else:

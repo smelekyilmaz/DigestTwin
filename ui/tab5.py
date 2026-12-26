@@ -446,10 +446,11 @@ def render() -> None:
         remember_widget(st.session_state, "cmp_tol", tol)
     src = sources[choice]
     record = st.session_state.get(DNA_RECORD)
-    st.caption(f"DNA: {record.name if record else '—'} ({len(record.sequence) if record else '—'} bp, "
+    from ui.examples import dna_name, image_label, provenance  # local import: ui.examples imports this module
+    st.caption(f"DNA: {dna_name(st.session_state, record) if record else '—'} ({len(record.sequence) if record else '—'} bp, "
                f"{'halkasal' if st.session_state.get(DNA_CIRCULAR) else 'doğrusal'}; kaynak: "
                f"{DNA_SOURCE_LABELS.get(st.session_state.get(DNA_SOURCE) or DNA_SOURCE_UNKNOWN)}) · enzimler: {', '.join(src['enzymes'])} · "
-               f"görüntü: {analysis.image_name} · veri etiketi: **{analysis.data_label}**")
+               f"görüntü: {analysis.image_name} · veri etiketi: **{image_label(st.session_state, analysis.data_label)}**")
 
     lane_index = lanes[names.index(lane_name)]
     fp, outcome = run_comparison(st.session_state, src, analysis, lane_index, float(tol), fuzzy_cfg, rules, gel_cfg)
@@ -459,6 +460,9 @@ def render() -> None:
     info = example_info(st.session_state)
     if info:
         st.info(info_text(info))
+        if info.get("details"):
+            with st.expander("Bu örnek hakkında ayrıntılar"):
+                st.markdown("\n".join(f"- {d}" for d in info["details"]))
     if analysis.data_label == "sentetik":
         st.warning("**Sentetik örnek, gerçek deney değildir.** Gözlenen veri SENTETİK: sonuç yazılım testidir, "
                    "gerçek deney sonucu değildir.")
@@ -487,7 +491,8 @@ def render() -> None:
                      marked_tinted=report_mask(st.session_state) is not None,
                      parameters={"Tolerans (% bp)": tol, "Birlikte göç eşiği (log10)": gel_cfg.comigration_log10_threshold},
                      technical={"fuzzy.yaml kaynağı": fuzzy_cfg.source, "expert_rules.yaml kaynağı": rules.source or "—",
-                                "Etkin uzman kuralı": len(rules.active)})
+                                "Etkin uzman kuralı": len(rules.active)},
+                     provenance=provenance(st.session_state))
     r1, r2, r3 = st.columns([2, 1, 1])
     r1.download_button("Raporu indir (HTML)", to_html(report).encode("utf-8"), f"digesttwin_rapor_{fp[:8]}.html",
                        "text/html", key="dl_report_html", type="primary", width="stretch",
