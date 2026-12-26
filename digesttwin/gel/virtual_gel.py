@@ -102,6 +102,7 @@ class GelVisual:
     show_band_labels: bool = False
     dpi: int = 300
     height_in: float = 6.0
+    screen_height_in: float = 3.6  # on-screen copy only (shorter; same positions); the PNG download uses height_in
     lane_width_in: float = 0.9
     min_width_in: float = 4.0
     background: str = "#0d1117"
@@ -263,6 +264,18 @@ def _band_alpha(visual: GelVisual) -> tuple[float, float]:
     return core, glow
 
 
+def scale_ticks(scale: GelScale, min_gap: float = 0.05) -> list[float]:
+    """bp values (1-2-5 series) inside the scale range for the bp axis, at least ``min_gap`` apart in d."""
+    lo_exp, hi_exp = math.floor(math.log10(scale.bp_min)), math.ceil(math.log10(scale.bp_max))
+    values = sorted((m * 10 ** e for e in range(lo_exp, hi_exp + 1) for m in (1, 2, 5)
+                     if scale.bp_min <= m * 10 ** e <= scale.bp_max), reverse=True)
+    ticks: list[float] = []
+    for v in values:
+        if not ticks or abs(scale.distance(v) - scale.distance(ticks[-1])) >= min_gap:
+            ticks.append(v)
+    return ticks
+
+
 def draw_gel(result: GelResult, visual: GelVisual | None = None) -> Figure:
     """Draw the gel. Positions come from ``result``; ``visual`` only changes appearance."""
     visual = visual or GelVisual()
@@ -277,7 +290,7 @@ def draw_gel(result: GelResult, visual: GelVisual | None = None) -> Figure:
     names = [textwrap.wrap(lay.lane.name, 14)[:3] or [""] for lay in result.layouts]
     lines = max((len(w) for w in names), default=1)
     ax.set_xlim(left, right)
-    ax.set_ylim(1.02, -0.05 - 0.032 * lines)  # room for the lane names above the wells
+    ax.set_ylim(1.12, -0.05 - 0.032 * lines)  # room for the lane names above the wells and two footer lines
     ax.set_xticks([])
     ax.set_yticks([])
     for spine in ax.spines.values():
@@ -313,11 +326,21 @@ def draw_gel(result: GelResult, visual: GelVisual | None = None) -> Figure:
             ax.text(x, 0.5, lay.lane.note, ha="center", va="center", fontsize=6, color=visual.marker_color,
                     rotation=90, wrap=True)
 
-    ax.text(right - 0.1, 1.0, "SİMÜLASYON", ha="right", va="bottom", fontsize=9, fontweight="bold",
+    # bp axis on the left edge: the same model d = a − b·log10(bp), only inside the scale range (drawing only)
+    axis_x = left + 0.42
+    ax.plot([axis_x, axis_x], [result.scale.d_top, result.scale.d_bottom], color=visual.well_color, linewidth=0.6)
+    for bp in scale_ticks(result.scale):
+        d = result.scale.distance(bp)
+        ax.plot([axis_x, axis_x + 0.07], [d, d], color=visual.text_color, linewidth=0.5, alpha=0.7)
+        ax.text(axis_x - 0.03, d, f"{bp:g}", ha="right", va="center", fontsize=5.5, color=visual.text_color, alpha=0.8)
+    ax.text(axis_x, result.scale.d_top - 0.035, "bp", ha="center", va="center", fontsize=6, color=visual.text_color)
+
+    # footer: two separate lines below the gel, so the two texts never overlap
+    ax.text(right - 0.1, 1.035, "SİMÜLASYON", ha="right", va="top", fontsize=9, fontweight="bold",
             color=visual.marker_color)
-    ax.text(left + 0.1, 1.0, f"d = a − b·log10(bp) · ölçek: {result.scale.bp_max:g}–{result.scale.bp_min:g} bp"
+    ax.text(left + 0.1, 1.085, f"d = a − b·log10(bp) · ölçek: {result.scale.bp_max:g}–{result.scale.bp_min:g} bp"
             f"{'' if result.ladder else ' (merdiven yok)'} · ▲/▼ = ölçek dışı parça",
-            ha="left", va="bottom", fontsize=5, color=visual.text_color)
+            ha="left", va="top", fontsize=5, color=visual.text_color)
     fig.tight_layout(pad=0.4)
     return fig
 

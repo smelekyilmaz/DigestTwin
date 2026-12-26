@@ -15,7 +15,8 @@ model:
 visual:
   # Yalnızca görüntüyü etkiler; hesaplanan konumları değiştirmez.
   dpi: 300
-  height_in: 6.0
+  height_in: 6.0          # indirilen PNG
+  screen_height_in: 3.6   # ekrandaki kopya (daha kısa; bant konumları ve sıraları aynı)
   lane_width_in: 0.9
   min_width_in: 4.0
   background: "#0d1117"

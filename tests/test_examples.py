@@ -338,7 +338,9 @@ def test_pbad24_report_and_screens_name_the_literature_sources() -> None:
     assert at.session_state["p_input_mode"] == INPUT_TEXT
     assert any(md.value.startswith("**pBAD24 (X81837.1)** · kaynak etiketi: `" + LITERATURE_LABEL) for md in at.markdown)
     goto(at, MODULE_GA, timeout=T)  # Module 02
-    assert any(md.value.startswith("**DNA:** pBAD24 (X81837.1) ·") and LITERATURE_LABEL in md.value for md in at.markdown)
+    # DNA chips (name) and the caption under them (source label) in the "Arama ayarları" card
+    assert any('<span class="dt-cip">pBAD24 (X81837.1)</span>' in h.proto.body for h in at.get("html"))
+    assert any(f"kaynak etiketi: `{LITERATURE_LABEL}`" in c.value for c in at.caption)
 
 
 def test_provenance_only_while_the_example_data_is_in_use() -> None:

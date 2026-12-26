@@ -74,7 +74,7 @@ h1 {{ font-weight: 750; color: {TEXT}; letter-spacing: -0.4px; }}
 .st-key-dt_topbar button:hover {{ background: #f3effe !important; color: {PRIMARY_DARK}; }}
 .st-key-dt_topbar button[kind="primary"] {{ background: {SOFT} !important; color: {PRIMARY_DARK}; }}
 .st-key-dt_topbar button[kind="primary"] p {{ font-weight: 650; }}
-.dt-logo {{ display: flex; gap: 8px; align-items: center; white-space: nowrap; margin-right: 0.3rem; }}
+.dt-logo {{ display: flex; gap: 8px; align-items: center; white-space: nowrap; margin-right: 1.1rem; }}
 .dt-logo b {{ font-size: 1.15rem; line-height: 1.1; display: block; color: {TEXT}; }}
 .dt-logo small {{ color: {FAINT}; font-size: 0.75rem; }}
 .dt-logo .dt-mi {{ font-size: 34px; }}
@@ -112,7 +112,10 @@ h1 {{ font-weight: 750; color: {TEXT}; letter-spacing: -0.4px; }}
 }}
 .dt-kart b {{ display: block; font-size: 1.1rem; margin: 0.7rem 0 0.2rem 0; color: {TEXT}; }}
 .dt-kart span.dt-t {{ color: {MUTED}; font-size: 0.95rem; }}
-.dt-ic {{ width: 46px; height: 46px; border-radius: 50%; background: {SOFT}; display: grid; place-items: center; }}
+.dt-ic {{
+    width: 46px; height: 46px; flex: 0 0 46px; border-radius: 50%; background: {SOFT}; display: grid;
+    place-items: center;
+}}
 .dt-ex-head {{ display: flex; gap: 10px; align-items: center; }}
 .dt-ex-head b {{ font-size: 1.05rem; color: {TEXT}; }}
 .dt-ex-text {{ color: {MUTED}; font-size: 0.95rem; margin: 0.5rem 0 0.6rem 0; min-height: 2.9rem; }}
@@ -135,6 +138,39 @@ h1 {{ font-weight: 750; color: {TEXT}; letter-spacing: -0.4px; }}
     .dt-steps, .dt-cards {{ grid-template-columns: minmax(0, 1fr); }}
     .dt-hero h1 {{ font-size: 1.9rem; }}
 }}
+
+/* module cards (2nd part): chips, number boxes, info box, tables, proportional fragment bar */
+.dt-sayi {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin: 0.3rem 0; }}
+.dt-sayi div {{
+    background: #f8f6fe; border: 1px solid #e9e3fa; border-radius: 14px; padding: 10px 14px; font-size: 0.85rem;
+    color: {MUTED};
+}}
+.dt-sayi strong {{ display: block; font-size: 1.45rem; color: {PRIMARY_DARK}; line-height: 1.25; white-space: nowrap; }}
+.dt-bilgi {{
+    background: #efeafd; border: 1px solid #d9cff8; border-radius: 14px; padding: 12px 16px; color: #3c3357;
+    font-size: 0.95rem;
+}}
+table.dt-t {{ width: 100%; border-collapse: collapse; font-size: 0.95rem; }}
+table.dt-t th {{
+    text-align: left; color: #5f5979; font-weight: 600; font-size: 0.85rem; padding: 7px 10px;
+    border-bottom: 1px solid {BORDER};
+}}
+table.dt-t td {{ padding: 7px 10px; border-bottom: 1px solid #f0ecfa; }}
+.dt-th {{ color: #5f5979; font-weight: 600; font-size: 0.85rem; }}
+.dt-td {{ font-size: 0.92rem; color: {TEXT}; white-space: nowrap; }}
+.st-key-dt_enz_table {{ border-top: 1px solid {BORDER}; border-bottom: 1px solid {BORDER}; }}
+.st-key-dt_enz_table [data-testid="stHorizontalBlock"] {{ border-bottom: 1px solid #f0ecfa; padding: 0; min-height: 38px; }}
+.st-key-dt_enz_table [data-testid="stCheckbox"] label {{ min-height: 0; padding: 0; }}
+.st-key-dt_enz_table [data-testid="stVerticalBlock"] {{ gap: 0; }}
+.st-key-dt_enz_table [data-testid="stCheckbox"] label p {{ font-weight: 650; }}
+.dt-bar {{ display: flex; gap: 4px; height: 52px; margin: 0.3rem 0; }}
+.dt-seg {{
+    min-width: 6px; border-radius: 10px; display: grid; place-items: center; overflow: hidden;
+    container-type: inline-size;
+}}
+.dt-seg span {{ color: #fff; font-weight: 650; font-size: 0.85rem; white-space: nowrap; }}
+@container (max-width: 62px) {{ .dt-seg span {{ display: none; }} }}
+.st-key-dt_best_ga [data-testid="stMetricValue"] div {{ white-space: normal; line-height: 1.15; }}
 
 /* white rounded cards: st.container(border=True) and module input cards (key dt_card_*) */
 [data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) {{

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from dataclasses import replace
 
 import pandas as pd
@@ -79,6 +80,11 @@ workflow", Tablo 2: %0,8 agaroz 800–10 000 bp; Tablo 3: %2,0 agaroz 100–2 00
 (100–10 000 bp) aralığıyla uyumlu. Kaynak: config/fitness.yaml.
 """
 
+BUFFER_NOTE = "Bu öneri yalnızca parça boylarına bakar; tampon ve sıcaklık uyumunu ayrıca kontrol edin."
+SINGLE_FRAGMENT_NOTE = ("Bu DNA'da en yüksek puanı tek parça veren bu seçim aldı. Tek parça, bantların ayrılmasını "
+                        "göstermez; başka enzimleri Modül 1'den deneyebilirsiniz.")
+BAR_COLORS = ("#6a50e6", "#8f63e8", "#7a58e7", "#a566ea")
+
 SCALE_NOTE = (
     "Bu ölçekte tam arama ucuzdur: bütün kombinasyonlar milisaniyeler içinde denenir ve gerçek optimum bulunur. "
     "GA'nın her durumda üstün olduğu iddia edilmez; karşılaştırma tablosu bunu gösterir. "
@@ -140,11 +146,14 @@ def prepare_default_ga(state) -> ComparisonResult | None:
     return res
 
 
-def _settings(n_catalog: int, base: FitnessConfig, ga_cfg: GAConfig) -> tuple[FitnessConfig, int, int | None]:
-    """Draw settings; return (fitness config incl. k, seed, n_seeds or None). May raise ConfigError."""
-    c1, _ = st.columns(2)
-    k = int(_num(c1, "En fazla enzim (k)", "ga_k", min(base.max_enzymes, max(1, n_catalog)),
+def _settings(n_catalog: int, base: FitnessConfig, ga_cfg: GAConfig,
+              slot=None) -> tuple[FitnessConfig, int, int | None]:
+    """Draw settings; return (fitness config incl. k, seed, n_seeds or None). May raise ConfigError.
+    ``slot`` (a container) is created between k and the advanced settings, for the search button."""
+    k = int(_num(st, "En fazla kaç enzim birlikte kullanılsın? (k)", "ga_k", min(base.max_enzymes, max(1, n_catalog)),
                  min_value=1, max_value=max(1, n_catalog), step=1))
+    if slot is not None:
+        slot(st.container())
     with st.expander("Gelişmiş ayarlar (seed, genetik algoritma ve model tercihleri)"):
         seed = int(_num(st, "Seed (tekrarlanabilirlik)", "ga_seed", 0, min_value=0, step=1))
         indpb = "1 / katalog boyutu" if ga_cfg.indpb is None else f"{ga_cfg.indpb}"
@@ -195,33 +204,62 @@ def _apply_combo(combo: tuple[str, ...]) -> None:
     st.session_state["ga_applied"] = list(combo)
 
 
+def fragment_bar(fragments: tuple[int, ...] | list[int], visible: tuple[int, ...] | list[int]) -> str:
+    """Bar with one segment per fragment, widths proportional to the length. Labels hide themselves (CSS container
+    query) when a segment is too narrow, so small fragments never spill text; the full list is in the title."""
+    total = sum(fragments) or 1
+    shown = set(visible)
+    parts = []
+    for i, bp in enumerate(fragments):
+        color = BAR_COLORS[i % len(BAR_COLORS)] if bp in shown else "#c9c2e3"
+        parts.append(f'<div class="dt-seg" style="flex:{bp / total:.6f} 1 0;background:{color}" title="{bp} bp">'
+                     f'<span>{bp} bp</span></div>')
+    return f'<div class="dt-bar">{"".join(parts)}</div>'
+
+
 def _show_result(res: ComparisonResult, cfg: FitnessConfig) -> None:
     best = res.ga.best
-    st.subheader("Sonuç")
     with st.container(key="dt_best_ga"):
-        st.markdown("**Önerilen enzimler ve puan**")
-        c1, c2, c3 = st.columns([2, 1, 1])
-        c1.metric("Önerilen kombinasyon (GA)", " + ".join(best.combo))
+        st.metric("Önerilen kombinasyon (GA)", " + ".join(best.combo))
+        c2, c3 = st.columns(2)
         c2.metric(SCORE_LABEL, f"{best.total:.2f}",
                   help="Ayarlanabilir model tercihlerine (ağırlıklar, görünür aralık) göre puan; kesin doğruluk değildir.")
         c3.metric("Görünür parça", f"{len(best.visible)} / {len(best.fragments)}")
-        if res.optimum is not None:
-            gap = res.optimum.total - best.total
-            st.caption(f"Tam arama optimumu: {' + '.join(res.optimum.combo)} ({res.optimum.total:.4f}); GA farkı {gap:.4f}.")
-        else:
-            st.caption(res.exhaustive_note)
-        st.caption("Görünür parçalar (bp): " + (", ".join(str(f) for f in best.visible) or "yok"))
-        for note in best.notes:
-            st.caption(note)
-        if st.button("Önerilen kombinasyonu uygula (01'in enzim seçimi)", key="apply_ga"):
-            _apply_combo(best.combo)
+    st.markdown("**Parçalar** (boylarıyla orantılı; soluk: görünür aralık dışında)")
+    st.html(fragment_bar(best.fragments, best.visible))
+    st.caption("Görünür parçalar (bp): " + (", ".join(str(f) for f in best.visible) or "yok"))
+    if len(best.visible) == 1:
+        st.info(SINGLE_FRAGMENT_NOTE)
+    for note in best.notes:
+        st.caption(note)
+    if st.button("Önerilen kombinasyonu uygula", key="apply_ga", type="primary", width="stretch",
+                 help="Modül 1'in enzim seçimini bu kombinasyonla değiştirir; Modül 1'deki eski kesim sonucu geçersiz olur."):
+        _apply_combo(best.combo)
     if st.session_state.get("ga_applied") == list(best.combo):
         st.success(f"01'deki enzim seçimi {' + '.join(best.combo)} olarak güncellendi; 01'deki eski kesim sonucu geçersiz sayıldı.")
+    st.html(f'<div class="dt-bilgi">{html.escape(BUFFER_NOTE)}</div>')
 
-    st.markdown("**Yöntem karşılaştırması**")
+    lane_id = ga_best_lane_id(st.session_state)
+    set_forward(lambda: st.button(  # drawn in the step row at the bottom of the page
+        "Sanal jele geç →", key="send_gel", type="primary", disabled=lane_id is None,
+        on_click=send_to_gel, args=(st.session_state, lane_id),
+        help="Önerilen kombinasyonun şeridini sanal jele ekler ve 3. modüle (sanal jel) geçer."))
+
+
+def _show_comparison(res: ComparisonResult) -> None:
+    """Method comparison (drawn in the closed box that also explains the combination space)."""
+    best = res.ga.best
+    if res.optimum is not None:
+        gap = res.optimum.total - best.total
+        st.caption(f"Tam arama optimumu: {' + '.join(res.optimum.combo)} ({res.optimum.total:.4f}); GA farkı {gap:.4f}.")
+    else:
+        st.caption(res.exhaustive_note)
     st.dataframe(screen_table(res.table), hide_index=True, width="stretch")
     st.caption("Rastgele aramanın bütçesi = GA'nın benzersiz değerlendirme sayısı. Toplam çağrı önbellekten dönenleri de sayar.")
 
+
+def _show_details(res: ComparisonResult, cfg: FitnessConfig) -> None:
+    """Closed box under the cards: components, generation chart, alternatives and CSV downloads."""
     history = pd.DataFrame(res.ga.history).rename(columns={"gen": "Nesil", "best": "En iyi", "mean": "Ortalama"})
     with st.expander("Ayrıntılı sonuçlar (bileşenler, nesil grafiği, alternatifler, CSV indirme)"):
         st.markdown("**Uygunluk puanı bileşenleri (önerilen kombinasyon)**")
@@ -239,30 +277,16 @@ def _show_result(res: ComparisonResult, cfg: FitnessConfig) -> None:
         d3.download_button("Alternatifler CSV", _csv(res.alternatives), "ga_alternatifler.csv", "text/csv", key="dl_alt")
         d4.download_button("Nesil geçmişi CSV", _csv(history), "ga_nesil.csv", "text/csv", key="dl_hist")
 
-    lane_id = ga_best_lane_id(st.session_state)
-    set_forward(lambda: st.button(  # drawn in the step row at the bottom of the page
-        "Sanal jele geç →", key="send_gel", type="primary", disabled=lane_id is None,
-        on_click=send_to_gel, args=(st.session_state, lane_id),
-        help="Önerilen kombinasyonun şeridini sanal jele ekler ve 3. modüle (sanal jel) geçer."))
-
 
 def render() -> None:
     step_header(MODULE_GA)
-    st.markdown(ABOUT)
-    with st.expander("Teknik açıklama, fitness formülü ve yöntem notu"):
-        st.markdown(TECHNICAL_ABOUT)
-        st.markdown(FORMULA_NOTE)
-
     record = st.session_state.get(DNA_RECORD)
     circular = bool(st.session_state.get(DNA_CIRCULAR, False))
     if record is None:
         st.info("Önce 01'de DNA yükleyin. Bu modül 01'deki DNA'yı ve topolojiyi kullanır.")
         nav_button(MODULE_DNA, "goto_dna_tab2", primary=True)
+        _method_box()
         return
-    st.markdown(
-        f"**DNA:** {_dna_name(record)} · {len(record)} bp · {'halkasal' if circular else 'doğrusal'} · "
-        f"kaynak etiketi: `{_dna_label(record)}` (01'den)"
-    )
 
     try:
         catalog = tuple(load_catalog().names)
@@ -272,43 +296,78 @@ def render() -> None:
         st.error(str(exc))
         return
     n = len(catalog)
-    st.caption(f"Katalog: {n} enzim ({', '.join(catalog) or '—'}).")
-    non_cutting = CutIndex(record.sequence, circular, catalog).non_cutting
-    if non_cutting:
-        st.warning(f"Bu DNA'yı kesmiyor: {', '.join(non_cutting)}. Bu enzimler kombinasyona yeni kesim katmaz; "
-                   "içeren kombinasyonlar 'gereksiz enzim' sayılır ve önerilmez.")
 
-    try:
-        cfg, seed, n_seeds = _settings(n, base, ga_cfg)
-    except DigestTwinError as exc:  # invalid advanced settings (e.g. min >= max)
-        st.error(f"Ayarlar geçersiz: {exc}")
-        invalidate_result(st.session_state, GA, None)
-        return
+    left, right = st.columns([2, 3], gap="medium")
+    settings_card = left.container(key="dt_card_ga_settings")
+    result_card = right.container(key="dt_card_ga_result")
+    space_box = st.expander("Yöntem karşılaştırması (genetik algoritma, rastgele arama, tam arama) ve kombinasyon uzayı")
+    details_box = st.container()
+    _method_box()
+
+    with settings_card:
+        st.subheader("Arama ayarları", anchor=False)
+        name = _dna_name(record)
+        st.html(f'<span class="dt-cip">{html.escape(name)}</span><span class="dt-cip">{len(record)} bp</span>'
+                f'<span class="dt-cip">{"Halkasal" if circular else "Doğrusal"}</span>')
+        st.caption(f"DNA 01'den gelir · kaynak etiketi: `{_dna_label(record)}` · katalog: {n} enzim "
+                   f"({', '.join(catalog) or '—'}).")
+        non_cutting = CutIndex(record.sequence, circular, catalog).non_cutting
+        if non_cutting:
+            st.warning(f"Bu DNA'yı kesmiyor: {', '.join(non_cutting)}. Bu enzimler kombinasyona yeni kesim katmaz; "
+                       "içeren kombinasyonlar 'gereksiz enzim' sayılır ve önerilmez.")
+        slot: dict = {}
+        try:
+            cfg, seed, n_seeds = _settings(n, base, ga_cfg, slot=lambda c: slot.setdefault("box", c))
+        except DigestTwinError as exc:  # invalid advanced settings (e.g. min >= max)
+            st.error(f"Ayarlar geçersiz: {exc}")
+            invalidate_result(st.session_state, GA, None)
+            with result_card:
+                st.subheader("Önerilen kombinasyon", anchor=False)
+                st.markdown("_Henüz hesaplanmadı._")
+            return
 
     space = space_size(n, cfg.max_enzymes)
-    st.info(f"Kombinasyon uzayı: **{space}** (katalog {n} enzim, en fazla {cfg.max_enzymes}). {SCALE_NOTE}")
-    if space > UI_EXHAUSTIVE_LIMIT:
-        st.warning(f"Uzay {UI_EXHAUSTIVE_LIMIT} sınırını aşıyor; uygulamada tam arama yapılmayacak.")
+    with space_box:
+        st.info(f"Kombinasyon uzayı: **{space}** (katalog {n} enzim, en fazla {cfg.max_enzymes}). {SCALE_NOTE}")
 
     fp = ga_fingerprint(record.sequence, circular, catalog, cfg.as_dict(), seed, n_seeds)
-    if invalidate_result(st.session_state, GA, fp):
-        st.info("Girdiler veya ayarlar değişti; önceki optimizasyon sonucu geçersiz sayıldı ve silindi.")
-
     reason = block_reason(n)
-    if st.button("Optimizasyonu çalıştır", type="primary", disabled=reason is not None, key="run_ga", width="stretch"):
-        with st.spinner("GA, rastgele arama ve tam arama çalışıyor…"):
-            try:
-                res = compare_methods(record.sequence, circular, catalog, cfg, seed, ga_cfg, n_seeds=n_seeds)
-                store_result(st.session_state, GA, res, fp)
-                st.session_state[GA_DNA_FP] = dna_fingerprint(record.sequence, circular)
-                st.session_state.pop("ga_applied", None)
-            except DigestTwinError as exc:
-                st.error(str(exc))
-    if reason:
-        st.warning(reason)
+    with slot["box"]:
+        if space > UI_EXHAUSTIVE_LIMIT:
+            st.warning(f"Uzay {UI_EXHAUSTIVE_LIMIT} sınırını aşıyor; uygulamada tam arama yapılmayacak.")
+        if invalidate_result(st.session_state, GA, fp):
+            st.info("Girdiler veya ayarlar değişti; önceki optimizasyon sonucu geçersiz sayıldı ve silindi.")
+        if st.button("Kombinasyonu ara", type="primary", disabled=reason is not None, key="run_ga", width="stretch",
+                     icon=":material/search:",
+                     help="Genetik algoritma, aynı bütçeli rastgele arama ve tam arama birlikte çalışır."):
+            with st.spinner("GA, rastgele arama ve tam arama çalışıyor…"):
+                try:
+                    res = compare_methods(record.sequence, circular, catalog, cfg, seed, ga_cfg, n_seeds=n_seeds)
+                    store_result(st.session_state, GA, res, fp)
+                    st.session_state[GA_DNA_FP] = dna_fingerprint(record.sequence, circular)
+                    st.session_state.pop("ga_applied", None)
+                except DigestTwinError as exc:
+                    st.error(str(exc))
+        if reason:
+            st.warning(reason)
 
     res = current_result(st.session_state, GA, fp)
-    if res is None:
-        st.markdown("_Henüz hesaplanmadı._")
-    else:
-        _show_result(res, cfg)
+    with result_card:
+        st.subheader("Önerilen kombinasyon", anchor=False)
+        if res is None:
+            st.markdown("_Henüz hesaplanmadı._")
+        else:
+            _show_result(res, cfg)
+    if res is not None:
+        with space_box:
+            st.markdown("**Yöntem karşılaştırması**")
+            _show_comparison(res)
+        with details_box:
+            _show_details(res, cfg)
+
+
+def _method_box() -> None:
+    with st.expander("Yöntem notu: teknik açıklama ve uygunluk (fitness) formülü"):
+        st.markdown(ABOUT)
+        st.markdown(TECHNICAL_ABOUT)
+        st.markdown(FORMULA_NOTE)

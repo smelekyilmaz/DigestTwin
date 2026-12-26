@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
+from dataclasses import replace
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -13,6 +15,7 @@ from digesttwin.exceptions import DigestTwinError
 from digesttwin.gel.ladders import load_ladders
 from digesttwin.gel.virtual_gel import (
     LIMITATION_NOTE,
+    SOURCE_LADDER,
     GelResult,
     GelVisual,
     Lane,
@@ -111,55 +114,88 @@ def _order_editor(ids: list[str], candidates: dict[str, LaneCandidate]) -> list[
     return [(i, meta[i]["Şerit adı"]) for i in order_lanes(ids, meta)]
 
 
+ABOUT = ("**Bu modül ne yapar:** Kesim parçalarının agaroz jelde nerede görüneceğini d = a − b·log10(bp) göç "
+         "modeliyle çizer; DNA merdiveniyle birlikte PNG ve CSV olarak indirilebilir.")
+SCREEN_GEL_PX = 400  # on-screen gel height (px) so that the whole gel fits a 1366x768 screen; display only
+SCREEN_DPI = 150
+
+
 def _visual_settings(base: GelVisual) -> GelVisual:
-    with st.expander("Görünüm (yalnızca görüntü; hesaplanan konumları değiştirmez)"):
-        c1, c2, c3 = st.columns(3)
-        values = {}
-        for col, key, label, default, lo, hi in ((c1, "gel_brightness", "Parlaklık", base.brightness, 0.2, 2.0),
-                                                  (c2, "gel_contrast", "Kontrast", base.contrast, 0.2, 3.0)):
-            restore_widget(st.session_state, key)
-            if key not in st.session_state:
-                st.session_state[key] = float(default)
-            values[key] = col.slider(label, lo, hi, key=key, step=0.05)
-            remember_widget(st.session_state, key, values[key])
-        restore_widget(st.session_state, "gel_labels")
-        labels = c3.checkbox("Bant etiketleri", key="gel_labels")
-        remember_widget(st.session_state, "gel_labels", labels)
+    c1, c2, c3 = st.columns(3)
+    values = {}
+    for col, key, label, default, lo, hi in ((c1, "gel_brightness", "Parlaklık", base.brightness, 0.2, 2.0),
+                                              (c2, "gel_contrast", "Kontrast", base.contrast, 0.2, 3.0)):
+        restore_widget(st.session_state, key)
+        if key not in st.session_state:
+            st.session_state[key] = float(default)
+        values[key] = col.slider(label, lo, hi, key=key, step=0.05)
+        remember_widget(st.session_state, key, values[key])
+    restore_widget(st.session_state, "gel_labels")
+    labels = c3.checkbox("Bant etiketleri", key="gel_labels")
+    remember_widget(st.session_state, "gel_labels", labels)
     return GelVisual(**{**base.__dict__, "brightness": values["gel_brightness"], "contrast": values["gel_contrast"],
                         "show_band_labels": labels})
 
 
-def _downloads(result: GelResult, visual: GelVisual, png: bytes) -> None:
+def band_rows(result: GelResult) -> list[tuple[str, str]]:
+    """(lane name, band text) rows of the expected-bands table, in gel order (ladder excluded)."""
+    rows: list[tuple[str, str]] = []
+    for lay in result.layouts:
+        if lay.lane.source == SOURCE_LADDER:
+            continue
+        texts = [" + ".join(str(m) for m in band.members) for band in lay.bands]
+        texts += [f"{bp} (ölçek dışı ▲)" for bp in lay.above] + [f"{bp} (ölçek dışı ▼)" for bp in lay.below]
+        if not texts:
+            texts = [lay.lane.note or "bant yok"]
+        rows.extend((lay.lane.name if i == 0 else "", t) for i, t in enumerate(texts))
+    return rows
+
+
+def _bands_table(result: GelResult) -> str:
+    """HTML table (lane names are user-editable: escaped)."""
+    body = "".join(f'<tr><td><b>{html.escape(lane)}</b></td><td>{html.escape(text)}</td></tr>'
+                   for lane, text in band_rows(result))
+    return f'<table class="dt-t"><tr><th>Şerit</th><th>Bant (bp)</th></tr>{body}</table>'
+
+
+def _downloads(result: GelResult, visual: GelVisual) -> None:
     table = result.table()
     params = {**result.params, "visual_only (hesabı etkilemez)": {
         "brightness": visual.brightness, "contrast": visual.contrast, "show_band_labels": visual.show_band_labels,
         "dpi": visual.dpi}}
-    # stacked: the downloads sit in the narrow card next to the gel
-    st.download_button("PNG indir (300 dpi)", png, "sanal_jel.png", "image/png", key="dl_gel_png", width="stretch")
-    st.download_button("Göç tablosu CSV", table.to_csv(index=False).encode("utf-8-sig"), "sanal_jel_tablo.csv",
+    d1, d2 = st.columns(2)
+    d1.download_button("Göç tablosu CSV", table.to_csv(index=False).encode("utf-8-sig"), "sanal_jel_tablo.csv",
                        "text/csv", key="dl_gel_csv", width="stretch")
-    st.download_button("Parametreler JSON", json.dumps(params, ensure_ascii=False, indent=2).encode("utf-8"),
+    d2.download_button("Parametreler JSON", json.dumps(params, ensure_ascii=False, indent=2).encode("utf-8"),
                        width="stretch", file_name="sanal_jel_parametreler.json", mime="application/json", key="dl_gel_json")
 
 
 def render() -> None:
     step_header(MODULE_GEL)
-    st.markdown("**Bu modül ne yapar:** Kesim parçalarının agaroz jelde nerede görüneceğini d = a − b·log10(bp) göç modeliyle çizer; DNA merdiveniyle birlikte PNG ve CSV olarak indirilebilir.")
-    st.warning(LIMITATION_NOTE)
-
     try:
         gel_cfg, base_visual = load_gel_settings()
         ladders = load_ladders()
         base_fit = load_fitness_config()  # base value only; Module 02 temporary settings do not apply
     except DigestTwinError as exc:
+        st.warning(LIMITATION_NOTE)
         st.error(str(exc))
         return
     visible_range = (base_fit.min_bp, base_fit.max_bp)
 
+    # Layout first (top to bottom), filled in computation order: ladder and lane choices are read before the gel.
     gel_col, side_col = st.columns([3, 2], gap="medium")
-    card = side_col.container(key="dt_card_gel3")
-    with card:
-        st.subheader("Merdiven")
+    gel_card = gel_col.container(key="dt_card_gel3")
+    side_card = side_col.container(key="dt_card_gel3_side")
+    bands_box, choice_box = side_card.container(), side_card.container()
+    order_box = st.expander("Şerit sırası ve adları")
+    visual_box = st.expander("Görünüm (yalnızca görüntü; hesaplanan konumları değiştirmez)")
+    tables_box = st.expander("Ayrıntılı tablolar (şerit özeti, parça / göç tablosu) ve diğer indirmeler")
+    method_box = st.expander("Yöntem notu ve ölçek")
+    with method_box:
+        st.markdown(ABOUT)
+
+    with choice_box:
+        st.markdown("**Merdiven ve şeritler**")
         if not ladders.ladders:
             st.info("Merdiven verisi bekleniyor (Merve). Jel merdivensiz çizilir; ölçek görünür aralık varsayımından gelir.")
             ladder_name = NO_LADDER
@@ -172,7 +208,6 @@ def render() -> None:
             st.caption("Seçilemeyen merdiven kayıtları: " + "; ".join(f"{n} ({why})" for n, why in ladders.skipped))
         ladder = ladders.get(ladder_name) if ladder_name != NO_LADDER else None
 
-        st.subheader("Şeritler")
         candidates = build_candidates(st.session_state)
         limit = MAX_LANES - (1 if ladder else 0)
         if not candidates:
@@ -183,16 +218,28 @@ def render() -> None:
             with b2:
                 nav_button(MODULE_GA, "goto_ga_tab3")
         chosen = _select_lanes(candidates, limit) if candidates else []
-        ordered = _order_editor(chosen, candidates) if chosen else []
         if ladder:
             st.caption("Merdiven her zaman ilk şerittir ve 10 şerit sınırına dahildir.")
+    with order_box:
+        if chosen:
+            ordered = _order_editor(chosen, candidates)
+        else:
+            ordered = []
+            st.markdown("_Şerit seçilmedi._")
 
     lanes, fp = gel_inputs(ordered, candidates, ladder, gel_cfg, visible_range)
     invalidate_result(st.session_state, GEL, fp)
 
+    with bands_box:
+        st.subheader("Beklenen bantlar", anchor=False)
+        st.warning(LIMITATION_NOTE)  # always visible (CLAUDE.md: the virtual gel is a model)
     if fp is None:
-        with gel_col:
-            st.subheader("Jel")
+        with gel_card:
+            st.subheader("Sanal jel", anchor=False)
+            st.markdown("_Henüz hesaplanmadı._")
+        with visual_box:
+            st.markdown("_Henüz hesaplanmadı._")
+        with tables_box:
             st.markdown("_Henüz hesaplanmadı._")
         return
     result: GelResult | None = current_result(st.session_state, GEL, fp)
@@ -200,27 +247,38 @@ def render() -> None:
         result = compute_gel(lanes, ladder, gel_cfg, visible_range, RANGE_SOURCE)
         store_result(st.session_state, GEL, result, fp)
 
-    with card:
+    with visual_box:
         visual = _visual_settings(base_visual)
-    with gel_col:
-        st.subheader("Jel")
-        fig = draw_gel(result, visual)
-        st.pyplot(fig)
-        png = png_bytes(fig, dpi=visual.dpi)
-        plt.close(fig)
+    fig = draw_gel(result, visual)  # download: full height, 300 dpi
+    png = png_bytes(fig, dpi=visual.dpi)
+    plt.close(fig)
+    # Screen copy: shorter figure, same model and positions (d is relative), so the whole gel fits on the screen.
+    screen = replace(visual, height_in=visual.screen_height_in)
+    fig = draw_gel(result, screen)
+    width_in, height_in = fig.get_size_inches()
+    screen_png = png_bytes(fig, dpi=SCREEN_DPI)
+    plt.close(fig)
+    with gel_card:
+        st.subheader("Sanal jel", anchor=False)
+        st.image(screen_png, width=int(SCREEN_GEL_PX * width_in / height_in))
         st.caption(f"Ölçek: {result.scale.source}. Model: d = a − b·log10(bp), a = {result.scale.a:.4f}, "
-                   f"b = {result.scale.b:.4f}; d göreli (0 = kuyucuk, 1 = jel sonu).")
+                   f"b = {result.scale.b:.4f}; d göreli (0 = kuyucuk, 1 = jel sonu). Soldaki bp ölçeği aynı "
+                   "modelden hesaplanır.")
         if ladder:
             st.caption("Sanal jelde merdiven de aynı modelle çizilir: boy referansıdır, ölçüm değildir "
                        "(gerçek kalibrasyon Modül 04'te).")
-    with card:
-        st.subheader("İndir")
-        _downloads(result, visual, png)
+    with bands_box:
+        st.html(_bands_table(result))
+        st.download_button("Görüntüyü indir (PNG, 300 dpi)", png, "sanal_jel.png", "image/png", key="dl_gel_png",
+                           width="stretch", icon=":material/download:")
+        st.divider()
 
-    st.markdown("**Şerit özeti** — parça sayısı ile bant sayısı farklı olabilir (birlikte göç eden parçalar tek bant çizilir).")
-    st.dataframe(pd.DataFrame(result.summary()), hide_index=True, width="stretch")
-    st.markdown("**Parça / göç tablosu**")
-    st.dataframe(result.table(), hide_index=True, width="stretch")
-    st.caption(f"Birlikte göç eşiği |Δlog10| < {gel_cfg.comigration_log10_threshold} (görselleştirme varsayımı). "
-               "Ölçek dışı parçalar ▲/▼ ile kenarda gösterilir; göç mesafesi verilmez.")
+    with tables_box:
+        st.markdown("**Şerit özeti** — parça sayısı ile bant sayısı farklı olabilir (birlikte göç eden parçalar tek bant çizilir).")
+        st.dataframe(pd.DataFrame(result.summary()), hide_index=True, width="stretch")
+        st.markdown("**Parça / göç tablosu**")
+        st.dataframe(result.table(), hide_index=True, width="stretch")
+        st.caption(f"Birlikte göç eşiği |Δlog10| < {gel_cfg.comigration_log10_threshold} (görselleştirme varsayımı). "
+                   "Ölçek dışı parçalar ▲/▼ ile kenarda gösterilir; göç mesafesi verilmez.")
+        _downloads(result, visual)
     set_forward(lambda: nav_button(MODULE_REALGEL, "goto_realgel_tab3", "Gerçek jel analizine geç →", primary=True))

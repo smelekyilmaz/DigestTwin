@@ -1067,3 +1067,24 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Yalnızca menü, metin veya yer değişikliği yüzünden güncellenen testler: `tests/nav.py` (menü düğmeleri artık ana
   sayfada), `test_ui_menu.py` (Sıfırla etiketi, modül başlıkları), `test_ui_tab1.py` (sıfırlama düğmesinin yeri),
   `test_examples.py` (örnek düğmesi "Çalıştır", "Örnek deneyler" başlığı).
+
+## Arayüz lila, 2. parça: Modül 1–3'ün içleri (dal: `arayuz-lila`; onaylandı)
+
+- Modül 1: sol kart "DNA dizisi" (DNA yapısı, girdi yöntemi, dizi/dosya, ad·uzunluk·yapı etiketleri, DNA kaynağı, demo).
+  Sağ kart "Restriksiyon enzimleri": arama kutusu ve satır onay kutulu tablo (Enzim, Tanıma dizisi, Uç, Kesim sayısı).
+  Kesim sayısı her enzim için `digest()` ile hesaplanır (`ui/tab1.py: cut_counts`); DNA yoksa "—", kesmeyen enzimde 0.
+  Seçim tek yerde tutulur (`enzymes` seçim kutusu + kalıcı kopyası); tablo satırları bu seçimi gösterir ve değiştirir,
+  bu yüzden arama süzerken seçim kaybolmaz. "Seçili enzimler" kutusu kaldı (seçimin özeti; testler de onu kullanır).
+  Hesaplanan parçalar sağ kartın altında (en çok 12 kutu; fazlası tabloda). Toplam kontrolü görünür; harita, tablolar,
+  DNA özeti ve yöntem notu ("Bu modül ne yapar" dahil) kapalı kutularda.
+- Modül 2: sol kart "Arama ayarları" (DNA etiketleri, k, "Kombinasyonu ara", kapalı Gelişmiş ayarlar). Sağ kart
+  "Önerilen kombinasyon" (enzimler, uygunluk puanı, görünür parça, boylarla orantılı parça çubuğu, "Önerilen
+  kombinasyonu uygula", tampon/sıcaklık notu; tek görünür parçada açıklama). Karşılaştırma ve kombinasyon uzayı kapalı
+  kutuda.
+- Modül 3: sol kart "Sanal jel", sağ kart "Beklenen bantlar" (tablo, model uyarısı, PNG indir, merdiven ve şerit seçimi).
+  Ekrandaki jel kısaltıldı (`config/gel.yaml: screen_height_in`; indirilen PNG `height_in` ile aynı boyda); bant
+  konumları aynı `d` değerlerinden çizilir. Sol kenara aynı modelden (d = a − b·log10(bp)) bp ölçeği eklendi. Jelin
+  altında "SİMÜLASYON" ile ölçek yazısı ayrı satırlara alındı (ekranda ve PNG'de).
+- 1. parçadan: logo ile menü arasına boşluk; dar ekranda örnek kartı simgeleri yuvarlak kalıyor.
+- Yeni testler: `tests/test_ui_lila2.py` (7). Metin/yer nedeniyle güncellenen: `test_examples.py` (Modül 2'de DNA adı
+  artık etikette, kaynak etiketi açıklama satırında).
