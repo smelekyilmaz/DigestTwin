@@ -189,7 +189,8 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
                          f"Kaynak: {fd.rule.source}" for fd in ex.info)
             s.append(Section("Uzman sistem açıklamaları",
                              (EXPERT_NOTE,) + head + ((message,) if message else ()) + findings + notes + info))
-            codes = ([f"{fd.rule.id} — {fd.rule.name} (açıklama)" for fd in ex.explanations]
+            codes = ([f"{fd.rule.id} — {fd.rule.name} ({'daha düşük olasılık' if fd.level == LEVEL_LOWER else 'açıklama'})"
+                      for fd in ex.explanations]
                      + [f"{fd.rule.id} — {fd.rule.name} (düşük öncelikli not)" for fd in ex.notes]
                      + [f"{fd.rule.id} — {fd.rule.name} (bilgi notu)" for fd in ex.info])
             if codes:

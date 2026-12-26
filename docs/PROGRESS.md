@@ -921,3 +921,43 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   kodları), test_demo (K1/K4b kodları), test_ui_tab5 (yeni "fark bulunmadı" metni).
 - Tarayıcı (soğuk sunucu): uyumlu 7,0 sn, sorunlu 5,9 sn, gerçek jel 11,1 sn. Ağ: 186 isteğin hepsi localhost.
 
+### K1 / K3 incelemesi (2026-12-26; yalnız inceleme, kural ve eşik değişmedi)
+
+- K1 (kısmi kesim) koşulu `fazla_bant_arada`: fazla bant, beklenen en küçük ile en büyük bant arasında. K3 (enzimin DNA'ya
+  bağlı kalması) koşulu `fazla_bant_ustte`: fazla bant, beklenen en büyük banttan büyük.
+- Sorunlu örnek: beklenen 250 / 452 / 698 / 600 bp, fazla bant 1 301,4 bp (698 + 600 = 1 298; fark %0,26). K1: 250 < 1 301,4 < 698
+  yanlış → tetiklenmedi; K3: 1 301,4 > 698 doğru → tetiklendi.
+- Koşulun kaynağı: commit 1ab4294'te (2026-12-08) yazılan DigestTwin koşul fonksiyonu; NEB kaynağı açıklama metni için
+  verilmiş. K1'in kendi sınırlılık metni "Yöntem sınırlılığı (DigestTwin): koşul yalnız fazla bandın boyuna bakar" diyor.
+  "Arada" koşulunu öneren bir kaynak kaydı yok.
+- Olası değişiklik ("fazla bant komşu iki parçanın toplamına tolerans içinde yakınsa K1") için etki listesi Melek'e
+  raporlandı; karar aşağıda.
+
+### K1 kural değişikliği (2026-12-26)
+
+- **Ne zaman ve neden:** Bu değişiklik, 5. parçadaki sorunlu örnek (sentetik kısmi kesim) incelenirken yapıldı. Örnekte
+  kısmi kesim ürünü (698 + 600 = 1 298 bp) beklenen en büyük banttan büyük olduğu için eski K1 ("arada") tetiklenmiyor,
+  yalnız K3 çıkıyordu. Gerekçe (Melek'in kararı): kısmi kesim ürünü komşu iki parçanın toplamıdır, iki parçadan da büyüktür.
+  Kural, sonucu görüldükten sonra bu örnek için değiştirildi; sorunlu örnekteki K1 sonucu bağımsız bir doğrulama sayılmaz.
+- **Kural:** K1 = eski "arada" koşulu VEYA fazla bant, haritada komşu İKİ parçanın toplamına Modül 05 bant eşleştirme
+  toleransı içinde yakın (yeni sayı yok; varsayılan %10, config/fuzzy.yaml). Halkasal DNA'da son ve ilk parça da komşu;
+  doğrusalda değil. Parça sırası (kesim) yoksa yalnız eski koşul. Üç ve daha fazla parçanın toplamı kapsam dışı; "toplam
+  tesadüfen de tutabilir" uyarısı K1 sınırlılığında. Toplam koşulu tutunca K1 önce, K3 aynı fazla bant için "daha düşük
+  olasılık" (`oncelikli_oldugu: [K3]`); K3'ün koşulu ve metni değişmedi. Gözlem metni toplanan parçaları ve aradaki kesimi
+  yazar (ör. "1 301 bp ≈ 698 + 600 = 1 298 bp (aradaki kesim: 1400. baz, XbaI); aradaki kesim bazı moleküllerde olmamış
+  olabilir"; cümle config'te `toplam_metni`).
+- **Değişen dosyalar:** `digesttwin/compare/expert.py` (yeni koşul fonksiyonu `fazla_bant_arada_veya_komsu_toplam`,
+  `adjacent_pairs`; `Evidence` bant alt kümesine metin üretebilir; K3 kanıtı bant bazında ama metni aynı; "aynı fazla bant"
+  notu), `config/expert_rules.yaml` (K1), rapor teknik ayrıntılarda alt olasılık etiketi. Kesim, göç, eşleştirme, puan,
+  modeller ve eşikler değişmedi.
+- **Testler:** mevcut testlerin hiçbiri kırılmadı, beklentileri değişmedi. Yeni: `tests/test_k1_adjacent_sum.py` (7) ve
+  `tests/test_examples.py` içinde sorunlu örnekte K1 önce K3 sonra (1). Toplam 473 test geçti.
+- **Eski sonuçların yeniden hesabı** (geçici klasör, eski dosyalara yazılmadı):
+  - Deney 3 literatür jeli (`--asama2` ve `--posthoc-kenar`): bütün puanlar aynı (Test A sol yerel 73,8 / eşik 100; doğrusal
+    15,2 / eşik 0; diğerleri kalibrasyon yok). Değişen yalnız K1 metni: Test A sol yerel 2 119 bp için ek toplam satırı
+    (564 + 1 709 = 2 273 veya 947 + 1 375 = 2 322 bp); doğrusal 6 442, 5 643 ve 2 785 bp için toplam satırları. K1 zaten
+    tetikleniyordu; yeni tetiklenen ya da kaybolan kural yok. Not: λ DNA'da çok parça olduğu ve tolerans %10 olduğu için
+    toplamlar tesadüfen de tutuyor (2 119 bp ≈ 2 273 bp %7, ≈ 2 322 bp %9,6); bu, sınırlılık notunun örneğidir.
+  - GA demosu (docs/DEMO.md): puanlar aynı (17,8 ve 100); açıklamalar değişmedi (fazla bantlar 703, 453, 994 bp hiçbir komşu
+    toplamına %10 içinde değil).
+  - Sorunlu örnek: puan aynı (74,0); açıklama K3 → K1 (önce) + K3 (daha düşük olasılık).

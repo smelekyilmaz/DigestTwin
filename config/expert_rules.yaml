@@ -7,6 +7,12 @@
 # Kullanılabilir koşul fonksiyonları (digesttwin/compare/expert.py, eval/exec yok):
 #   eksik_bant_var / fazla_bant_var          en_az (1)
 #   fazla_bant_arada                          fazla bant, beklenen en küçük ve en büyük bant arasında
+#   fazla_bant_arada_veya_komsu_toplam        fazla_bant_arada VEYA fazla bant, haritada komşu İKİ parçanın toplam
+#                                             boyuna eşleştirme toleransı içinde yakın (tolerans: Modül 05 bant
+#                                             eşleştirme toleransı, config/fuzzy.yaml / ekrandaki değer; yeni sayı yok).
+#                                             Halkasal DNA'da son ve ilk parça da komşudur; doğrusalda değildir.
+#                                             Parça sırası (kesim) yoksa yalnız "arada" koşulu çalışır. toplam_metni:
+#                                             toplamın yanına yazılan olası açıklama cümlesi
 #   fazla_bant_altta_beklenenler_var          fazla bant beklenen en küçükten küçük; en_az_eslesme_orani (0.8)
 #   fazla_bant_ustte                          fazla bant beklenen en büyükten büyük
 #   metilasyon_ortusmesi                      eksik bandın kesimini yapan enzim Dam/Dcm duyarlı VE tanıma bölgesi
@@ -34,11 +40,16 @@
 source: "Merve, 2026-12-08; her kuralın kaynağı kendi kaydında (erişim 2026-12-08, kontrol: Merve)"
 
 rules:
+  # 2026-12-26 (Melek'in kararı, sorunlu örnek incelenirken): "arada" koşulu korundu; komşu iki parçanın toplamı
+  # koşulu eklendi. Toplam koşulu tutunca K1 önce, K3 aynı fazla bant için daha düşük olasılık olarak gösterilir.
   - id: K1
     ad: "Kısmi kesim"
-    kosul: {fonksiyon: fazla_bant_arada, parametreler: {}}
+    kosul:
+      fonksiyon: fazla_bant_arada_veya_komsu_toplam
+      parametreler: {toplam_metni: "aradaki kesim bazı moleküllerde olmamış olabilir"}
+    oncelikli_oldugu: [K3]
     aciklama: "Enzim DNA'yı tam kesmemiş olabilir (kısmi kesim)."
-    sinirlilik: "Yöntem sınırlılığı (DigestTwin): koşul yalnız fazla bandın boyuna bakar; aynı konumdaki fazla bant başka nedenlerle de oluşabilir."
+    sinirlilik: "Yöntem sınırlılığı (DigestTwin): koşul yalnız fazla bandın boyuna bakar; aynı konumdaki fazla bant başka nedenlerle de oluşabilir. Toplam koşulu yalnız haritada komşu iki parçayı toplar; üç ve daha fazla parçanın toplamı kapsam dışıdır. Toplam tesadüfen de tutabilir: boyu iki komşu parçanın toplamına yakın bir bant başka bir nedenle de oluşmuş olabilir."
     kaynak: "https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest (erişim 2026-12-08, kontrol: Merve)"
   - id: K2
     ad: "Yıldız (star) aktivitesi"

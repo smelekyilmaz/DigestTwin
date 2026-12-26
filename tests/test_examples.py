@@ -174,6 +174,16 @@ def test_report_no_difference_message_only_without_rules_and_band_differences() 
     assert NO_DIFFERENCE in page and "Hiçbir kural tetiklenmedi" not in page
 
 
+def test_partial_example_shows_k1_first_then_k3() -> None:
+    """K1 adjacent-sum condition (2026-12-26): 1 301 bp ≈ 698 + 600 -> K1 first, K3 as the lower-probability one."""
+    at = _run_example(EXAMPLE_PARTIAL)
+    ex = at.session_state["comparison_result"].expert
+    assert [(f.rule.id, f.level) for f in ex.explanations] == [("K1", "olası açıklama"), ("K3", "daha düşük olasılık")]
+    assert "698 + 600 = 1 298 bp" in ex.explanations[0].evidence
+    shown = [i.value for i in at.info if "Olası açıklama" in i.value]
+    assert shown[0].startswith("**[K1]") and shown[1].startswith("**[K3]")
+
+
 def test_matching_table_screen_copy_with_extra_and_missing_bands() -> None:
     """Screen only: integers for bp, "—" for empty cells; the stored table (report, downloads) is unchanged."""
     import pandas as pd

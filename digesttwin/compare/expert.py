@@ -12,8 +12,9 @@ Presentation, also from the rule file:
 * ``dna_kaynagi``: per DNA source class (bakteri / okaryotik / bilinmiyor) the
   rule is shown in full ("tam"), as a one-line low-priority note ("not", text
   ``not_metni``) or not at all ("gizli"). Default: "tam".
-* ``oncelikli_oldugu``: when this rule fires for a missing band, the listed
-  rules are shown for the same band later, as "daha düşük olasılık".
+* ``oncelikli_oldugu``: when this rule fires for a band (a missing band, or an
+  extra band for K1's adjacent-sum condition), the listed rules are shown for
+  the same band later, as "daha düşük olasılık".
 * ``gosterim: bilgi``: an information note, not an explanation of a mismatch
   (e.g. an expected band that is two merged fragments).
 """
@@ -28,7 +29,7 @@ from typing import Any
 
 import yaml
 
-from digesttwin.compare.matching import ExpectedBand, MatchResult, ObservedBand
+from digesttwin.compare.matching import ExpectedBand, MatchResult, ObservedBand, within_tolerance
 from digesttwin.enzymes import resolve_enzyme
 from digesttwin.exceptions import ConfigError, DigestTwinError
 from digesttwin.image.calibration import Calibration
@@ -100,10 +101,18 @@ class Evidence:
     """Observation behind a fired condition, split per missing band where that matters (band bp or None)."""
 
     parts: tuple[tuple[float | None, str], ...]
+    # optional: text for a subset of the bands (used when a higher-priority rule takes some of them), so that the
+    # text of the whole set stays exactly as the condition wrote it
+    render: Callable[[tuple[float | None, ...]], str] | None = field(default=None, compare=False)
 
     @property
     def text(self) -> str:
-        return "; ".join(dict.fromkeys(t for _, t in self.parts))
+        return self.text_for(tuple(b for b, _ in self.parts))
+
+    def text_for(self, bands: tuple[float | None, ...]) -> str:
+        if self.render is not None:
+            return self.render(bands)
+        return "; ".join(dict.fromkeys(t for b, t in self.parts if b in bands))
 
 
 ConditionFn = Callable[[Context, Mapping[str, Any]], "str | Evidence | None"]  # evidence when the condition holds
@@ -137,13 +146,84 @@ def _extra_where(ctx: Context, where: str) -> tuple[list[ObservedBand], float, f
     return (hits, lo, hi) if hits else None
 
 
+def _between_text(bps: list[float], lo: float, hi: float) -> str:
+    return (f"Beklenmeyen bant(lar) {', '.join(_bp(b) for b in bps)} bp, beklenen en küçük ({_bp(lo)} bp) ile "
+            f"en büyük ({_bp(hi)} bp) bant arasında")
+
+
 def extra_between(ctx: Context, p: Mapping[str, Any]) -> str | None:
     r = _extra_where(ctx, "arasinda")
     if r:
         hits, lo, hi = r
-        return (f"Beklenmeyen bant(lar) {', '.join(_bp(o.bp) for o in hits)} bp, beklenen en küçük ({_bp(lo)} bp) ile "
-                f"en büyük ({_bp(hi)} bp) bant arasında")
+        return _between_text([o.bp for o in hits], lo, hi)  # type: ignore[misc]
     return None
+
+
+def adjacent_pairs(digest: DigestResult) -> list[tuple[int, int]]:
+    """Index pairs of fragments that are neighbours on the map: (i, i+1); on circular DNA also (last, first).
+
+    Fragments are listed in map order (start position). A circular DNA with two fragments has one pair."""
+    n = len(digest.fragments)
+    pairs = [(i, i + 1) for i in range(n - 1)]
+    if digest.circular and n >= 3:
+        pairs.append((n - 1, 0))
+    return pairs
+
+
+def _sum_matches(ctx: Context, band_bp: float) -> list[tuple[int, int]]:
+    """Adjacent fragment pairs whose summed length is within the matching tolerance of ``band_bp`` (closest first)."""
+    d = ctx.digest
+    frags = d.fragments  # type: ignore[union-attr]
+    hits = [(a, b) for a, b in adjacent_pairs(d)  # type: ignore[arg-type]
+            if within_tolerance(frags[a].length + frags[b].length, band_bp, ctx.match.tolerance_pct)]
+    return sorted(hits, key=lambda ab: abs(band_bp - frags[ab[0]].length - frags[ab[1]].length))
+
+
+def extra_between_or_adjacent_sum(ctx: Context, p: Mapping[str, Any]) -> Evidence | None:
+    """K1: an extra band between the smallest and the largest expected band (as fazla_bant_arada), OR an extra band
+    within the matching tolerance of the summed length of two fragments that are neighbours on the map.
+
+    The second condition needs the fragment order (ctx.digest); without it only the first condition is used.
+    Three or more fragments are not summed. Evidence parts are keyed by the extra band, so a rule listed in
+    ``oncelikli_oldugu`` (K3) is shown for the same extra band as a lower-probability explanation."""
+    expected = [e.bp for e in ctx.expected_all]
+    extra = [o for o in ctx.match.extra if o.bp is not None]
+    if not expected or not extra:
+        return None
+    lo, hi = min(expected), max(expected)
+    phrase = str(p.get("toplam_metni") or "").strip()
+    between = {o.bp for o in extra if lo < o.bp < hi}  # type: ignore[operator]
+    sums: dict[float, list[tuple[int, int]]] = {}
+    d = ctx.digest
+    if d is not None and len(d.fragments) >= 2:
+        for o in extra:
+            hits = _sum_matches(ctx, o.bp)  # type: ignore[arg-type]
+            if hits:
+                sums[o.bp] = hits  # type: ignore[index]
+    if not between and not sums:
+        return None
+    cuts = {c.position: c for c in d.cut_sites} if d is not None else {}
+
+    def sum_text(bp: float) -> str:
+        frags = d.fragments  # type: ignore[union-attr]
+        items = []
+        for a, b in sums[bp]:
+            fa, fb = frags[a], frags[b]
+            cut = cuts.get(fa.end)
+            where = f" (aradaki kesim: {fa.end}. baz, {', '.join(cut.enzymes)})" if cut else ""
+            items.append(f"{_bp(fa.length)} + {_bp(fb.length)} = {_bp(fa.length + fb.length)} bp{where}")
+        return f"{_bp(bp)} bp ≈ " + " veya ".join(items) + (f"; {phrase}" if phrase else "")
+
+    def render(bands: tuple[float | None, ...]) -> str:
+        texts = []
+        inside = [b for b in bands if b in between]
+        if inside:
+            texts.append(_between_text(inside, lo, hi))  # type: ignore[arg-type]
+        texts += [sum_text(b) for b in bands if b in sums]  # type: ignore[arg-type]
+        return "; ".join(texts)
+
+    order = [o.bp for o in extra if o.bp in between or o.bp in sums]
+    return Evidence(tuple((b, render((b,))) for b in order), render)
 
 
 def extra_below_with_expected_seen(ctx: Context, p: Mapping[str, Any]) -> str | None:
@@ -157,11 +237,16 @@ def extra_below_with_expected_seen(ctx: Context, p: Mapping[str, Any]) -> str | 
     return None
 
 
-def extra_above(ctx: Context, p: Mapping[str, Any]) -> str | None:
+def extra_above(ctx: Context, p: Mapping[str, Any]) -> Evidence | None:
+    """Condition unchanged; the evidence is keyed by extra band (text of the whole set as before), so K1 can take a band."""
     r = _extra_where(ctx, "ustunde")
     if r:
         hits, _, hi = r
-        return f"Beklenmeyen bant(lar) {', '.join(_bp(o.bp) for o in hits)} bp, beklenen en büyük banttan ({_bp(hi)} bp) büyük"
+
+        def render(bands: tuple[float | None, ...]) -> str:
+            return f"Beklenmeyen bant(lar) {', '.join(_bp(b) for b in bands)} bp, beklenen en büyük banttan ({_bp(hi)} bp) büyük"  # type: ignore[arg-type]
+
+        return Evidence(tuple((o.bp, render((o.bp,))) for o in hits), render)
     return None
 
 
@@ -338,6 +423,7 @@ CONDITIONS: dict[str, ConditionFn] = {
     "eksik_bant_var": missing_bands,
     "fazla_bant_var": extra_bands,
     "fazla_bant_arada": extra_between,
+    "fazla_bant_arada_veya_komsu_toplam": extra_between_or_adjacent_sum,
     "fazla_bant_altta_beklenenler_var": extra_below_with_expected_seen,
     "fazla_bant_ustte": extra_above,
     "metilasyon_ortusmesi": methylation_block,
@@ -460,6 +546,7 @@ def run_rules(rules: RuleBase, ctx: Context) -> ExpertResult:
             for band, _text in ev.parts:
                 if band is not None:
                     claimed.setdefault(target, {})[band] = rule.id
+    extra_bps = {o.bp for o in ctx.match.extra}
     full, lower, notes, info = [], [], [], []
     for rule, show, ev in fired:
         if rule.display == DISPLAY_INFO:
@@ -469,13 +556,14 @@ def run_rules(rules: RuleBase, ctx: Context) -> ExpertResult:
             notes.append(Finding(rule, ev.text, LEVEL_NOTE, rule.note_text))
             continue
         taken = claimed.get(rule.id, {})
-        keep = tuple(pt for pt in ev.parts if pt[0] not in taken)
-        moved = tuple(pt for pt in ev.parts if pt[0] in taken)
+        keep = tuple(b for b, _ in ev.parts if b not in taken)
+        moved = tuple(b for b, _ in ev.parts if b in taken)
         if keep:
-            full.append(Finding(rule, Evidence(keep).text))
+            full.append(Finding(rule, ev.text_for(keep)))
         if moved:
-            by = ", ".join(sorted({taken[b] for b, _ in moved}))
-            lower.append(Finding(rule, Evidence(moved).text, LEVEL_LOWER,
-                                 f"aynı eksik bant için {by} daha olası; bu açıklama daha düşük olasılıkla"))
+            by = ", ".join(sorted({taken[b] for b in moved}))
+            kind = "fazla" if all(b in extra_bps for b in moved) else "eksik"
+            lower.append(Finding(rule, ev.text_for(moved), LEVEL_LOWER,
+                                 f"aynı {kind} bant için {by} daha olası; bu açıklama daha düşük olasılıkla"))
     findings = tuple(full + lower + notes + info)
     return ExpertResult(findings, None if (full or lower) else NONE_FIRED, rules.inactive, ctx.dna_source)
