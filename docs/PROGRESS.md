@@ -1147,3 +1147,21 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Kontrol (halkasal): EcoRI, PstI, HindIII (22 parça), BamHI (28 parça) makaledeki listelerle birebir aynı; toplam 10 000.
   Örnekler 100 / 100 / 74.0; GA değişmedi. Kullanıcının uygulamada denemesi: pHAPE HindIII 99.2 (9/1/0).
 - Menü testi güncellendi: `test_ui_tab4.py` (Modül 4 merdiven listesi 5 → 6). Testler: 513 passed.
+
+## Beyaz zeminli (koyu bantlı) jeller: "Bantlar koyu renkli" kutusu (dal: `arayuz-lila`)
+
+- Sorun: V16.1'e her zaman dosyadaki ham değerler gidiyordu; "Ters çevirme" ayarı yalnız ekran görüntüsünü ve bant
+  ölçümünü etkiliyordu. Koyu bantlı fotoğrafta (pHAPE) maske bantların arasını işaretliyordu.
+- Denenen ve geri alınan: otomatik ters çevirme kararını modele de uygulamak. 47 val + 25 harici GelGenie jelinde
+  toplam F1 0,7995 → 0,7734 (val 0,855 → 0,850; harici 0,706 → 0,641). 72 jelin hepsi gerçekte açık bantlı (maskeye göre);
+  otomatik karar 4'ünü koyu sandı (matthew_gels/237.tif, 262.tif; external_gels/Picture3.jpg, Picture5.jpg) ve bu 4'te
+  F1 0,682 → 0. Karar kuralı gereği uygulanmadı.
+- Uygulanan (seçenek A, `digesttwin/image/unet_bands.py: network_input`): model ters çevrilmiş görüntüyü (dosyanın değer
+  aralığında, max + min − değer) YALNIZ kullanıcı "Ters çevir"i seçince alır. "Otomatik" ve "Çevirme"de girdi aynı.
+- Modül 4 (`ui/tab4.py`): jelin altında "Bantlar koyu renkli (beyaz zemin)" kutusu = gelişmiş ayardaki "Ters çevirme:
+  Ters çevir" (ikisi aynı değeri gösterir). Yeni fotoğrafta "Ters çevir" seçiliyse kalkar. Otomatik tespit "koyu bant"
+  derse ve kutu işaretli değilse jelin üstünde bilgi notu; kendiliğinden bir şey değiştirmez.
+- Kontrol: yanılan 4 jel + rastgele 4 jelde (seed 0) model girdisi ve bant listesi eskisiyle birebir aynı. pHAPE kırpılmış
+  + kutu = pHAPE ters + kutusuz (HindIII 2 şerit 10 + 9; BamHI 4 şerit 54; konumlar aynı). Örnekler 100 / 100 / 74.0;
+  pBAD24 6/21, 1_Thermo 12/218, ppsu 7/63.
+- Yeni testler: `tests/test_dark_bands.py` (5).

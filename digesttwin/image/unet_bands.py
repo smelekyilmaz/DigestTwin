@@ -125,9 +125,18 @@ def network_input(gray: np.ndarray, settings: PreprocessSettings, unet: UnetSett
     if method == METHOD_V16:
         if raw is None:
             raise ValueError("V16.1 için ham görüntü (raw) gerekli")
-        return (geometry(model_gray(raw), settings),
-                "kırpılmış/döndürülmüş ham görüntü (dosyadaki değerler; ters çevirme, jel bölgesi doldurma, medyan, "
-                "CLAHE ve 0–1 ölçekleme yok; ölçeklemeyi model kendisi yapar)")
+        image = geometry(model_gray(raw), settings)
+        if settings.invert != "on":  # "auto" and "off": the file values, unchanged
+            return (image,
+                    "kırpılmış/döndürülmüş ham görüntü (dosyadaki değerler; ters çevirme, jel bölgesi doldurma, medyan, "
+                    "CLAHE ve 0–1 ölçekleme yok; ölçeklemeyi model kendisi yapar)")
+        # Only when the user chose "Ters çevir" (dark bands on a light background): flip within the file's own value
+        # range, so the network sees light bands. The automatic decision is not used here: on GelGenie images it
+        # took 4 of 72 light-band gels for dark ones (see docs/PROGRESS.md).
+        return (float(image.max()) + float(image.min()) - image,
+                "kırpılmış/döndürülmüş ham görüntü, elle seçilen 'Ters çevir' ile dosyanın değer aralığında ters "
+                "çevrildi (bantlar açık renkli; jel bölgesi doldurma, medyan, CLAHE ve 0–1 ölçekleme yok; ölçeklemeyi "
+                "model kendisi yapar)")
     if unet.input == "raw" and settings.crop is None and not settings.rotate_deg:
         return gray, "ham gri görüntü"
     if unet.input == "processed_no_median":

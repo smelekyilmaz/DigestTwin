@@ -54,6 +54,10 @@ EDIT_KEYS = (LANE_ROWS, BAND_ROWS, MAP_ROWS)
 NO_LADDER = "Merdiven yok (kalibrasyon pasif)"
 NO_MAP = "eşleme yok"
 INVERT_LABELS = {"auto": "Otomatik", "on": "Ters çevir", "off": "Çevirme"}
+INVERT_KEY = "gel4_invert"
+DARK_BANDS_KEY = "gel4_dark_bands"  # checkbox under the gel: same value as INVERT_KEY == "on"
+DARK_BANDS_LABEL = "Bantlar koyu renkli (beyaz zemin)"
+DARK_BANDS_HINT = "Bu fotoğrafta bantlar koyu, zemin açık mı? Öyleyse 'Bantlar koyu renkli' kutusunu işaretle."
 MODULE_NOTE = (
     "Bu modül fotoğraftan bant konumu ölçer. bp tahmini yalnızca merdivenle kalibrasyon aralığında verilir; "
     "aralık dışı bantlara bp yazılmaz. Yoğunluk göreli bir ölçüdür (en güçlü bant = 1), DNA miktarı değildir."
@@ -91,6 +95,9 @@ def set_image(state, data: bytes, name: str, label: GelLabel | None, origin: str
     if prev is None or image_hash(prev["data"]) != image_hash(data):
         for key in EDIT_KEYS:
             state.pop(key, None)
+        if state.get(INVERT_KEY) == "on" or state.get(persist_key(INVERT_KEY)) == "on":
+            for key in (INVERT_KEY, persist_key(INVERT_KEY), DARK_BANDS_KEY):  # a new photo starts unticked
+                state.pop(key, None)
         invalidate_result(state, REALGEL, None)
 
 
@@ -198,15 +205,40 @@ def _image_section(cfg: ImageConfig, change_box=None) -> None:
         st.rerun()  # switch from the upload card to the result layout
 
 
+def _dark_bands_changed(default_invert: str) -> None:
+    """Checkbox callback: ticked = "Ters çevir"; unticked = back to the default (normally "Otomatik")."""
+    value = "on" if st.session_state.get(DARK_BANDS_KEY) else (default_invert if default_invert != "on" else "auto")
+    st.session_state[INVERT_KEY] = value
+    _remember(INVERT_KEY, value)
+
+
+def _dark_bands_checkbox(cfg: ImageConfig) -> None:
+    """Under the gel: the easy-to-find form of "Ters çevir" (the model then gets the flipped image). It always shows
+    the current value of the advanced setting, and changing it changes that setting."""
+    _widget(INVERT_KEY, cfg.preprocess.invert, list(INVERT_LABELS))
+    st.session_state[DARK_BANDS_KEY] = st.session_state[INVERT_KEY] == "on"
+    st.checkbox(DARK_BANDS_LABEL, key=DARK_BANDS_KEY, on_change=_dark_bands_changed, args=(cfg.preprocess.invert,),
+                help="Beyaz zemin üstünde siyah bantlı fotoğraflar için. İşaretlenince görüntü ters çevrilir ve modele "
+                     "bantlar açık renkli olacak şekilde verilir (gelişmiş ayarlardaki 'Ters çevirme: Ters çevir' ile "
+                     "aynı). Yeni fotoğraf yüklenince işaret kalkar.")
+
+
+def dark_bands_hint(settings: PreprocessSettings, auto_inverted: bool) -> bool:
+    """Show the hint only when the automatic check says "dark bands" and the box is not ticked. It changes nothing."""
+    return settings.invert == "auto" and auto_inverted
+
+
 def _preprocess_settings(cfg: ImageConfig, shape: tuple[int, int]) -> PreprocessSettings:
     base = cfg.preprocess
     h, w = shape
     with st.container(border=True):
         st.markdown("**Ön işleme ayarları** (orijinal görüntü değişmez)")
         c1, c2, c3, c4 = st.columns(4)
-        _widget("gel4_invert", base.invert, list(INVERT_LABELS))
-        invert = c1.radio("Ters çevirme", list(INVERT_LABELS), format_func=INVERT_LABELS.get, key="gel4_invert")
-        _remember("gel4_invert", invert)
+        _widget(INVERT_KEY, base.invert, list(INVERT_LABELS))
+        invert = c1.radio("Ters çevirme", list(INVERT_LABELS), format_func=INVERT_LABELS.get, key=INVERT_KEY,
+                          help=f"'Ters çevir' = '{DARK_BANDS_LABEL}' kutusu; yalnız bu seçimde model ters çevrilmiş "
+                               "görüntüyü alır. 'Otomatik' yalnızca ekrandaki görüntüyü ve bant ölçümünü etkiler.")
+        _remember(INVERT_KEY, invert)
         _widget("gel4_median", base.median_ksize, [0, 3, 5])
         median = c2.selectbox("Medyan filtre", [0, 3, 5], key="gel4_median", format_func=lambda k: "kapalı" if k == 0 else f"{k}×{k}")
         _remember("gel4_median", median)
@@ -728,6 +760,8 @@ def render() -> None:
                     st.markdown("\n".join(f"- {d}" for d in info["details"]))
         st.caption("Bant tablosu ve düzeltme ayarları aşağıda, tam genişlikte.")
 
+    with gel_tint:
+        _dark_bands_checkbox(cfg)  # read before the settings below, so both show the same value in this run
     with advanced:
         chosen = _band_method(cfg.unet, notes)
         settings = _preprocess_settings(cfg, img.shape)
@@ -816,6 +850,8 @@ def render() -> None:
             shown = tint_mask(rgb, processed.image, mask)
     with gel_slot:
         st.subheader("İşaretli jel", anchor=False)
+        if dark_bands_hint(settings, processed.inverted):
+            st.info(DARK_BANDS_HINT, icon=":material/info:")
         st.image(shown, width=display_width(shown.shape),
                  caption=f"Şeritler (mavi; merdiven sarı) ve bantlar (otomatik camgöbeği, manuel pembe)"
                          f"{'; kırmızı: model maskesi' if shown is not rgb else ''} · {_caption(analysis)}")
