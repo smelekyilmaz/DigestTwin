@@ -40,3 +40,18 @@ sequences:
     topology_note: "halkasal (FASTA başlığı [topology=circular]; 4361 bp)"
     genbank_notu: "NEB pBR322 haritası başlığı: 'GenBank Accession #: J01749'."
     genbank_notu_kaynagi: "NEB pBR322 haritası, https://www.neb.com/~/media/NebUs/Page%20Images/Tools%20and%20Resources/Interactive%20Tools/DNA%20Sequences%20and%20Maps/pBR322_map.pdf"
+  # 2026-12-28: pBAD24 örnek deneyinin dizisi (ui/examples.py, Ilosvai vd., 2023) referans listesine de eklendi.
+  - file: "pBAD24_X81837.1.fasta"
+    name: "pBAD24 cloning vector"
+    accession: "X81837.1"
+    download_date: "TODO: Merve kaynaktan dolduracak"
+    source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/X81837.1"
+    topology_note: "halkasal (plazmid; 4542 bp; topoloji FASTA'dan okunmaz, uygulamada seçilir)"
+  # 2026-12-28: NCBI E-utilities efetch ile indirildi (rettype=fasta); dosya değiştirilmedi.
+  # GenBank LOCUS satırı: "MW286254  17987 bp  DNA  linear  PHG 31-DEC-2021".
+  - file: "TSP_MW286254.1.fasta"
+    name: "Staphylococcus phage TSP, complete genome"
+    accession: "MW286254.1"
+    download_date: "2026-12-28"
+    source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/MW286254.1"
+    topology_note: "doğrusal (GenBank LOCUS: linear; 17 987 bp; topoloji FASTA'dan okunmaz, uygulamada seçilir)"

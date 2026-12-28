@@ -382,7 +382,8 @@ def render() -> None:
             st.error(f"Enzim kataloğu yüklenemedi: {exc}")
             return
         by_name = {e.name: e for e in catalog.enzymes}
-        outside = outside_catalog(st.session_state.get(TAB1_ENZYMES) or [], by_name)
+        manual = {e.name: e for e in catalog.manual}  # selectable by hand only; not used by Module 02
+        outside = {**manual, **outside_catalog(st.session_state.get(TAB1_ENZYMES) or [], {**by_name, **manual})}
         options = [*by_name, *outside]
         _restore("enzymes", options)
         infos = {**by_name, **outside}
@@ -396,9 +397,9 @@ def render() -> None:
             help="Tablodaki işaretlerle aynı seçimdir; buradan da eklenip çıkarılabilir.",
         )
         if outside:
-            st.caption(f"{', '.join(outside)}: {OUTSIDE_CATALOG}. Bir örnek deneyden geldi; kesim Bio.Restriction'daki "
-                       "tanıma dizisiyle hesaplanır. Optimizasyon (02) yalnızca katalogdaki 10 enzimi kullanır; "
-                       "metilasyon bilgisi olmadığı için metilasyon kuralı bu enzim için çalışmaz.")
+            st.caption(f"{', '.join(outside)}: {OUTSIDE_CATALOG}. Yalnızca burada elle seçilir; kesim Bio.Restriction'daki "
+                       f"tanıma dizisiyle hesaplanır. Optimizasyon (02) yalnızca katalogdaki {len(by_name)} enzimi kullanır; "
+                       "metilasyon bilgisi olmadığı için metilasyon kuralı bu enzimler için çalışmaz.")
         _remember("enzymes", selected)
         if catalog.missing_entries:
             st.caption(f"Katalogda {len(catalog.missing_entries)} kayıt eksik veri: TODO: Merve kaynaktan dolduracak.")

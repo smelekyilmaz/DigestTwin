@@ -1122,3 +1122,18 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   içeriği değişmedi). Kural belgesi (`docs/RAPOR_SAYILARI.md`) K5 satırı güncellendi.
 - Yeni testler: `test_expert_rules.py` (3: halkasal 1 kesim → K5 yok; halkasal 2 kesim + tüm boyda tek bant → K5;
   doğrusal 1 kesim + tüm boyda tek bant → K5), `test_ui_lila3.py` (1: bilgi satırının koşulu).
+
+## Eksik veriler: elle seçilen enzimler, pBAD24/TSP referans dizileri, λ/HindIII merdiveni (dal: `arayuz-lila`)
+
+- `config/enzymes.yaml`: yeni `elle_secilebilir` listesi (ClaI, NcoI, VspI). Yalnızca Modül 1'de "katalog dışı"
+  etiketiyle aranır ve seçilir; tanıma dizisi ve kesim Bio.Restriction'dan (VspI AT^TAAT, ClaI AT^CGAT, NcoI C^CATGG).
+  Optimizasyon (Modül 2) 10 enzimle kalır (`Catalog.names` değişmedi; uzay 175). Metilasyon: NEB tablosu açılamadı
+  (403) → TODO: Merve kaynaktan dolduracak; metilasyon kuralı bu enzimlerde çalışmaz.
+- `data/sequences/sequences.yaml`: pBAD24 (X81837.1, 4542 bp, halkasal; indirme tarihi TODO) ve Staphylococcus phage
+  TSP (MW286254.1, 17 987 bp, GenBank LOCUS: linear; NCBI efetch, 2026-12-28) eklendi.
+- `config/ladders.yaml`: "Lambda DNA/HindIII (λ cI857ind1 Sam7)" 23130…125 bp (8 bant). Üretici bp listesi bu
+  oturumda okunamadı; kaynak alanı türetmeyi yazar (NC_001416.1 HindIII + NEB haritasındaki 37584 ek kesimi; kodla
+  hesaplandı, birebir uyuşuyor). TODO: Merve üretici belgesiyle doğrulayacak.
+- Kontroller: pBAD24 HindIII+VspI 3406 + 1136; ClaI ve VspI tek başına 1 parça (4542). TSP NcoI+EcoRI 9111, 5724,
+  3072, 80 bp (makale ≈ 9.1, 5.7, 3.0, 0.1 kb). Örnekler 100 / 100 / 74.0; GA EcoRI 0.40, XbaI+EcoRI 0.95.
+- Menü testi güncellendi: `test_ui_tab4.py` (Modül 4 merdiven listesi 4 → 5 seçenek). Testler: 513 passed.

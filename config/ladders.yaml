@@ -13,6 +13,13 @@ ladders:
     source: "Thermo Fisher kılavuzu Pub. No. MAN0013004 Rev. D.00 (26 Temmuz 2019), https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0013004_GeneRuler_1kb_DNALadder_250ug_UG.pdf; erişim 2026-12-26"
     bands_bp: [10000, 8000, 6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1000, 750, 500, 250]
     notes: "14 bant; referans bantlar 6000, 3000, 1000 (kılavuzdaki ifade: 'three reference bands')"
+
+  # 2026-12-28: test sırasında eksik çıktı. Üretici sayfaları (NEB N3012, Thermo SM0101) bu oturumda bp listesini
+  # vermedi (403 / liste yok). Değerler kullanıcının verdiği listedir ve aşağıdaki kaynaklı hesapla birebir uyuşur.
+  # TODO: Merve üretici belgesiyle (NEB N3012 veya Thermo SM0101 ürün bilgi sayfası) doğrulayacak.
+  - name: "Lambda DNA/HindIII (λ cI857ind1 Sam7)"
+    source: "NC_001416.1 (NCBI) HindIII kesimi + NEB Lambda haritasındaki ek HindIII kesimi (37584; ticari λ cI857ind1 Sam7), https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf; kodla hesaplandı 2026-12-28 (docs/PROGRESS.md, λ/HindIII 7/8 parça notu); üretici bp listesi henüz kontrol edilmedi"
+    bands_bp: [23130, 9416, 6557, 4361, 2322, 2027, 564, 125]
 # Kayıt biçimi:
 #   - name: "<merdiven adı>"
 #     source: "<üretici belgesi / katalog no>"

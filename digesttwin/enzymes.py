@@ -67,6 +67,9 @@ class Catalog:
     enzymes: tuple[EnzymeInfo, ...]
     missing_entries: tuple[int, ...]  # 1-based entry numbers still marked TODO
     methylation_source: str = ""
+    # "elle_secilebilir": selectable by hand in Module 01 only; never part of `enzymes`/`names`,
+    # so the optimisation (Module 02) keeps using the catalogue above.
+    manual: tuple[EnzymeInfo, ...] = ()
 
     @property
     def names(self) -> list[str]:
@@ -100,5 +103,18 @@ def load_catalog(path: str | Path = DEFAULT_CATALOG) -> Catalog:
             raise ConfigError(f"{path.name}: {info.name} katalogda birden fazla kez var.")
         seen.add(info.name)
         enzymes.append(info)
+    manual: list[EnzymeInfo] = []
+    for index, entry in enumerate(data.get("elle_secilebilir") or [], start=1):
+        name = (entry or {}).get("name")
+        if not name or _is_todo(name):
+            continue
+        try:
+            info = enzyme_info(str(name), source=str(entry.get("source", "")), methylation=entry.get("metilasyon"))
+        except EnzymeError as exc:
+            raise ConfigError(f"{path.name}, elle_secilebilir kayıt {index}: {exc}") from exc
+        if info.name in seen:
+            raise ConfigError(f"{path.name}: {info.name} katalogda birden fazla kez var.")
+        seen.add(info.name)
+        manual.append(info)
     return Catalog(enzymes=tuple(enzymes), missing_entries=tuple(missing),
-                   methylation_source=str(data.get("metilasyon_kaynagi") or ""))
+                   methylation_source=str(data.get("metilasyon_kaynagi") or ""), manual=tuple(manual))

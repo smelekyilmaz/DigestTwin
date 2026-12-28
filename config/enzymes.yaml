@@ -38,3 +38,17 @@ enzymes:
   - name: KpnI
     source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
     metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "duyarlı değil"}
+# Yalnızca Modül 1'de elle seçilebilen enzimler (2026-12-28; test sırasında eksik çıktılar).
+# Optimizasyon (Modül 2: GA, rastgele ve tam arama) bu listeyi KULLANMAZ; yukarıdaki 10 enzimle çalışır.
+# Tanıma dizisi ve kesim konumu yine Bio.Restriction'dan okunur (Biopython 1.88 ile doğrulandı).
+# Metilasyon: NEB tablosu bu oturumda açılamadı (HTTP 403); TODO = bilinmiyor, metilasyon kuralı tetiklenmez.
+elle_secilebilir:
+  - name: ClaI
+    source: "Bio.Restriction (Biopython 1.88); elle seçim için eklendi (TSP/pBAD24 testleri, 2026-12-28)"
+    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
+  - name: NcoI
+    source: "Bio.Restriction (Biopython 1.88); elle seçim için eklendi (TSP fajı testi, 2026-12-28)"
+    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
+  - name: VspI
+    source: "Bio.Restriction (Biopython 1.88); pBAD24 örneğiyle aynı tanım (Ilosvai vd., 2023, IJMS 24:14190: HindIII + VspI)"
+    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
