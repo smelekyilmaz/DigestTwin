@@ -20,6 +20,13 @@ ladders:
   - name: "Lambda DNA/HindIII (λ cI857ind1 Sam7)"
     source: "NC_001416.1 (NCBI) HindIII kesimi + NEB Lambda haritasındaki ek HindIII kesimi (37584; ticari λ cI857ind1 Sam7), https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf; kodla hesaplandı 2026-12-28 (docs/PROGRESS.md, λ/HindIII 7/8 parça notu); üretici bp listesi henüz kontrol edilmedi"
     bands_bp: [23130, 9416, 6557, 4361, 2322, 2027, 564, 125]
+
+  # 2026-12-28: pHAPE testi için eklendi. Promega ürün sayfası ve ürün bilgi belgesi bu oturumda açılamadı (HTTP 404);
+  # bp değerleri kullanıcının verdiği listedir, üretici belgesiyle KARŞILAŞTIRILMADI.
+  # TODO: Merve Promega G2101 ürün bilgi belgesiyle doğrulayacak (yoğun/referans bantlar dahil).
+  - name: "Promega 100 bp DNA Ladder (G2101)"
+    source: "Kullanıcı tarafından verildi (2026-12-28); Promega üretici belgesi okunamadı (404), değerler doğrulanmadı"
+    bands_bp: [1500, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
 # Kayıt biçimi:
 #   - name: "<merdiven adı>"
 #     source: "<üretici belgesi / katalog no>"

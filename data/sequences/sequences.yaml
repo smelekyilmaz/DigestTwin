@@ -55,3 +55,14 @@ sequences:
     download_date: "2026-12-28"
     source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/MW286254.1"
     topology_note: "doğrusal (GenBank LOCUS: linear; 17 987 bp; topoloji FASTA'dan okunmaz, uygulamada seçilir)"
+  # 2026-12-28: NCBI E-utilities efetch ile indirildi (rettype=fasta); dosya değiştirilmedi.
+  # GenBank LOCUS satırı: "OQ538031  10000 bp  DNA  circular SYN 10-JUL-2023". Kayıt "UNVERIFIED" etiketli
+  # (GenBank COMMENT: "GenBank staff is unable to verify sequence and/or annotation").
+  - file: "pHAPE_OQ538031.1.fasta"
+    name: "Cloning vector pHAPE"
+    accession: "OQ538031.1"
+    download_date: "2026-12-28"
+    source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/OQ538031.1 ; makale: Allen vd., 2023, Biology Methods and Protocols, DOI 10.1093/biomethods/bpad015"
+    topology_note: "halkasal (GenBank LOCUS: circular; 10 000 bp; topoloji FASTA'dan okunmaz, uygulamada seçilir)"
+    bilgi_notu: "GenBank kaydı 'UNVERIFIED' etiketlidir: NCBI dizi ve açıklamayı doğrulamamıştır."
+    bilgi_notu_kaynagi: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/OQ538031.1"

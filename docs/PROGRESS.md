@@ -1137,3 +1137,13 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Kontroller: pBAD24 HindIII+VspI 3406 + 1136; ClaI ve VspI tek başına 1 parça (4542). TSP NcoI+EcoRI 9111, 5724,
   3072, 80 bp (makale ≈ 9.1, 5.7, 3.0, 0.1 kb). Örnekler 100 / 100 / 74.0; GA EcoRI 0.40, XbaI+EcoRI 0.95.
 - Menü testi güncellendi: `test_ui_tab4.py` (Modül 4 merdiven listesi 4 → 5 seçenek). Testler: 513 passed.
+
+## pHAPE referans dizisi ve Promega 100 bp merdiveni (dal: `arayuz-lila`)
+
+- `data/sequences/sequences.yaml`: pHAPE (OQ538031.1, 10 000 bp, GenBank LOCUS: circular; NCBI efetch, 2026-12-28;
+  makale Allen vd., 2023, DOI 10.1093/biomethods/bpad015). GenBank kaydı "UNVERIFIED" etiketli; Modül 1 bilgi notunda yazar.
+- `config/ladders.yaml`: "Promega 100 bp DNA Ladder (G2101)" 1500…100 bp (11 bant). Promega belgesi açılamadı (404);
+  değerler kullanıcıdan, doğrulanmadı. TODO: Merve üretici belgesiyle doğrulayacak.
+- Kontrol (halkasal): EcoRI, PstI, HindIII (22 parça), BamHI (28 parça) makaledeki listelerle birebir aynı; toplam 10 000.
+  Örnekler 100 / 100 / 74.0; GA değişmedi. Kullanıcının uygulamada denemesi: pHAPE HindIII 99.2 (9/1/0).
+- Menü testi güncellendi: `test_ui_tab4.py` (Modül 4 merdiven listesi 5 → 6). Testler: 513 passed.
