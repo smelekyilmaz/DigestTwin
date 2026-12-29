@@ -46,7 +46,7 @@ def test_saved_file_holds_only_ladder_information() -> None:
 
 def test_saved_entries_use_known_ladders_and_their_bands() -> None:
     catalog, ladders = load_exhibit_gels(), load_ladders()
-    assert len(catalog.gels) == 5 and catalog.max_shift_px == 5
+    assert len(catalog.gels) == 6 and catalog.max_shift_px == 5
     for gel in catalog.gels:
         ladder = ladders.get(gel.ladder)
         assert ladder is not None, gel.ladder
@@ -153,3 +153,13 @@ def test_phape_hindiii_saved_mapping_ticks_dark_bands() -> None:
     assert at.session_state[INVERT_KEY] == "on"
     assert [bp for _, bp in analysis.calibration.points] == [1500, 1000, 900, 800, 700, 600, 500, 400, 300, 200]
     assert EXHIBIT_NOTE in [i.value for i in at.info]
+
+
+def test_akr1c3_saved_mapping_applied_without_the_1000_bp_band() -> None:
+    at = _open("akr1c3_ham.png")
+    analysis = at.session_state[f"{REALGEL}_result"]
+    assert at.selectbox(key="gel4_ladder").value == "100 bp merdiven, markası yazılmamış (1000-100 arası)"
+    assert analysis.lanes[analysis.ladder_lane].name == "Şerit 1"
+    assert EXHIBIT_NOTE in [i.value for i in at.info]
+    assert [bp for _, bp in analysis.calibration.points] == [900, 800, 700, 600, 500, 400, 300, 200, 100]
+    assert len(analysis.lane_bands(analysis.ladder_lane)) == 9  # no band added

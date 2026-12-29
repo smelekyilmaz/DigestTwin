@@ -99,3 +99,18 @@ jeller:
       - {y: 169.61, bp: 750}
       - {y: 227.80, bp: 500}
       - {y: 323.28, bp: 250}
+  - ad: "akr1c3_ham.png"  # 1215×680; yalnız bu bilgisayardaki dosyanın SHA-256'sı (2026-12-30)
+    sha256: ["152932f56f3046fbaeca28b04312d72c5bb148d005cb1add69adb0fdefa84727"]
+    merdiven: "100 bp merdiven, markası yazılmamış (1000-100 arası)"
+    merdiven_seridi: "Şerit 1"
+    bantlar_koyu: false
+    esleme:  # 1000 bp bandını model bulamadı; elle eklenmedi
+      - {y: 248.46, bp: 900}
+      - {y: 258.58, bp: 800}
+      - {y: 269.59, bp: 700}
+      - {y: 282.55, bp: 600}
+      - {y: 297.85, bp: 500}
+      - {y: 314.57, bp: 400}
+      - {y: 332.98, bp: 300}
+      - {y: 355.16, bp: 200}
+      - {y: 380.00, bp: 100}

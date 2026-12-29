@@ -1233,3 +1233,25 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   Şerit 2 99.2 (9/1/0), pHAPE BamHI Şerit 2 52.6 (11/3/3), VDR Şerit 9 b tipi BsmI 100.0 (1/0/0), BCO2 Şerit 3 A tipi
   SduI 81.3 (1/0/0); atlanan değer yok. Örnekler 100 / 100 / 74.0; GA değişmedi.
 - Testler: `tests/test_exhibit_gels.py` (10; görüntü isteyen 2 test görüntü yoksa atlanır).
+
+## İnsan AKR1C3 AleI (rs12529 C/G) gerçek jel verileri, 5. sergi deneyi (dal: `arayuz-lila`)
+
+- Kaynak: Shaon vd., 2025, PLoS ONE, DOI 10.1371/journal.pone.0318079, Şekil 1 ve S1 ham jel. Hesaplama, model, eşik,
+  puan değişmedi.
+- Dizi: NCBI NC_000010.11 (GRCh38.p14, kromozom 10; efetch 4500001–5600000, 2026-12-30). F 5094273–5094293 (+) ve
+  R 5094702–5094722 (−) birebir. Ürün 5094273–5094722, + zincir, 450 bp (makale 450). Ürün AKR1C3 geninin içinde
+  (NCBI Gene 8644: 5048781–5107686). AKR1C1, AKR1C2 ve AKR1C4 de indirilen bölgede; ≤3 uyumsuzlukla başka F eşleşmesi
+  yok, R'nin tek başka eşleşmesi 5134935 (+, 3 uyumsuzluk, gen dışı, karşısında F yok). Kromozomun geri kalanı ve
+  başka kromozomlar aranmadı.
+- Varyant: rs12529 = NC_000010.11:g.5094459 (dbSNP, referans C), ürünün 187. bazı, AleI yerinin (CACNNNNGTG) 3. bazı.
+  Veri tabanı dizisi C tipi: AleI 189 + 261 (makale 261 + 189). G tipi yalnız bu baz C → G yapılarak üretildi: 450,
+  kesilmez. İkisi doğrusal, `deneylerde_kullan: false`.
+- `config/enzymes.yaml` `elle_secilebilir`: AleI (CACNNNNGTG; Bio.Restriction; makalede AleI-v2). GA 10 enzimle kalır.
+  Metilasyon TODO.
+- `config/ladders.yaml`: "100 bp merdiven, markası yazılmamış (1000-100 arası)" 1000…100. Makale markayı belirtmiyor;
+  Şekil 1'de yalnızca 700, 500 ve 100 yazılı, diğer boylar 100 bp aralığından çıkarıldı.
+- `config/sergi_jelleri.yaml`: akr1c3_ham.png (1215×680, SHA-256 bu bilgisayardaki dosyadan), Şerit 1, koyu değil,
+  9 bant 900…100 (248.46…380.00). Uygulama Şerit 1'de tam bu 9 bandı buluyor; 1000 bp bandı bulunmadı, eklenmedi.
+- Kontrol: önceki puanlar 100 / 99.2 / 52.6 / 100 / 81.3, örnekler 100 / 100 / 74.0 değişmedi.
+- Testler: `tests/test_exhibition_akr1c3.py` (5), `test_exhibit_gels.py` (+1 görüntü testi; görüntü yoksa atlanır),
+  menü testi `test_ui_tab4.py` (merdiven listesi 8 → 9).

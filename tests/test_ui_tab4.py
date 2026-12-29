@@ -85,8 +85,9 @@ def test_test_ladder_not_offered_for_real_labelled_image() -> None:
     options = at.selectbox(key="gel4_ladder").options
     # only sourced ladders from config/ladders.yaml, never the synthetic test ladder
     assert TEST_LADDER_NAME not in options and options[0] == NO_LADDER
-    sourced = ("N0550", "10787018", "SM0311", "Lambda DNA/HindIII", "G2101", "Meridian", "DL2000")
-    assert [o for o in options[1:] if any(s in o for s in sourced)] == options[1:] and len(options) == 8
+    sourced = ("N0550", "10787018", "SM0311", "Lambda DNA/HindIII", "G2101", "Meridian", "DL2000",
+               "markası yazılmamış")
+    assert [o for o in options[1:] if any(s in o for s in sourced)] == options[1:] and len(options) == 9
     table = _result_table(at)
     assert table is not None and table["Tahmini bp"].isna().all()  # no ladder chosen -> no bp
     assert "SENTETİK görüntü" not in _text(at)

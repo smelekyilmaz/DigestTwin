@@ -41,6 +41,12 @@ ladders:
   - name: "Takara DL2000 (2000-100 arası)"
     source: "Takara Bio, DL2000 DNA Marker (Cat. 3427A) veri sayfası, https://www.takarabio.com/documents/User%20Manual/3427A/3427A_DS.v1901Da.pdf (100, 250, 500, 750, 1000, 2000 bp); kullanıcı doğruladı (2026-12-29)"
     bands_bp: [2000, 1000, 750, 500, 250, 100]
+
+  # 2026-12-30: insan AKR1C3 jeli (Shaon vd., 2025, PLoS ONE, Şekil 1 ve S1 ham jel) için.
+  - name: "100 bp merdiven, markası yazılmamış (1000-100 arası)"
+    source: "Shaon vd., 2025, PLoS ONE, DOI 10.1371/journal.pone.0318079, Şekil 1: makale markayı belirtmiyor; bp değerleri kullanıcıdan"
+    bands_bp: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
+    notes: "Makale markayı belirtmiyor; Şekil 1'de yalnızca 700, 500 ve 100 yazılı, diğer boylar 100 bp aralığından çıkarıldı."
 # Kayıt biçimi:
 #   - name: "<merdiven adı>"
 #     source: "<üretici belgesi / katalog no>"

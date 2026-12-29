@@ -43,6 +43,9 @@ enzymes:
 # Tanıma dizisi ve kesim konumu yine Bio.Restriction'dan okunur (Biopython 1.88 ile doğrulandı).
 # Metilasyon: NEB tablosu bu oturumda açılamadı (HTTP 403); TODO = bilinmiyor, metilasyon kuralı tetiklenmez.
 elle_secilebilir:
+  - name: AleI
+    source: "Bio.Restriction (Biopython 1.88); elle seçim için eklendi (insan AKR1C3 rs12529 testi, Shaon vd., 2025; makalede AleI-v2, aynı tanıma dizisi CACNNNNGTG; 2026-12-30)"
+    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
   - name: BsmI
     source: "Bio.Restriction (Biopython 1.88); elle seçim için eklendi (VDR rs1544410 testi, Fondjo vd., 2024, 2026-12-29)"
     metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}

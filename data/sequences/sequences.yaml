@@ -124,3 +124,31 @@ sequences:
     topology_note: "doğrusal (PCR ürünü; 443 bp)"
     bilgi_notu: "VERİ TABANI DİZİSİ: tavuk BCO2 SduI PCR ürünü, NC_052555.1:6172353–6172795 (GRCg7b, − zincir, F → R yönü), değiştirilmedi; 259. baz G (G tipi, SduI keser). A tipi dizi bundan tek baz (G → A) değiştirilerek üretildi. YSD-F primeri dizide bir baz farkla bulundu; 443 bp (makale 444)."
     bilgi_notu_kaynagi: "NCBI NC_052555.1 ve XM_417929.6"
+  # 2026-12-30: insan AKR1C3, AleI (rs12529 C/G) PCR ürünü. Shaon vd., 2025, PLoS ONE, DOI 10.1371/journal.pone.0318079, Şekil 1.
+  # Kaynak dizi: NCBI NC_000010.11 (GRCh38.p14, kromozom 10; efetch 4500001–5600000, 2026-12-30). Primerler:
+  #   F TGCAATTTTCTCCACAGACCA  -> 5094273–5094293 (+ zincir), birebir
+  #   R AAGCAGTACGTGACCATAGGA  -> 5094702–5094722 (− zincir), birebir
+  #   AKR1C1 (4963415–4983283), AKR1C2 (4987775–5018000), AKR1C3 (5048781–5107686) ve AKR1C4 (5196837–5218949) bu
+  #   bölgede; ≤3 uyumsuzlukla başka F eşleşmesi yok, R'nin tek başka eşleşmesi 5134935 (+, 3 uyumsuzluk, gen dışı,
+  #   karşısında F yok). Kromozomun geri kalanı ve başka kromozomlar aranmadı.
+  # Ürün AKR1C3 geni içinde, + zincir, F → R yönünde: 450 bp (makale 450).
+  # Varyant: rs12529 = NC_000010.11:g.5094459 (dbSNP; referans C), ürünün 187. bazı. Bu baz AleI yerinin (CACNNNNGTG,
+  #   185–194) üçüncü bazı. Veri tabanı dizisi C tipidir (kesilir: 189 + 261); G tipi bu bazın G yapılmasıyla üretildi.
+  - file: "AKR1C3_AleI_kesilir_NC_000010.11_5094273-5094722.fasta"
+    deneylerde_kullan: false  # sergi dizisi: yalnız Modül 1 listesinde; deneyler (exp1, exp4) kullanmaz
+    name: "AKR1C3 AleI, C tipi (kesilir)"
+    accession: "NC_000010.11:5094273-5094722 (+)"
+    download_date: "2026-12-30"
+    source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/NC_000010.11 ; dbSNP rs12529, https://www.ncbi.nlm.nih.gov/snp/rs12529 ; makale: Shaon vd., 2025, PLoS ONE, DOI 10.1371/journal.pone.0318079"
+    topology_note: "doğrusal (PCR ürünü; 450 bp)"
+    bilgi_notu: "VERİ TABANI DİZİSİ: insan AKR1C3 rs12529 PCR ürünü, NC_000010.11:5094273–5094722 (GRCh38, + zincir, F → R yönü), değiştirilmedi; 187. baz (rs12529) C (C tipi, AleI keser: 189 + 261). G tipi dizi bundan tek baz (C → G) değiştirilerek üretildi. İki primer de dizide birebir; 450 bp."
+    bilgi_notu_kaynagi: "NCBI NC_000010.11 ve dbSNP rs12529 (NC_000010.11:g.5094459C>G)"
+  - file: "AKR1C3_AleI_kesilmez_NC_000010.11_5094273-5094722_187G.fasta"
+    deneylerde_kullan: false  # sergi dizisi: yalnız Modül 1 listesinde; deneyler (exp1, exp4) kullanmaz
+    name: "AKR1C3 AleI, G tipi (kesilmez)"
+    accession: "NC_000010.11:5094273-5094722 (+), 187. baz C>G"
+    download_date: "2026-12-30"
+    source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/NC_000010.11 ; dbSNP rs12529, https://www.ncbi.nlm.nih.gov/snp/rs12529 ; makale: Shaon vd., 2025, PLoS ONE, DOI 10.1371/journal.pone.0318079"
+    topology_note: "doğrusal (PCR ürünü; 450 bp)"
+    bilgi_notu: "ÜRETİLMİŞ DİZİ: insan AKR1C3 rs12529 PCR ürünü (NC_000010.11:5094273–5094722, + zincir) içinde yalnız 187. baz C → G değiştirildi (G tipi, AleI kesmez; 450 bp). Bu baz rs12529'dur (NC_000010.11:g.5094459). Veri tabanındaki (GRCh38) dizi C tipidir."
+    bilgi_notu_kaynagi: "NCBI NC_000010.11 ve dbSNP rs12529"
