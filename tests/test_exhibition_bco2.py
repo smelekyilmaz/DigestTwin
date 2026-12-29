@@ -51,4 +51,4 @@ def test_sduI_is_selectable_by_hand_but_not_in_the_catalogue() -> None:
 def test_takara_dl2000_ladder_values() -> None:
     ladder = load_ladders().get("Takara DL2000 (2000-100 arası)")
     assert ladder is not None and ladder.bands_bp == (2000, 1000, 750, 500, 250, 100)
-    assert "doğrulanmadı" in ladder.source
+    assert "3427A_DS.v1901Da.pdf" in ladder.source and "doğrulanmadı" not in ladder.source

@@ -1,0 +1,101 @@
+# Sergi jelleri: kayıtlı merdiven eşlemeleri (Modül 04). YALNIZCA merdiven bilgisi: puan, beklenen bant, DNA veya
+# enzim YAZILMAZ. Yüklenen dosyanın SHA-256 değeri buradaysa ilk açılışta merdiven adı, merdiven şeridi,
+# "Bantlar koyu renkli" kutusu ve elle eşleme tablosu doldurulur; kullanıcı hepsini değiştirebilir.
+# Eşleme y değerine göre en yakın BULUNAN banda yapılır (en fazla en_fazla_kayma_px); karşılığı olmayan değer
+# atlanır ve ekranda yazılır. Yeni bant asla eklenmez. bp: "yok" = bu bant eşlenmez.
+#
+# sha256: ilk değer bu bilgisayardaki dosyanın SHA-256'sı (2026-12-29 hesaplandı; uygulama bu dosyada merdiven y
+# değerlerini aşağıdaki listeyle birebir aynı buldu). İkinci değer kullanıcının verdiği SHA-256'dır; bu bilgisayardaki
+# hiçbir dosyayla eşleşmedi (doğrulanmadı), aynı görüntünün başka bir kaydı için tutuldu.
+# y değerleri varsayılan ayarlarla (V16.1, bantlar_koyu ayarıyla) işlenmiş görüntüdeki satırlardır (px).
+source: "Kullanıcının elle yaptığı merdiven eşlemeleri (2026-12-29); pHAPE HindIII y değerleri uygulamadan okundu"
+en_fazla_kayma_px: 5
+jeller:
+  - ad: "pbad24_sol_kirpilmis.png"
+    sha256: ["ca523283a7ba502b3e4e7345d39cc85698c2c0ebf62a60267be83f3c7bfb7c54",
+             "04b538d1bbaa8512343944fe5fa4d9129d7590e9c5be7c93b21ed3bb609f7ae8"]
+    merdiven: "Thermo Scientific GeneRuler 1 kb DNA Ladder (SM0311)"
+    merdiven_seridi: "Şerit 6"
+    bantlar_koyu: false
+    esleme:
+      - {y: 137.11, bp: 10000}
+      - {y: 173.59, bp: 8000}
+      - {y: 232.77, bp: 6000}
+      - {y: 274.23, bp: 5000}
+      - {y: 332.42, bp: 4000}
+      - {y: 371.99, bp: 3500}
+      - {y: 420.03, bp: 3000}
+      - {y: 472.60, bp: 2500}
+      - {y: 541.71, bp: 2000}
+      - {y: 606.51, bp: yok}
+      - {y: 628.39, bp: 1500}
+      - {y: 713.65, bp: yok}
+      - {y: 740.59, bp: 1000}
+      - {y: 812.19, bp: 750}
+  - ad: "phape_bamhi_kirpilmis.png"
+    sha256: ["5f6cc53c50527b82b8f5d424a3257bea01623e227df2b72fcf4b4a7f2b338273",
+             "2bf911da964574945394f0e0f26fc5a333b1c8acbc5c49cdea4825a1b9a6fb18"]
+    merdiven: "Promega 100 bp DNA Ladder (G2101)"
+    merdiven_seridi: "Şerit 1"
+    bantlar_koyu: true
+    esleme:
+      - {y: 134.80, bp: 1500}
+      - {y: 237.47, bp: 1000}
+      - {y: 278.30, bp: 900}
+      - {y: 322.09, bp: 800}
+      - {y: 371.29, bp: 700}
+      - {y: 431.96, bp: 600}
+      - {y: 511.00, bp: 500}
+      - {y: 603.34, bp: 400}
+      - {y: 730.00, bp: 300}
+      - {y: 907.81, bp: 200}
+      - {y: 1146.02, bp: yok}
+      - {y: 1173.21, bp: 100}
+  - ad: "phape_hindiii_kirpilmis.png"
+    sha256: ["78e36ca41b609786a002ea790db1b060570ec7ace65df7db1c6c1af3309f16c0",
+             "e0828893646dcd1d220208d2f66dfce53a6a3eb783f5d030be6713298e7db1b5"]
+    merdiven: "Promega 100 bp DNA Ladder (G2101)"
+    merdiven_seridi: "Şerit 1"
+    bantlar_koyu: true
+    esleme:  # y: uygulamanın bulduğu 10 bant (2026-12-29); bp: kullanıcının verdiği sıra (yukarıdan aşağıya)
+      - {y: 334.70, bp: 1500}
+      - {y: 503.92, bp: 1000}
+      - {y: 552.80, bp: 900}
+      - {y: 607.50, bp: 800}
+      - {y: 667.75, bp: 700}
+      - {y: 738.41, bp: 600}
+      - {y: 824.20, bp: 500}
+      - {y: 922.12, bp: 400}
+      - {y: 1049.42, bp: 300}
+      - {y: 1212.35, bp: 200}
+  - ad: "vdr_tam.png"
+    sha256: ["f58d933d04c48bc65560af1aba59b9bc72c00796e95e540de7beac34f5de2002",
+             "c4935c66eefebeccd45eace92442bf3b77e3e5c0045d8179e570034944954d80"]
+    merdiven: "Meridian 100 bp (1000-100 arası)"
+    merdiven_seridi: "Şerit 13"
+    bantlar_koyu: false
+    esleme:
+      - {y: 66.98, bp: yok}
+      - {y: 97.81, bp: yok}
+      - {y: 133.24, bp: 1000}
+      - {y: 152.37, bp: 900}
+      - {y: 174.26, bp: 800}
+      - {y: 204.67, bp: 700}
+      - {y: 244.09, bp: 600}
+      - {y: 294.34, bp: 500}
+      - {y: 365.35, bp: 400}
+      - {y: 460.68, bp: 300}
+      - {y: 598.93, bp: 200}
+  - ad: "bco2_tam.png"
+    sha256: ["5136a665c02f9aa4a2bd91e729b812025c0eebb918882e39ebdc79ba8955d5df",
+             "2f15f0b84925ec14be682cbfe52b9d01dd65463b97bcbe4b81eb2f63018f5f8b"]
+    merdiven: "Takara DL2000 (2000-100 arası)"
+    merdiven_seridi: "Şerit 1"
+    bantlar_koyu: false
+    esleme:
+      - {y: 30.07, bp: 2000}
+      - {y: 66.31, bp: yok}
+      - {y: 126.77, bp: 1000}
+      - {y: 169.61, bp: 750}
+      - {y: 227.80, bp: 500}
+      - {y: 323.28, bp: 250}

@@ -152,6 +152,37 @@ def lane_tag(name: str) -> str:
     return name.translate(_ASCII).encode("ascii", "replace").decode("ascii").strip()[:12] or "?"
 
 
+def label_ladder(rgb: np.ndarray, lane: LaneBox, ladder_bands: Sequence[DetectedBand],
+                 pairs: Sequence[tuple[float, int]]) -> np.ndarray:
+    """Drawing only: write the mapped bp next to each ladder band ("–" if the band is not mapped).
+
+    ``pairs`` = (y, bp) used by the calibration. Text goes right of the ladder lane, or left of it when the lane is
+    at the right edge. The model input and all measurements are untouched (returns a new image).
+    """
+    import cv2
+
+    out = rgb.copy()
+    h, w = out.shape[:2]
+    scale = float(min(1.0, max(0.35, 0.45 * h / 900)))
+    thick = 1 if scale < 0.6 else 2
+    color = (255, 210, 0)
+    for band in ladder_bands:
+        bp = next((p for y, p in pairs if abs(y - band.y) < 0.01), None)
+        # OpenCV's font has no en dash: an unmapped band gets a drawn dash of the same width as "00".
+        text = "00" if bp is None else str(bp)
+        (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, thick)
+        x = int(lane.x1) + 5 if int(lane.x1) + 5 + tw < w else max(0, int(lane.x0) - 5 - tw)
+        yc = int(round(band.y))
+        if bp is None:
+            cv2.line(out, (x, yc), (x + tw, yc), (0, 0, 0), thick + 2, cv2.LINE_AA)
+            cv2.line(out, (x, yc), (x + tw, yc), color, thick, cv2.LINE_AA)
+            continue
+        y = int(round(band.y + th / 2))
+        cv2.putText(out, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thick + 2, cv2.LINE_AA)
+        cv2.putText(out, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, color, thick, cv2.LINE_AA)
+    return out
+
+
 def overlay(processed: np.ndarray, lanes: Sequence[LaneBox], bands: Sequence[DetectedBand],
             ladder_lane: int | None) -> np.ndarray:
     """RGB image with lane boxes and band marks (auto: cyan, manual: magenta, ladder lane: yellow box)."""

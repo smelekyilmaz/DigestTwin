@@ -1202,3 +1202,34 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Not: bu çalışmada geçici bir betikte `Bio.SeqIO` çağrılınca Windows Uygulama Denetimi `Bio.Align._aligncore` DLL'ini
   engelledi. Proje bu modülleri kullanmıyor (uygulama ve testler yüklemiyor); güvenlik ayarlarına dokunulmadı.
 - Testler: `tests/test_exhibition_bco2.py` (4); menü testi `test_ui_tab4.py` (merdiven listesi 7 → 8).
+
+## Modül 4: merdiven eşlemesi sergi için güvenli hale getirildi (dal: `arayuz-lila`)
+
+- Sorun: bco2_tam.png + Takara DL2000'de model merdivende silik bir lekeyi bant saydı (y 66.31, göreli yoğunluk 0.03),
+  100 bp bandını kaçırdı. Sayılar tesadüfen 6 = 6 olduğu için otomatik eşleme bir satır kaydı; ekran yine yeşil
+  "Kalibrasyon yapıldı" gösterdi. Hesaplama, model, eşikler, eşleme kuralı ve puanlama DEĞİŞMEDİ.
+- Uyarı (yalnız gösterim): otomatik eşlemede merdiven şeridindeki bir bandın alanı en parlak merdiven bandının
+  `calibration.faint_ladder_band_frac` (config/image.yaml, 0.10; model tercihi) katından azsa yeşil kutu yerine
+  turuncu "Merdiven otomatik eşlendi ama bir bant çok silik, eşlemeyi kontrol et." çıkar. Eşleme değiştirilmez.
+  Çıktığı yerler: bco2_tam ve pbad24_sol_kirpilmis (ikisi de kayıtlı eşleme olmadan, merdiven ve şerit elle seçilip
+  otomatik eşlenince). Çıkmadığı yerler: pBAD24 / uyumlu / sorunlu örnekleri, 1_Thermo (merdiven seçili değil),
+  pHAPE BamHI, pHAPE HindIII, VDR (sayılar farklı: otomatik eşleme yapılmıyor), kayıtlı eşlemeyle açılan 5 sergi jeli.
+- Merdiven etiketi (yalnız çizim, `analysis.label_ladder`): işaretli jelde her merdiven bandının yanına kalibrasyonda
+  kullanılan bp; eşlenmeyen banda çizgi (–). Model girdisi ve ölçümler değişmez.
+- Kayıtlı eşlemeler: `config/sergi_jelleri.yaml` + `digesttwin/image/exhibit.py`. Dosyanın SHA-256'sı listedeyse ilk
+  açılışta merdiven adı, merdiven şeridi, "Bantlar koyu renkli" kutusu ve elle eşleme tablosu doldurulur; kullanıcı
+  hepsini değiştirebilir. Eşleme y'ye göre en yakın BULUNAN banda (en fazla 5 px); karşılığı yoksa atlanır ve ekranda
+  yazılır; bant eklenmez. Dosyada puan, beklenen bant, DNA veya enzim yok.
+- SHA-256: kullanıcının verdiği 5 değer bu bilgisayardaki hiçbir dosyayla eşleşmedi. Aynı adlı dosyalarda (İndirilenler)
+  uygulamanın bulduğu merdiven y değerleri verilen listelerle birebir aynıydı; listeye önce bu dosyaların SHA-256'sı,
+  sonra kullanıcının değeri (doğrulanmadı) yazıldı.
+- pbad24_kirpilmis.png (sağ yarı) = pBAD24 hazır örneğinin görüntüsü (ilosvai2023_fig7_kirpilmis.png, aynı SHA-256).
+  Eşleme 12 bant, 10000…750 sırayla: 131.28→10000, 167.68→8000, 226.83→6000, 268.30→5000, 326.54→4000, 366.03→3500,
+  414.04→3000, 466.68→2500, 536.08→2000, 622.59→1500, 734.98→1000, 806.01→750. Sol yarının kullanıcı eşlemesiyle her
+  bant ~6 px sabit kaymayla örtüşüyor (sol yarıdaki 606.51 ve 713.65 lekeleri sağda bulunmadı); tutarlı.
+- Takara DL2000 kaynağı: Takara Bio 3427A veri sayfası (100, 250, 500, 750, 1000, 2000 bp), kullanıcı doğruladı;
+  TODO kaldırıldı. `test_exhibition_bco2.py::test_takara_dl2000_ladder_values` kaynak denetimi buna göre değişti.
+- Kontrol (ekran yolu, AppTest; kayıtlı eşlemeyle): pBAD24 sol Şerit 2 HindIII+VspI 100.0 (2/0/0), pHAPE HindIII
+  Şerit 2 99.2 (9/1/0), pHAPE BamHI Şerit 2 52.6 (11/3/3), VDR Şerit 9 b tipi BsmI 100.0 (1/0/0), BCO2 Şerit 3 A tipi
+  SduI 81.3 (1/0/0); atlanan değer yok. Örnekler 100 / 100 / 74.0; GA değişmedi.
+- Testler: `tests/test_exhibit_gels.py` (10; görüntü isteyen 2 test görüntü yoksa atlanır).

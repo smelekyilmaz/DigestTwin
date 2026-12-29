@@ -14,8 +14,9 @@ import streamlit as st
 
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.gel.ladders import Ladder, load_ladders
-from digesttwin.image.analysis import RealGelAnalysis, analyse, overlay
+from digesttwin.image.analysis import RealGelAnalysis, analyse, label_ladder, overlay
 from digesttwin.image.calibration import METHOD_LABELS, METHOD_SOUTHERN, METHODS, SOUTHERN_NOTE
+from digesttwin.image.exhibit import ExhibitGel, apply_saved_mapping, faint_ladder_bands, load_exhibit_gels
 from digesttwin.image.bands import DetectedBand, detect_bands, measure_band, normalise
 from digesttwin.image.labels import LABEL_SYNTHETIC, GelLabel, dump_label, parse_label
 from digesttwin.image.lanes import LaneBox, detect_lanes
@@ -57,6 +58,9 @@ INVERT_LABELS = {"auto": "Otomatik", "on": "Ters çevir", "off": "Çevirme"}
 INVERT_KEY = "gel4_invert"
 DARK_BANDS_KEY = "gel4_dark_bands"  # checkbox under the gel: same value as INVERT_KEY == "on"
 DARK_BANDS_LABEL = "Bantlar koyu renkli (beyaz zemin)"
+EXHIBIT_APPLIED = "gel4_exhibit_applied"  # SHA-256 of the image whose saved ladder settings were filled in
+EXHIBIT_NOTE = "Bu jel için kayıtlı merdiven eşlemesi kullanıldı. Bantlar ve puan şimdi hesaplandı."
+FAINT_NOTE = "Merdiven otomatik eşlendi ama bir bant çok silik, eşlemeyi kontrol et."
 DARK_BANDS_HINT = "Bu fotoğrafta bantlar koyu, zemin açık mı? Öyleyse 'Bantlar koyu renkli' kutusunu işaretle."
 MODULE_NOTE = (
     "Bu modül fotoğraftan bant konumu ölçer. bp tahmini yalnızca merdivenle kalibrasyon aralığında verilir; "
@@ -93,7 +97,7 @@ def set_image(state, data: bytes, name: str, label: GelLabel | None, origin: str
     prev = state.get(IMAGE_KEY)
     state[IMAGE_KEY] = {"data": data, "name": name, "label": label, "origin": origin}
     if prev is None or image_hash(prev["data"]) != image_hash(data):
-        for key in EDIT_KEYS:
+        for key in (*EDIT_KEYS, EXHIBIT_APPLIED):
             state.pop(key, None)
         if state.get(INVERT_KEY) == "on" or state.get(persist_key(INVERT_KEY)) == "on":
             for key in (INVERT_KEY, persist_key(INVERT_KEY), DARK_BANDS_KEY):  # a new photo starts unticked
@@ -103,6 +107,41 @@ def set_image(state, data: bytes, name: str, label: GelLabel | None, origin: str
 
 def go_to_compare(state) -> None:
     state["nav_module"] = "05 Karşılaştırma ve Uzman Sistem"
+
+
+def exhibit_entry(sha256: str) -> tuple[ExhibitGel | None, float]:
+    """Saved ladder settings of an exhibition gel (config/sergi_jelleri.yaml), found by the file's SHA-256."""
+    catalog = load_exhibit_gels()
+    return catalog.find(sha256), catalog.max_shift_px
+
+
+def apply_exhibit(state, entry: ExhibitGel, sha256: str) -> None:
+    """Fill in the saved ladder name, "Bantlar koyu renkli" box and "Elle eşle" once per image, before the widgets
+    are drawn (the ladder lane and the mapping table are filled where they are built). The user may change all."""
+    if state.get(EXHIBIT_APPLIED) == sha256:
+        return
+    values = {"gel4_ladder": entry.ladder, "gel4_manual_map": True}
+    if entry.dark_bands:
+        values[INVERT_KEY] = "on"
+    for key, value in values.items():
+        state[key] = value
+        state[persist_key(key)] = value
+    state[EXHIBIT_APPLIED] = sha256
+
+
+def saved_mapping_rows(entry: ExhibitGel, ladder: Ladder, ladder_ys: list[float],
+                       max_shift_px: float) -> tuple[list[dict], list[tuple[float, int | None]]]:
+    """Mapping-table rows from the saved mapping (one per FOUND ladder band) and the saved values that were skipped
+    (no found band within max_shift_px, or a bp the chosen ladder does not have)."""
+    applied = apply_saved_mapping(entry.mapping, ladder_ys, max_shift_px)
+    skipped = list(applied.skipped)
+    rows = []
+    for y, bp in applied.rows:
+        if bp is not None and bp not in ladder.bands_bp:
+            skipped.append((y, bp))
+            bp = None
+        rows.append({"y (px)": round(y, 2), "bp": NO_MAP if bp is None else str(bp)})
+    return rows, skipped
 
 
 def _display(img: LoadedImage) -> np.ndarray:
@@ -284,7 +323,8 @@ def _editor(df: pd.DataFrame, prefix: str, **kwargs) -> pd.DataFrame:
 
 def _lanes_section(cfg: ImageConfig, img: np.ndarray, label: GelLabel | None, proc_fp: str,
                    method: str = METHOD_CLASSIC, mask: np.ndarray | None = None,
-                   region: tuple[int, int, int, int] | None = None, notes=None) -> list[LaneBox]:
+                   region: tuple[int, int, int, int] | None = None, notes=None,
+                   ladder_lane: str | None = None) -> list[LaneBox]:
     notes = notes or st
     _widget("gel4_expected", len(label.lanes) if label else 0)
     expected = st.number_input("Beklenen şerit sayısı (0 = otomatik)", 0, 30, step=1, key="gel4_expected")
@@ -298,10 +338,15 @@ def _lanes_section(cfg: ImageConfig, img: np.ndarray, label: GelLabel | None, pr
                               if from_mask else "klasik yöntemle (sütun izdüşümü) bulundu."))
     for warning in result.warnings:
         notes.warning(warning)
-    auto_rows = [{"Şerit adı": lane.name, "x başlangıç": lane.x0, "x bitiş": lane.x1, "Merdiven": i == 0}
+    names_found = [lane.name for lane in result.lanes]
+    saved = ladder_lane if ladder_lane in names_found else None  # saved exhibition ladder lane, if found
+    if ladder_lane is not None and saved is None:
+        notes.warning(f"Kayıtlı merdiven şeridi ({ladder_lane}) bu görüntüde bulunamadı; ilk şerit merdiven sayıldı.")
+    auto_rows = [{"Şerit adı": lane.name, "x başlangıç": lane.x0, "x bitiş": lane.x1,
+                  "Merdiven": (lane.name == saved) if saved else i == 0}
                  for i, lane in enumerate(result.lanes)]
     base = payload_fingerprint([proc_fp, asdict(settings), method,
-                                asdict(cfg.unet) if from_mask else None])
+                                asdict(cfg.unet) if from_mask else None] + ([saved] if saved else []))
     rows = _rows_state(LANE_ROWS, base, auto_rows)
     w = img.shape[1]
     df = pd.DataFrame(rows, columns=["Şerit adı", "x başlangıç", "x bitiş", "Merdiven"])
@@ -535,8 +580,9 @@ def mapping_done_note(ladder: Ladder, mapping: list[tuple[float, int | None]] | 
             f"yapıldı ({max(bps)}–{min(bps)} bp).")
 
 
-def _mapping_editor(ladder: Ladder, ladder_ys: list[float], base: str) -> list[tuple[float, int | None]]:
-    auto_rows = [{"y (px)": round(y, 2), "bp": NO_MAP} for y in sorted(ladder_ys)]
+def _mapping_editor(ladder: Ladder, ladder_ys: list[float], base: str,
+                    initial: list[dict] | None = None) -> list[tuple[float, int | None]]:
+    auto_rows = initial if initial is not None else [{"y (px)": round(y, 2), "bp": NO_MAP} for y in sorted(ladder_ys)]
     rows = _rows_state(MAP_ROWS, base, auto_rows)
     options = [NO_MAP, *(str(b) for b in ladder.bands_bp)]
     edited = _editor(pd.DataFrame(rows, columns=["y (px)", "bp"]), "gel4_map",
@@ -677,12 +723,25 @@ def prepare_default_analysis(state, ladder_name: str | None = None,
     _store_mask(state, fp, mask)
     return analysis
 
-def _calibration_card(analysis: RealGelAnalysis, ladder: Ladder | None, done: str | None) -> None:
+def faint_auto_mapping(analysis: RealGelAnalysis, mapping, frac: float) -> bool:
+    """True when the ladder was mapped automatically (top-down, counts equal) and a mapped ladder band is much
+    fainter than the brightest ladder band. Warning only: the mapping is not changed."""
+    if mapping is not None or analysis.calibration is None or analysis.ladder_lane is None:
+        return False
+    return bool(faint_ladder_bands(analysis.lane_bands(analysis.ladder_lane), frac))
+
+
+def _calibration_card(analysis: RealGelAnalysis, ladder: Ladder | None, done: str | None,
+                      faint: bool = False) -> None:
     """Calibration part of the result card: done (range) or clearly not done, and why."""
     st.markdown("**Kalibrasyon**")
     if analysis.calibration is not None:
         lo, hi = analysis.calibration.bp_range
-        st.success(f"**Kalibrasyon yapıldı** · {lo}–{hi} bp aralığında. Bu aralık dışındaki bantlara bp yazılmaz.")
+        if faint:
+            st.warning(f"**{FAINT_NOTE}** · Kalibrasyon {lo}–{hi} bp aralığında yapıldı; merdiven bantlarının "
+                       "eşlemesini 'Düzeltme ve gelişmiş ayarlar' → Kalibrasyon bölümünde ('Elle eşle') kontrol edin.")
+        else:
+            st.success(f"**Kalibrasyon yapıldı** · {lo}–{hi} bp aralığında. Bu aralık dışındaki bantlara bp yazılmaz.")
         if done:
             st.info(done)
         if analysis.calibration.loo_failed:
@@ -696,6 +755,19 @@ def _calibration_card(analysis: RealGelAnalysis, ladder: Ladder | None, done: st
                    "'Düzeltme ve gelişmiş ayarlar' → Kalibrasyon bölümünde yapın.")
     else:
         st.warning(f"**Kalibrasyon yapılmadı** · {analysis.calibration_note}")
+
+
+def _exhibit_note(notes, saved_rows: list[dict], mapping: list[tuple[float, int | None]],
+                  skipped: list[tuple[float, int | None]]) -> None:
+    """Say that the saved mapping is in use (or was changed by hand) and list the saved values that were skipped."""
+    in_use = [(float(r["y (px)"]), None if r["bp"] == NO_MAP else int(r["bp"])) for r in saved_rows] == mapping
+    if in_use:
+        notes.info(EXHIBIT_NOTE, icon=":material/bookmark:")
+    else:
+        notes.caption("Kayıtlı merdiven eşlemesi bu jel için elle değiştirildi.")
+    if skipped:
+        text = ", ".join(f"y {y:.2f} px → {'yok' if bp is None else f'{bp} bp'}" for y, bp in skipped)
+        notes.warning(f"Kayıtlı eşlemede bulunan banda karşılık gelmeyen değerler atlandı (yeni bant eklenmedi): {text}.")
 
 
 def _method_box() -> None:
@@ -760,6 +832,9 @@ def render() -> None:
                     st.markdown("\n".join(f"- {d}" for d in info["details"]))
         st.caption("Bant tablosu ve düzeltme ayarları aşağıda, tam genişlikte.")
 
+    entry, max_shift = exhibit_entry(img.sha256)
+    if entry is not None:  # saved exhibition gel: fill in its ladder settings once (before the widgets are drawn)
+        apply_exhibit(st.session_state, entry, img.sha256)
     with gel_tint:
         _dark_bands_checkbox(cfg)  # read before the settings below, so both show the same value in this run
     with advanced:
@@ -788,7 +863,8 @@ def render() -> None:
     with advanced:
         st.caption(f"Kullanılan şerit ve bant tespit yöntemi: **{BAND_METHOD_LABELS[band_method]}**")
         st.markdown("**Şeritler**")
-        lanes = _lanes_section(cfg, processed.image, label, proc_fp, band_method, mask, processed.gel_region, notes)
+        lanes = _lanes_section(cfg, processed.image, label, proc_fp, band_method, mask, processed.gel_region, notes,
+                               entry.ladder_lane if entry else None)
         band_settings = _band_settings(cfg)
         bands = _bands_section(processed.image, lanes, band_settings, proc_fp, processed.gel_region,
                                band_method, mask, cfg.unet, notes)
@@ -818,9 +894,14 @@ def render() -> None:
             _remember("gel4_manual_map", manual)
             if analysis.needs_mapping or manual:
                 needs, count_note = analysis.needs_mapping, analysis.calibration_note
+                saved_rows, skipped = (saved_mapping_rows(entry, ladder, ladder_ys, max_shift)
+                                       if entry is not None and entry.ladder == ladder.name else (None, []))
                 mapping = _mapping_editor(ladder, ladder_ys,
-                                          payload_fingerprint([ladder.name, [round(y, 2) for y in ladder_ys]]))
+                                          payload_fingerprint([ladder.name, [round(y, 2) for y in ladder_ys]]),
+                                          saved_rows)
                 analysis = analyse(mapping=mapping, **common)
+                if saved_rows is not None:
+                    _exhibit_note(notes, saved_rows, mapping, skipped)
                 if needs:  # counts differ: red until the mapping is complete and the calibration is made
                     done = mapping_done_note(ladder, mapping, analysis)
                     if not done:
@@ -838,6 +919,9 @@ def render() -> None:
 
     # Drawing only: without a chosen ladder no lane is shown as the (yellow) ladder lane; the analysis is unchanged.
     rgb = overlay(processed.image, lanes, bands, analysis.ladder_lane if ladder is not None else None)
+    if ladder is not None and analysis.ladder_lane is not None:  # mapped bp beside each ladder band ("–": none)
+        pairs = analysis.calibration.points if analysis.calibration is not None else ()
+        rgb = label_ladder(rgb, lanes[analysis.ladder_lane], analysis.lane_bands(analysis.ladder_lane), pairs)
     shown = rgb
     if mask is not None:  # classic method: no mask, no option
         with gel_tint:
@@ -863,7 +947,7 @@ def render() -> None:
             k1.metric("Şerit sayısı", len(lanes))
             k2.metric("Bant sayısı", len(bands))
     with card_cal:
-        _calibration_card(analysis, ladder, done)
+        _calibration_card(analysis, ladder, done, faint_auto_mapping(analysis, mapping, cfg.faint_ladder_band_frac))
         st.markdown(f"**Yöntem:** {BAND_METHOD_LABELS[band_method]}")
     set_forward(lambda: st.button(  # drawn in the step row at the bottom of the page
         "Karşılaştırmaya gönder →", key="send_compare", type="primary", on_click=go_to_compare,

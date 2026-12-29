@@ -36,11 +36,10 @@ ladders:
     bands_bp: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
     notes: "Makale yalnızca '100 bp molecular ladder (Meridian Bioscience)' diyor; 1000'in üstündeki iki bandın boyu bilinmediği için kullanılmıyor."
 
-  # 2026-12-29: tavuk BCO2 jeli (Wang vd., 2023, Şekil 4) için. Takara sayfaları bu oturumda açılamadı (403 / 404 /
-  # taşınmış sayfa); bp değerleri kullanıcıdan, üretici belgesiyle KARŞILAŞTIRILMADI.
-  # TODO: Merve Takara DL2000 ürün belgesiyle doğrulayacak.
+  # 2026-12-29: tavuk BCO2 jeli (Wang vd., 2023, Şekil 4) için. bp değerleri Takara DL2000 veri sayfasıyla
+  # kullanıcı tarafından doğrulandı (6 bant: 2000, 1000, 750, 500, 250, 100 bp).
   - name: "Takara DL2000 (2000-100 arası)"
-    source: "Kullanıcı tarafından verildi (2026-12-29); Takara üretici belgesi okunamadı, değerler doğrulanmadı (TODO: Merve doğrulayacak)"
+    source: "Takara Bio, DL2000 DNA Marker (Cat. 3427A) veri sayfası, https://www.takarabio.com/documents/User%20Manual/3427A/3427A_DS.v1901Da.pdf (100, 250, 500, 750, 1000, 2000 bp); kullanıcı doğruladı (2026-12-29)"
     bands_bp: [2000, 1000, 750, 500, 250, 100]
 # Kayıt biçimi:
 #   - name: "<merdiven adı>"
