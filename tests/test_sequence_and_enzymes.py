@@ -117,3 +117,15 @@ def test_catalog_rejects_duplicates(tmp_path: Path) -> None:
 def test_resolve_rejects_non_enzyme_names(name: str) -> None:
     with pytest.raises(EnzymeError):
         resolve_enzyme(name)
+
+
+def test_experiments_use_only_the_original_references() -> None:
+    """Exhibition sequences ("deneylerde_kullan: false") stay selectable in Module 01 but never enter the experiments."""
+    from digesttwin.sequence_io import experiment_sequences
+
+    registry = Path(__file__).resolve().parents[1] / "data" / "sequences" / "sequences.yaml"
+    used = sorted(e.accession for e in experiment_sequences(registry))
+    assert used == ["NC_001416.1", "NEB pBR322 (09-MAY-2008)", "NEB pUC19 (09-MAY-2008)"]
+    offered = {e.accession for e in load_sequence_registry(registry)}
+    assert {"X81837.1", "MW286254.1", "OQ538031.1", "NG_008731.1:63335-64156",
+            "NG_008731.1:63335-64156, g.63980G>A"} <= offered

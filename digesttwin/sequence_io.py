@@ -102,6 +102,7 @@ class RegisteredSequence:
     source: str
     info_note: str = ""  # optional "bilgi_notu" shown in Module 01 (e.g. wild type vs commercial strain)
     info_source: str = ""  # its source ("bilgi_notu_kaynagi")
+    use_in_experiments: bool = True  # "deneylerde_kullan: false" = exhibition sequence, offered in Module 01 only
 
 
 def _is_todo(value: object) -> bool:
@@ -135,9 +136,16 @@ def load_sequence_registry(registry_path: str | Path) -> list[RegisteredSequence
                 source=str(entry.get("source", "")),
                 info_note=str(entry.get("bilgi_notu") or ""),
                 info_source=str(entry.get("bilgi_notu_kaynagi") or ""),
+                use_in_experiments=entry.get("deneylerde_kullan", True) is not False,
             )
         )
     return usable
+
+
+def experiment_sequences(registry_path: str | Path) -> list[RegisteredSequence]:
+    """Registry entries the experiment scripts use: exhibition sequences ("deneylerde_kullan: false") are left out,
+    so adding a sequence for the exhibition never changes an experiment's input."""
+    return [e for e in load_sequence_registry(registry_path) if e.use_in_experiments]
 
 
 def load_registered(entry: RegisteredSequence) -> SequenceRecord:

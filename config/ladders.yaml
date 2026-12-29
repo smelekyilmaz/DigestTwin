@@ -27,6 +27,14 @@ ladders:
   - name: "Promega 100 bp DNA Ladder (G2101)"
     source: "Kullanıcı tarafından verildi (2026-12-28); Promega üretici belgesi okunamadı (404), değerler doğrulanmadı"
     bands_bp: [1500, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
+
+  # 2026-12-29: VDR BsmI jeli (Fondjo vd., 2024) için. Makale yalnızca "100 bp molecular ladder (Meridian Bioscience)"
+  # diyor (kullanıcının aktarımı); katalog numarası ve üretici bp listesi yok. 100 bp adımlı 1000–100 değerleri
+  # kullanıcıdan. TODO: Merve üretici belgesi bulursa doğrulayacak.
+  - name: "Meridian 100 bp (1000-100 arası)"
+    source: "Fondjo vd., 2024, PLoS ONE, DOI 10.1371/journal.pone.0303778: yalnızca '100 bp molecular ladder (Meridian Bioscience)'; bp değerleri kullanıcıdan, üretici belgesiyle doğrulanmadı"
+    bands_bp: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
+    notes: "Makale yalnızca '100 bp molecular ladder (Meridian Bioscience)' diyor; 1000'in üstündeki iki bandın boyu bilinmediği için kullanılmıyor."
 # Kayıt biçimi:
 #   - name: "<merdiven adı>"
 #     source: "<üretici belgesi / katalog no>"

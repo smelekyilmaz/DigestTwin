@@ -29,7 +29,7 @@ if __package__ in (None, ""):
 import pandas as pd  # noqa: E402
 
 from digesttwin.digest import digest  # noqa: E402
-from digesttwin.sequence_io import load_fasta, load_sequence_registry  # noqa: E402
+from digesttwin.sequence_io import load_fasta, experiment_sequences  # noqa: E402
 from experiments.common import LABEL_REFERENCE, ROOT, out_dir, parser, waiting, write_csv, write_params  # noqa: E402
 
 NAME = "exp1"
@@ -107,7 +107,7 @@ def compare_map_row(row: pd.Series, record, label: str, circular: bool, enzymes:
 def compare_row(row: pd.Series) -> dict:
     path = ROOT / "data" / "sequences" / str(row["dna_dosyasi"]).strip()
     record = load_fasta(path)
-    registered = {e.file.resolve() for e in load_sequence_registry(ROOT / "data" / "sequences" / "sequences.yaml")}
+    registered = {e.file.resolve() for e in experiment_sequences(ROOT / "data" / "sequences" / "sequences.yaml")}
     label = LABEL_REFERENCE if path.resolve() in registered else "kullanıcı girdisi"
     circular = str(row["topoloji"]).strip().lower().startswith("halka")
     enzymes = [e.strip() for e in str(row["enzimler"]).split(";") if e.strip()]

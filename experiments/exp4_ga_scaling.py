@@ -32,7 +32,7 @@ from scipy.stats import rankdata, wilcoxon  # noqa: E402
 from digesttwin.optimize.baselines import exhaustive_search, random_search, space_size  # noqa: E402
 from digesttwin.optimize.fitness import CutIndex, Evaluator, load_fitness_config  # noqa: E402
 from digesttwin.optimize.ga import GAConfig, load_ga_config, run_ga  # noqa: E402
-from digesttwin.sequence_io import load_registered, load_sequence_registry  # noqa: E402
+from digesttwin.sequence_io import load_registered, experiment_sequences  # noqa: E402
 from experiments import catalogs  # noqa: E402
 from experiments.common import (  # noqa: E402
     LABEL_REFERENCE,
@@ -63,7 +63,7 @@ def synthetic_dna(length: int, seed: int) -> str:
 def dna_set(lengths, n_seeds: int, base_seed: int) -> list[dict]:
     items = [{"dna": f"sentetik_{length // 1000}kb_s{s}", "length": length, "seq": synthetic_dna(length, base_seed * 1000 + length + s),
               "label": LABEL_SYNTHETIC} for length in lengths for s in range(n_seeds)]
-    for entry in load_sequence_registry(ROOT / "data" / "sequences" / "sequences.yaml"):
+    for entry in experiment_sequences(ROOT / "data" / "sequences" / "sequences.yaml"):
         record = load_registered(entry)
         items.append({"dna": record.name, "length": len(record.sequence), "seq": record.sequence, "label": LABEL_REFERENCE})
     return items

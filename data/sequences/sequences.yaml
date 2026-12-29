@@ -9,6 +9,8 @@
 #     download_date: "YYYY-MM-DD"
 #     source: "NCBI Nucleotide, <tam URL>"   (NEB dizileri: "NEB, DNA Sequences and Maps Tool, <URL>")
 # NEB dizilerinde "accession" alanı NEB dosyasının kimliğidir (NCBI erişim numarası değil).
+# deneylerde_kullan: false -> sergi dizisi (2026-12-28 sonrası eklenenler). Modül 1'de seçilebilir; deney betikleri
+# (experiments/) bu kayıtları okumaz, böylece deney girdileri λ, pUC19 ve pBR322 ile aynı kalır.
 source: "TODO: Merve kaynaktan dolduracak"
 sequences:
   - file: "lambda_NC_001416.1.fasta"
@@ -42,6 +44,7 @@ sequences:
     genbank_notu_kaynagi: "NEB pBR322 haritası, https://www.neb.com/~/media/NebUs/Page%20Images/Tools%20and%20Resources/Interactive%20Tools/DNA%20Sequences%20and%20Maps/pBR322_map.pdf"
   # 2026-12-28: pBAD24 örnek deneyinin dizisi (ui/examples.py, Ilosvai vd., 2023) referans listesine de eklendi.
   - file: "pBAD24_X81837.1.fasta"
+    deneylerde_kullan: false  # sergi dizisi: yalnız Modül 1 listesinde; deneyler (exp1, exp4) kullanmaz
     name: "pBAD24 cloning vector"
     accession: "X81837.1"
     download_date: "TODO: Merve kaynaktan dolduracak"
@@ -50,6 +53,7 @@ sequences:
   # 2026-12-28: NCBI E-utilities efetch ile indirildi (rettype=fasta); dosya değiştirilmedi.
   # GenBank LOCUS satırı: "MW286254  17987 bp  DNA  linear  PHG 31-DEC-2021".
   - file: "TSP_MW286254.1.fasta"
+    deneylerde_kullan: false  # sergi dizisi: yalnız Modül 1 listesinde; deneyler (exp1, exp4) kullanmaz
     name: "Staphylococcus phage TSP, complete genome"
     accession: "MW286254.1"
     download_date: "2026-12-28"
@@ -59,6 +63,7 @@ sequences:
   # GenBank LOCUS satırı: "OQ538031  10000 bp  DNA  circular SYN 10-JUL-2023". Kayıt "UNVERIFIED" etiketli
   # (GenBank COMMENT: "GenBank staff is unable to verify sequence and/or annotation").
   - file: "pHAPE_OQ538031.1.fasta"
+    deneylerde_kullan: false  # sergi dizisi: yalnız Modül 1 listesinde; deneyler (exp1, exp4) kullanmaz
     name: "Cloning vector pHAPE"
     accession: "OQ538031.1"
     download_date: "2026-12-28"
@@ -66,3 +71,29 @@ sequences:
     topology_note: "halkasal (GenBank LOCUS: circular; 10 000 bp; topoloji FASTA'dan okunmaz, uygulamada seçilir)"
     bilgi_notu: "GenBank kaydı 'UNVERIFIED' etiketlidir: NCBI dizi ve açıklamayı doğrulamamıştır."
     bilgi_notu_kaynagi: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/OQ538031.1"
+  # 2026-12-29: insan VDR geni, BsmI (rs1544410) PCR amplikonu. Fondjo vd., 2024, PLoS ONE, DOI 10.1371/journal.pone.0303778 (CC BY).
+  # Kaynak dizi: NCBI RefSeqGene NG_008731.1 (efetch, 2026-12-29). Primerler (makaleden, kullanıcı aktardı):
+  #   R  CAACCAAGACTACAAGTACCGCGTCAGTGA  -> NG_008731.1 63335–63364, birebir (düz yön)
+  #   F  AACCAGCGGGAAGAGGTCAAGGG         -> ters tümleyeni 64135–64156'da, BİR baz farkla: primerde fazladan bir C
+  #      (primer ters tümleyeni CCCTTGACCTCTTCCCGCTGGTT, dizi CCCTTGACCTCTTCCGCTGGTT). Amplikon dizideki gibi alındı:
+  #      63335–64156 = 822 bp (primer dizisi uca eklenmedi; ürün primerle 823 bp olurdu).
+  # rs1544410: dbSNP (esummary, 2026-12-29) NG_008731.1:g.63980G>A/C/T (NC_000012.12:g.47846052C>A/G/T); amplikonda 646. baz.
+  # Veri tabanı bazı G -> BsmI yeri (GCATTC) var -> b tipi (kesilir). B tipi bu bazın A yapılmasıyla üretildi (tek fark).
+  - file: "VDR_BsmI_kesilmez_NG_008731.1_63335-64156_g63980A.fasta"
+    deneylerde_kullan: false  # sergi dizisi: yalnız Modül 1 listesinde; deneyler (exp1, exp4) kullanmaz
+    name: "VDR BsmI, B tipi (kesilmez)"
+    accession: "NG_008731.1:63335-64156, g.63980G>A"
+    download_date: "2026-12-29"
+    source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/NG_008731.1 ; dbSNP rs1544410, https://www.ncbi.nlm.nih.gov/snp/rs1544410 ; makale: Fondjo vd., 2024, DOI 10.1371/journal.pone.0303778"
+    topology_note: "doğrusal (PCR ürünü; 822 bp)"
+    bilgi_notu: "ÜRETİLMİŞ DİZİ: NG_008731.1'in 63335–64156 bölgesinde (VDR BsmI PCR ürünü) yalnız rs1544410 bazı G → A değiştirildi (B tipi, BsmI kesmez). Veri tabanındaki dizi b tipidir. Amplikon dizideki gibidir: F primeri dizide bir baz farkla (primerde fazladan bir C) bulundu; 822 bp."
+    bilgi_notu_kaynagi: "NCBI NG_008731.1 ve dbSNP rs1544410 (NG_008731.1:g.63980G>A)"
+  - file: "VDR_BsmI_kesilir_NG_008731.1_63335-64156.fasta"
+    deneylerde_kullan: false  # sergi dizisi: yalnız Modül 1 listesinde; deneyler (exp1, exp4) kullanmaz
+    name: "VDR BsmI, b tipi (kesilir)"
+    accession: "NG_008731.1:63335-64156"
+    download_date: "2026-12-29"
+    source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/NG_008731.1 ; dbSNP rs1544410, https://www.ncbi.nlm.nih.gov/snp/rs1544410 ; makale: Fondjo vd., 2024, DOI 10.1371/journal.pone.0303778"
+    topology_note: "doğrusal (PCR ürünü; 822 bp)"
+    bilgi_notu: "VERİ TABANI DİZİSİ: NG_008731.1'in 63335–64156 bölgesi (VDR BsmI PCR ürünü), değiştirilmedi; rs1544410 = G (b tipi, BsmI keser). B tipi dizi bundan tek baz (G → A) değiştirilerek üretildi. F primeri dizide bir baz farkla (primerde fazladan bir C) bulundu; 822 bp."
+    bilgi_notu_kaynagi: "NCBI NG_008731.1 ve dbSNP rs1544410 (NG_008731.1:g.63980G>A)"

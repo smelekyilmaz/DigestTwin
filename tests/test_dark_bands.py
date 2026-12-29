@@ -19,7 +19,7 @@ from tests.nav import goto_index
 from ui.tab4 import DARK_BANDS_HINT, DARK_BANDS_KEY, IMAGE_KEY, INVERT_KEY, dark_bands_hint
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
-T = 60
+T = 180  # slow machines: the model run in AppTest can take close to a minute
 UNET = load_image_config().unet
 
 

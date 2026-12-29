@@ -1165,3 +1165,24 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   + kutu = pHAPE ters + kutusuz (HindIII 2 şerit 10 + 9; BamHI 4 şerit 54; konumlar aynı). Örnekler 100 / 100 / 74.0;
   pBAD24 6/21, 1_Thermo 12/218, ppsu 7/63.
 - Yeni testler: `tests/test_dark_bands.py` (5).
+
+## VDR BsmI (rs1544410) gerçek jel verileri (dal: `arayuz-lila`)
+
+- Kaynak: Fondjo vd., 2024, PLoS ONE, DOI 10.1371/journal.pone.0303778 (CC BY). Hesaplama, model, eşik, puan değişmedi.
+- `config/enzymes.yaml` `elle_secilebilir`: BsmI (GAATGC, GAATG_CN^N; Bio.Restriction). GA 10 enzimle kalır (uzay 175).
+  Metilasyon: TODO: Merve kaynaktan dolduracak.
+- Dizi: NCBI RefSeqGene NG_008731.1 (efetch, 2026-12-29). R primeri 63335–63364 birebir; F primerinin ters tümleyeni
+  64135–64156'da bir baz farkla (primerde fazladan bir C). Amplikon dizideki gibi: 63335–64156 = 822 bp.
+  rs1544410 = NG_008731.1:g.63980 (dbSNP), amplikonda 646. baz. Veri tabanı bazı G → BsmI yeri var → b tipi.
+- `data/sequences/`: "VDR BsmI, b tipi (kesilir)" = veri tabanı dizisi (değiştirilmedi); "VDR BsmI, B tipi (kesilmez)" =
+  aynı dizide yalnız 646. baz G → A (üretilmiş dizi). Bu ayrım kayıtta ve Modül 1 bilgi notunda yazar. İkisi doğrusal.
+- `config/ladders.yaml`: "Meridian 100 bp (1000-100 arası)" 1000…100. Makale yalnızca "100 bp molecular ladder (Meridian
+  Bioscience)" diyor; 1000'in üstündeki iki bandın boyu bilinmediği için kullanılmıyor. Üretici belgesi doğrulanmadı.
+- Kontrol: B tipi 822 (makale 825); b tipi 646 + 176 (makale 650 + 175). Örnekler 100 / 100 / 74.0; GA değişmedi.
+- Menü testi güncellendi: `test_ui_tab4.py` (Modül 4 merdiven listesi 6 → 7).
+- Sergi dizileri deneylerden ayrıldı: `sequences.yaml`'da pBAD24, TSP, pHAPE ve iki VDR kaydı `deneylerde_kullan: false`.
+  Modül 1 listesinde seçilebilir kalırlar; deney betikleri (`exp1_nebcutter`, `exp4_ga_scaling`) yeni
+  `sequence_io.experiment_sequences` ile yalnızca λ, pUC19 ve pBR322'yi okur (28 Aralık öncesiyle aynı girdi).
+  Sebep: exp4 kayıtlı dizilerin hepsini kullanıyordu; deneyin 10 enzimlik kataloğundaki hiçbir enzim VDR B tipini
+  kesmediği için tam arama boş dönüp çöküyordu. Test: `test_sequence_and_enzymes.py` (1).
+- `test_dark_bands.py`: AppTest süre sınırı 60 → 180 s (yavaş bilgisayarda zaman aşımı; kontrol edilen şey aynı).
