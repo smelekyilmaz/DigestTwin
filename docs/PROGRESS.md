@@ -1255,3 +1255,29 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Kontrol: önceki puanlar 100 / 99.2 / 52.6 / 100 / 81.3, örnekler 100 / 100 / 74.0 değişmedi.
 - Testler: `tests/test_exhibition_akr1c3.py` (5), `test_exhibit_gels.py` (+1 görüntü testi; görüntü yoksa atlanır),
   menü testi `test_ui_tab4.py` (merdiven listesi 8 → 9).
+
+## Sergi öncesi 4 arayüz düzeltmesi (dal: `arayuz-lila`)
+
+- Hesaplama, model, eşikler, %10 boy toleransı ve puanlama değişmedi.
+- 2. sekme çökmesi: katalogdaki 10 enzimin hiçbiri DNA'yı kesmiyorsa (ör. AKR1C3 ürünü) tam arama `results[0]`'da
+  IndexError veriyordu; GA ve rastgele arama ise kesmeyen bir enzimi "en iyi" diye döndürüyordu. Şimdi üç yol da
+  (`run_ga`, `random_search`, `exhaustive_search`) ve `compare_methods` başta `require_a_cut` ile denetler ve yeni
+  `NoCuttingEnzymeError` verir. En az bir enzim kesiyorsa hiçbir şey değişmez. Ekran sonuç kartında sakin bilgi
+  kutusu gösterir ("Katalogdaki 10 enzimin hiçbiri bu DNA'yı kesmiyor; …"), önceki DNA'nın sonucunu siler; düğme
+  çökmez. Kayıtlı 12 dizi, k = 1, 2, 3: öneri var: λ, pUC19, pBR322, pBAD24, TSP, pHAPE; öneri yok (bilgi kutusu):
+  VDR ×2, BCO2 ×2, AKR1C3 ×2. Hiçbirinde çökme yok.
+- `test_ga_baselines.py::test_ga_catalog_of_one_enzyme_and_k_larger_than_catalog`: tek enzimlik katalog EcoRI'ydi ve
+  EcoRI test dizisini hiç kesmiyordu (GA onu yine de öneriyordu). Testin amacı (k > katalog → k = 1) kesen BamHI ile
+  korundu; EcoRI tek başına artık `NoCuttingEnzymeError` veriyor (aynı testte denetleniyor).
+- 4. sekme merdiven sayıları: sık bantlarda etiketler aşağı kaydırılıyor (en az bir yazı satırı arayla; alt kenarda
+  yukarı), kaydırılanlar ince çizgiyle banda bağlanıyor (`analysis.spread_labels`). Yalnız çizim.
+- 3. sekme merdiven adı: `config/ladders.yaml`'a isteğe bağlı `kisa_ad`; sanal jel merdiven şeridinde kısa adı yazar,
+  menü tam adı korur. Yarım kalan 5 ad: "100 bp merdiven", "NEB 1 kb Plus (N0550)", "Invitrogen 1 Kb Plus",
+  "GeneRuler 1 kb (SM0311)", "λ DNA/HindIII".
+- 4. sekme bilgi yazısı: "Model, merdivenin 10 bandından 9'unu buldu; eşleme elle yapıldı / kayıtlı eşleme
+  kullanıldı (… bp)." Kayıtlı eşlemedeki "eşleme yok" satırları bilerek bırakıldığı için artık eşlemeyi eksik
+  saydırmıyor: önceden VDR, pBAD24 sol gibi jellerde kalibrasyon yapılmış olsa da kırmızı "eşlemeyi yapın" uyarısı
+  çıkabiliyordu. Elle eşlemede eski kural aynı (eksik satır → kırmızı uyarı).
+- Kontrol: 100 / 99.2 / 52.6 / 100 / 81.3; örnekler 100 / 100 / 74.0; GA EcoRI 0.40, XbaI+EcoRI 0.95, 175.
+- Testler: `tests/test_ga_no_cut.py` (6), `test_exhibit_gels.py` (+2), `test_ladders.py` (+1), `test_examples.py`
+  (yazı güncellendi, +1 denetim), `test_ga_baselines.py` (yukarıdaki değişiklik).

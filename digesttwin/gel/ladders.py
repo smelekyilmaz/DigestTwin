@@ -22,6 +22,11 @@ class Ladder:
     name: str
     bands_bp: tuple[int, ...]  # sorted, largest first
     source: str
+    short_name: str = ""  # optional "kisa_ad": label drawn on the virtual gel (lane names are wrapped); "" = name
+
+    @property
+    def gel_label(self) -> str:
+        return self.short_name or self.name
 
 
 @dataclass(frozen=True)
@@ -59,5 +64,6 @@ def load_ladders(path: str | Path = DEFAULT_LADDERS) -> LadderCatalog:
         elif len(set(bands)) < 2:
             skipped.append((label, "en az iki farklı bant gerekir"))
         else:
-            ladders.append(Ladder(str(name), tuple(sorted(set(bands), reverse=True)), str(source)))
+            ladders.append(Ladder(str(name), tuple(sorted(set(bands), reverse=True)), str(source),
+                                  str(entry.get("kisa_ad") or "").strip()))
     return LadderCatalog(tuple(ladders), tuple(skipped))

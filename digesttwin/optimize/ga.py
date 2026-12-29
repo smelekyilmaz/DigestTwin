@@ -30,7 +30,7 @@ import yaml
 from deap import base, creator, tools
 
 from digesttwin.exceptions import ConfigError
-from digesttwin.optimize.fitness import DEFAULT_CONFIG, Evaluator, FitnessResult, sort_key
+from digesttwin.optimize.fitness import DEFAULT_CONFIG, Evaluator, FitnessResult, require_a_cut, sort_key
 
 _LOCK = threading.Lock()
 
@@ -123,6 +123,7 @@ def run_ga(evaluator: Evaluator, k: int, seed: int, cfg: GAConfig | None = None)
     n = evaluator.n
     if n == 0:
         raise ConfigError("Katalog boş; optimizasyon yapılamaz.")
+    require_a_cut(evaluator.index)  # no cut at all: no valid combination (NoCuttingEnzymeError)
     k = max(1, min(k, n))
     indpb = cfg.indpb if cfg.indpb is not None else 1.0 / n
     elite = min(cfg.elite, cfg.population - 1)

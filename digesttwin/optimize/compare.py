@@ -11,7 +11,7 @@ import pandas as pd
 
 from digesttwin.exceptions import SearchLimitError
 from digesttwin.optimize.baselines import UI_EXHAUSTIVE_LIMIT, SearchResult, exhaustive_search, random_search, space_size
-from digesttwin.optimize.fitness import CutIndex, Evaluator, FitnessConfig, FitnessResult, sort_key
+from digesttwin.optimize.fitness import CutIndex, Evaluator, FitnessConfig, FitnessResult, require_a_cut, sort_key
 from digesttwin.optimize.ga import GAConfig, GAResult, run_ga
 
 COLUMNS = ["Yöntem", "En iyi fitness", "Kombinasyon", "Benzersiz değerlendirme", "Toplam çağrı", "Süre (s)", "Optimuma fark"]
@@ -70,6 +70,7 @@ def compare_methods(
     seeds seed, seed+1, ...; the table shows mean ± standard deviation.
     """
     index = CutIndex(seq, circular, catalog)  # cut positions computed once, shared
+    require_a_cut(index)  # no catalogue enzyme cuts: nothing to compare (NoCuttingEnzymeError)
     k = cfg.max_enzymes
     space = space_size(len(catalog), k)
 

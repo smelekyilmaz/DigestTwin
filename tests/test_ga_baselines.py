@@ -7,7 +7,7 @@ import warnings
 
 import pytest
 
-from digesttwin.exceptions import SearchLimitError
+from digesttwin.exceptions import NoCuttingEnzymeError, SearchLimitError
 from digesttwin.optimize.baselines import exhaustive_search, iter_combinations, random_search, space_size
 from digesttwin.optimize.compare import compare_methods
 from digesttwin.optimize.fitness import CutIndex, Evaluator, FitnessConfig
@@ -86,9 +86,12 @@ def test_ga_elitism_best_never_decreases() -> None:
 
 
 def test_ga_catalog_of_one_enzyme_and_k_larger_than_catalog() -> None:
-    ev = Evaluator(CutIndex(SEQ, False, ("EcoRI",)), CFG)
+    ev = Evaluator(CutIndex(SEQ, False, ("BamHI",)), CFG)  # BamHI cuts SEQ (2 sites)
     r = run_ga(ev, k=5, seed=1)
-    assert r.best.combo == ("EcoRI",) and r.k == 1
+    assert r.best.combo == ("BamHI",) and r.k == 1
+    # EcoRI does not cut SEQ: no valid combination, so the GA stops instead of recommending a non-cutter
+    with pytest.raises(NoCuttingEnzymeError):
+        run_ga(Evaluator(CutIndex(SEQ, False, ("EcoRI",)), CFG), k=5, seed=1)
 
 
 def test_ga_two_enzyme_catalog() -> None:

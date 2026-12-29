@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from digesttwin.exceptions import SearchLimitError
-from digesttwin.optimize.fitness import Evaluator, FitnessResult, sort_key
+from digesttwin.optimize.fitness import Evaluator, FitnessResult, require_a_cut, sort_key
 
 UI_EXHAUSTIVE_LIMIT = 200_000
 
@@ -45,6 +45,7 @@ def exhaustive_search(evaluator: Evaluator, k: int, limit: int | None = UI_EXHAU
     one-off 40/<=5 experiment). Results are not cached (each combination is
     visited once), only the best ``top`` are kept, so memory stays small.
     """
+    require_a_cut(evaluator.index)  # no cut at all: no valid combination (NoCuttingEnzymeError)
     size = space_size(evaluator.n, k)
     if limit is not None and size > limit:
         raise SearchLimitError(
@@ -72,6 +73,7 @@ def random_search(evaluator: Evaluator, k: int, budget: int, seed: int) -> Searc
     Uses its own random.Random(seed); the global random state is untouched.
     This is a budgeted search, not an exhaustive one.
     """
+    require_a_cut(evaluator.index)  # no cut at all: no valid combination (NoCuttingEnzymeError)
     n = evaluator.n
     k = max(1, min(k, n))
     budget = max(1, min(budget, space_size(n, k)))

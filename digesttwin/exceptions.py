@@ -25,6 +25,10 @@ class SearchLimitError(DigestTwinError):
     """Search space larger than the allowed limit for exhaustive search."""
 
 
+class NoCuttingEnzymeError(DigestTwinError):
+    """No catalogue enzyme cuts the DNA: there is no valid combination to recommend."""
+
+
 class ImageError(DigestTwinError):
     """Unreadable, unsupported or too large gel image, or invalid label file."""
 

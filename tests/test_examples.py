@@ -279,8 +279,12 @@ def test_mapping_done_note_only_for_a_complete_mapping_with_calibration() -> Non
     mapping = [(100.0 + 10 * i, bp) for i, bp in enumerate(bps)]
     calibrated, failed = SimpleNamespace(calibration=object()), SimpleNamespace(calibration=None)
     assert mapping_done_note(ladder, mapping, calibrated) == \
-        "Görüntüde merdivenin 14 bandından 12'si var; eşleme elle yapıldı (10000–750 bp)."
-    assert mapping_done_note(ladder, mapping[1:], calibrated).startswith("Görüntüde merdivenin 14 bandından 11'i var")
+        "Model, merdivenin 14 bandından 12'sini buldu; eşleme elle yapıldı (10000–750 bp)."
+    assert mapping_done_note(ladder, mapping[1:], calibrated).startswith("Model, merdivenin 14 bandından 11'ini buldu")
+    saved = mapping[:-1] + [(300.0, None)]  # a saved mapping's "eşleme yok" row is deliberate, not incomplete
+    assert mapping_done_note(ladder, saved, calibrated, saved=True) == (
+        "Model, merdivenin 14 bandından 11'ini buldu; kayıtlı eşleme kullanıldı (10000–1000 bp). "
+        "1 leke merdiven bandı sayılmadı (kayıtlı eşlemede 'eşleme yok').")
     assert mapping_done_note(ladder, mapping[:-1] + [(300.0, None)], calibrated) is None  # incomplete
     assert mapping_done_note(ladder, mapping, failed) is None  # invalid mapping: no calibration
     assert mapping_done_note(ladder, None, calibrated) is None and mapping_done_note(ladder, [], calibrated) is None
@@ -295,7 +299,7 @@ def test_pbad24_module_04_calm_note_and_red_warning_when_the_mapping_is_emptied(
     at = _run_example(examples.EXAMPLE_PBAD)
     goto(at, MODULE_REALGEL, timeout=T)
     assert not at.exception, [e.value for e in at.exception]
-    assert "Görüntüde merdivenin 14 bandından 12'si var; eşleme elle yapıldı (10000–750 bp)." in [i.value for i in at.info]
+    assert "Model, merdivenin 14 bandından 12'sini buldu; eşleme elle yapıldı (10000–750 bp)." in [i.value for i in at.info]
     assert not any("Otomatik eşleme yapılmadı" in e.value for e in at.error)
     m = _metrics(at)
     assert m["Şerit sayısı"] == "6" and m["Bant sayısı"] == "21"

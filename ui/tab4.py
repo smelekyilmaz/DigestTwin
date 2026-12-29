@@ -569,15 +569,31 @@ def possessive(n: int) -> str:
     return f"{n}'i"  # bin, milyon
 
 
+def accusative(n: int) -> str:
+    """Number with the 3rd-person possessive + accusative suffix: 9 -> "9'unu", 12 -> "12'sini"."""
+    p = possessive(n)
+    return f"{p}n{p[-1]}"
+
+
 def mapping_done_note(ladder: Ladder, mapping: list[tuple[float, int | None]] | None,
-                      analysis: RealGelAnalysis) -> str | None:
-    """Calm note when the band counts differ but every ladder band found has been mapped by hand and the
-    calibration was made; None (keep the red warning) if the mapping is missing, incomplete or invalid."""
-    if not mapping or any(bp is None for _, bp in mapping) or analysis.calibration is None:
+                      analysis: RealGelAnalysis, saved: bool = False) -> str | None:
+    """Calm note when the band counts differ but the ladder bands found have been mapped and the calibration
+    was made; None (keep the red warning) if the mapping is missing, incomplete or invalid.
+
+    ``saved``: the saved exhibition mapping is in use; its "eşleme yok" rows are deliberate (spots that are not
+    ladder bands), so they do not make the mapping incomplete."""
+    if not mapping or analysis.calibration is None or (not saved and any(bp is None for _, bp in mapping)):
         return None
-    bps = [bp for _, bp in mapping]
-    return (f"Görüntüde merdivenin {len(ladder.bands_bp)} bandından {possessive(len(mapping))} var; eşleme elle "
-            f"yapıldı ({max(bps)}–{min(bps)} bp).")
+    bps = [bp for _, bp in mapping if bp is not None]
+    if not bps:
+        return None
+    how = "kayıtlı eşleme kullanıldı" if saved else "eşleme elle yapıldı"
+    note = (f"Model, merdivenin {len(ladder.bands_bp)} bandından {accusative(len(bps))} buldu; {how} "
+            f"({max(bps)}–{min(bps)} bp).")
+    unmapped = len(mapping) - len(bps)
+    if unmapped:
+        note += f" {unmapped} leke merdiven bandı sayılmadı (kayıtlı eşlemede 'eşleme yok')."
+    return note
 
 
 def _mapping_editor(ladder: Ladder, ladder_ys: list[float], base: str,
@@ -757,10 +773,13 @@ def _calibration_card(analysis: RealGelAnalysis, ladder: Ladder | None, done: st
         st.warning(f"**Kalibrasyon yapılmadı** · {analysis.calibration_note}")
 
 
-def _exhibit_note(notes, saved_rows: list[dict], mapping: list[tuple[float, int | None]],
-                  skipped: list[tuple[float, int | None]]) -> None:
+def saved_in_use(saved_rows: list[dict], mapping: list[tuple[float, int | None]]) -> bool:
+    """True while the mapping table still holds the saved exhibition mapping unchanged."""
+    return [(float(r["y (px)"]), None if r["bp"] == NO_MAP else int(r["bp"])) for r in saved_rows] == mapping
+
+
+def _exhibit_note(notes, in_use: bool, skipped: list[tuple[float, int | None]]) -> None:
     """Say that the saved mapping is in use (or was changed by hand) and list the saved values that were skipped."""
-    in_use = [(float(r["y (px)"]), None if r["bp"] == NO_MAP else int(r["bp"])) for r in saved_rows] == mapping
     if in_use:
         notes.info(EXHIBIT_NOTE, icon=":material/bookmark:")
     else:
@@ -900,10 +919,11 @@ def render() -> None:
                                           payload_fingerprint([ladder.name, [round(y, 2) for y in ladder_ys]]),
                                           saved_rows)
                 analysis = analyse(mapping=mapping, **common)
+                saved = saved_rows is not None and saved_in_use(saved_rows, mapping)
                 if saved_rows is not None:
-                    _exhibit_note(notes, saved_rows, mapping, skipped)
+                    _exhibit_note(notes, saved, skipped)
                 if needs:  # counts differ: red until the mapping is complete and the calibration is made
-                    done = mapping_done_note(ladder, mapping, analysis)
+                    done = mapping_done_note(ladder, mapping, analysis, saved)
                     if not done:
                         notes.error(count_note + " Eşlemeyi 'Düzeltme ve gelişmiş ayarlar' bölümünde yapın.")
     for warning in analysis.warnings:

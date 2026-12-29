@@ -53,7 +53,7 @@ from pathlib import Path
 import yaml
 
 from digesttwin.digest import find_cut_sites, fragments
-from digesttwin.exceptions import ConfigError
+from digesttwin.exceptions import ConfigError, NoCuttingEnzymeError
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "config" / "fitness.yaml"
 COMPONENTS = ("count", "separation", "enzyme", "range")
@@ -222,6 +222,19 @@ class CutIndex:
                     changed = True
                     break
         return tuple(current)
+
+
+def no_cut_message(n: int) -> str:
+    """User message when none of the n catalogue enzymes cuts the DNA."""
+    return (f"Katalogdaki {n} enzimin hiçbiri bu DNA'yı kesmiyor; önerilecek kombinasyon yok. Bu sekme daha uzun "
+            "DNA'larda (örn. lambda, pBAD24) işe yarar.")
+
+
+def require_a_cut(index: "CutIndex") -> None:
+    """Raise NoCuttingEnzymeError when no catalogue enzyme cuts the DNA (every combination is redundant, so no
+    search method has a valid result). Other inputs are not affected."""
+    if not any(index.positions):
+        raise NoCuttingEnzymeError(no_cut_message(len(index.catalog)))
 
 
 class Evaluator:

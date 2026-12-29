@@ -2,14 +2,17 @@
 source: "Her merdivenin kaynağı kendi kaydında (üretici belgeleri; Merve 2026-12-08 kontrol etti)"
 ladders:
   - name: "NEB Quick-Load Purple 1 kb Plus DNA Ladder (N0550)"
+    kisa_ad: "NEB 1 kb Plus (N0550)"  # sanal jelde gösterilen ad (tam ad menüde kalır)
     source: "NEB ürün sayfası, https://www.neb.com/en/products/n0550-quick-load-purple-1-kb-plus-dna-ladder (görsel: %1,0 TBE agaroz, 1 µg/şerit); erişim 2026-12-08"
     bands_bp: [10000, 8000, 6000, 5000, 4000, 3000, 2000, 1500, 1200, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
     notes: "19 bant; referans bantlar 3000, 1000, 500"
   - name: "Invitrogen (Thermo Fisher) 1 Kb Plus DNA Ladder (10787018)"
+    kisa_ad: "Invitrogen 1 Kb Plus"  # sanal jelde gösterilen ad (tam ad menüde kalır)
     source: "Thermo Fisher Product Information Sheet MAN0000898 Rev. A.0 (3 Eylül 2017), https://assets.thermofisher.com/TFS-Assets/LSG/manuals/1Kb_Plus_DNA_ladder_man.pdf; erişim 2026-12-08"
     bands_bp: [15000, 10000, 8000, 7000, 6000, 5000, 4000, 3000, 2000, 1500, 1000, 850, 650, 500, 400, 300, 200, 100]
     notes: "18 bant; referans bant 1500; 2017 sonrası sürüm"
   - name: "Thermo Scientific GeneRuler 1 kb DNA Ladder (SM0311)"
+    kisa_ad: "GeneRuler 1 kb (SM0311)"  # sanal jelde gösterilen ad (tam ad menüde kalır)
     source: "Thermo Fisher kılavuzu Pub. No. MAN0013004 Rev. D.00 (26 Temmuz 2019), https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0013004_GeneRuler_1kb_DNALadder_250ug_UG.pdf; erişim 2026-12-26"
     bands_bp: [10000, 8000, 6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1000, 750, 500, 250]
     notes: "14 bant; referans bantlar 6000, 3000, 1000 (kılavuzdaki ifade: 'three reference bands')"
@@ -18,6 +21,7 @@ ladders:
   # vermedi (403 / liste yok). Değerler kullanıcının verdiği listedir ve aşağıdaki kaynaklı hesapla birebir uyuşur.
   # TODO: Merve üretici belgesiyle (NEB N3012 veya Thermo SM0101 ürün bilgi sayfası) doğrulayacak.
   - name: "Lambda DNA/HindIII (λ cI857ind1 Sam7)"
+    kisa_ad: "λ DNA/HindIII"  # sanal jelde gösterilen ad (tam ad menüde kalır)
     source: "NC_001416.1 (NCBI) HindIII kesimi + NEB Lambda haritasındaki ek HindIII kesimi (37584; ticari λ cI857ind1 Sam7), https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf; kodla hesaplandı 2026-12-28 (docs/PROGRESS.md, λ/HindIII 7/8 parça notu); üretici bp listesi henüz kontrol edilmedi"
     bands_bp: [23130, 9416, 6557, 4361, 2322, 2027, 564, 125]
 
@@ -44,10 +48,12 @@ ladders:
 
   # 2026-12-30: insan AKR1C3 jeli (Shaon vd., 2025, PLoS ONE, Şekil 1 ve S1 ham jel) için.
   - name: "100 bp merdiven, markası yazılmamış (1000-100 arası)"
+    kisa_ad: "100 bp merdiven"  # sanal jelde gösterilen ad (tam ad menüde kalır)
     source: "Shaon vd., 2025, PLoS ONE, DOI 10.1371/journal.pone.0318079, Şekil 1: makale markayı belirtmiyor; bp değerleri kullanıcıdan"
     bands_bp: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
     notes: "Makale markayı belirtmiyor; Şekil 1'de yalnızca 700, 500 ve 100 yazılı, diğer boylar 100 bp aralığından çıkarıldı."
 # Kayıt biçimi:
 #   - name: "<merdiven adı>"
+#     kisa_ad: "<sanal jelde gösterilen kısa ad>"  (isteğe bağlı)
 #     source: "<üretici belgesi / katalog no>"
 #     bands_bp: [<bp>, <bp>, ...]

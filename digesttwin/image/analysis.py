@@ -152,6 +152,19 @@ def lane_tag(name: str) -> str:
     return name.translate(_ASCII).encode("ascii", "replace").decode("ascii").strip()[:12] or "?"
 
 
+def spread_labels(ys: Sequence[float], step: float, bottom: float) -> list[float]:
+    """Label centres for sorted band ys, at least ``step`` apart (no overlap), as close to their band as possible:
+    pushed down where bands are closer than one text row, then back up from ``bottom`` if needed. Drawing only."""
+    centres = list(ys)
+    for i in range(1, len(centres)):
+        centres[i] = max(centres[i], centres[i - 1] + step)
+    if centres and centres[-1] > bottom:
+        centres[-1] = bottom
+        for i in range(len(centres) - 2, -1, -1):
+            centres[i] = min(centres[i], centres[i + 1] - step)
+    return centres
+
+
 def label_ladder(rgb: np.ndarray, lane: LaneBox, ladder_bands: Sequence[DetectedBand],
                  pairs: Sequence[tuple[float, int]]) -> np.ndarray:
     """Drawing only: write the mapped bp next to each ladder band ("–" if the band is not mapped).
@@ -166,20 +179,36 @@ def label_ladder(rgb: np.ndarray, lane: LaneBox, ladder_bands: Sequence[Detected
     scale = float(min(1.0, max(0.35, 0.45 * h / 900)))
     thick = 1 if scale < 0.6 else 2
     color = (255, 210, 0)
-    for band in ladder_bands:
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    items = []
+    for band in sorted(ladder_bands, key=lambda b: b.y):
         bp = next((p for y, p in pairs if abs(y - band.y) < 0.01), None)
         # OpenCV's font has no en dash: an unmapped band gets a drawn dash of the same width as "00".
         text = "00" if bp is None else str(bp)
-        (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, thick)
-        x = int(lane.x1) + 5 if int(lane.x1) + 5 + tw < w else max(0, int(lane.x0) - 5 - tw)
-        yc = int(round(band.y))
+        (tw, th), _ = cv2.getTextSize(text, font, scale, thick)
+        items.append((band.y, bp, text, tw, th))
+    if not items:
+        return out
+    th = max(i[4] for i in items)
+    step = th + 4  # text rows never overlap: at least this far apart (centre to centre)
+    centres = spread_labels([y for y, *_ in items], step, h - 1 - th / 2)
+    moved = any(abs(c - y) > 0.5 for c, (y, *_) in zip(centres, items))
+    gap = 14 if moved else 5  # room for the thin leader lines when a label was moved
+    tw_max = max(i[3] for i in items)
+    right = int(lane.x1) + gap + tw_max < w
+    for c, (y, bp, text, tw, _) in zip(centres, items):
+        x = int(lane.x1) + gap if right else max(0, int(lane.x0) - gap - tw)
+        yc, yb = int(round(c)), int(round(y))
+        if abs(c - y) > 0.5:  # thin line from the band to its moved label
+            edge, near = (int(lane.x1), x - 2) if right else (int(lane.x0) - 1, x + tw + 2)
+            cv2.line(out, (edge, yb), (near, yc), color, 1, cv2.LINE_AA)
         if bp is None:
             cv2.line(out, (x, yc), (x + tw, yc), (0, 0, 0), thick + 2, cv2.LINE_AA)
             cv2.line(out, (x, yc), (x + tw, yc), color, thick, cv2.LINE_AA)
             continue
-        y = int(round(band.y + th / 2))
-        cv2.putText(out, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thick + 2, cv2.LINE_AA)
-        cv2.putText(out, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, color, thick, cv2.LINE_AA)
+        base = int(round(c + th / 2))
+        cv2.putText(out, text, (x, base), font, scale, (0, 0, 0), thick + 2, cv2.LINE_AA)
+        cv2.putText(out, text, (x, base), font, scale, color, thick, cv2.LINE_AA)
     return out
 
 

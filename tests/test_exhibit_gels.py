@@ -17,7 +17,7 @@ import yaml
 from streamlit.testing.v1 import AppTest
 
 from digesttwin.gel.ladders import load_ladders
-from digesttwin.image.analysis import label_ladder
+from digesttwin.image.analysis import label_ladder, spread_labels
 from digesttwin.image.bands import DetectedBand
 from digesttwin.image.exhibit import DEFAULT_EXHIBIT_GELS, apply_saved_mapping, faint_ladder_bands, load_exhibit_gels
 from digesttwin.image.lanes import LaneBox
@@ -102,6 +102,26 @@ def test_ladder_labels_are_drawn_beside_the_ladder_lane_only() -> None:
     rows = set(changed[:, 0])
     assert any(abs(r - 50) <= 12 for r in rows) and any(abs(r - 120) <= 3 for r in rows)
     assert not any(70 < r < 110 for r in rows)
+
+
+def test_close_ladder_labels_are_spread_without_overlap() -> None:
+    ys = [248.46, 258.58, 269.59, 282.55, 297.85]  # akr1c3_ham.png: bands closer than one text row
+    centres = spread_labels(ys, 14.0, 680.0)
+    assert all(b - a >= 14.0 - 1e-9 for a, b in zip(centres, centres[1:]))
+    assert centres[0] == ys[0]  # the first label stays at its band
+    assert spread_labels([100.0, 200.0], 14.0, 680.0) == [100.0, 200.0]  # far apart: not moved
+    near_bottom = spread_labels([670.0, 675.0], 14.0, 676.0)
+    assert near_bottom[-1] <= 676.0 and near_bottom[1] - near_bottom[0] >= 14.0
+
+
+def test_moved_labels_get_a_leader_line_and_stay_beside_the_lane() -> None:
+    rgb = np.zeros((300, 300, 3), np.uint8)
+    lane = LaneBox(20, 40, "Şerit 1", True, False)
+    bands = [_band(100 + 3 * i, 1.0) for i in range(4)]  # 3 px apart: labels must move
+    out = label_ladder(rgb, lane, bands, [(b.y, 100 * (i + 1)) for i, b in enumerate(bands)])
+    changed = np.argwhere(out.any(axis=2))
+    assert changed[:, 1].min() >= lane.x1 - 1  # nothing drawn inside the lane (x1 - 1 = its box edge; anti-aliasing)
+    assert out[103, lane.x1 + 1].any()  # the 2nd label was moved: its leader line starts at its band
 
 
 # --- exhibition images (skipped when the file is not on this computer) -----------------------

@@ -301,7 +301,10 @@ def draw_gel(result: GelResult, visual: GelVisual | None = None) -> Figure:
     # Drawing only: lanes are centred (equal free space left and right, ladder labels fit on the left).
     span = width / visual.lane_width_in
     left, right = n / 2 - span / 2, n / 2 + span / 2
-    names = [textwrap.wrap(lay.lane.name, 14)[:3] or [""] for lay in result.layouts]
+    # Drawing only: the ladder lane shows the ladder's short name (config/ladders.yaml "kisa_ad"), if it has one.
+    shown = [result.ladder.gel_label if (lay.lane.source == SOURCE_LADDER and result.ladder is not None) else lay.lane.name
+             for lay in result.layouts]
+    names = [textwrap.wrap(name, 14)[:3] or [""] for name in shown]
     lines = max((len(w) for w in names), default=1)
     ax.set_xlim(left, right)
     ax.set_ylim(1.12, -0.05 - 0.032 * lines)  # room for the lane names above the wells and two footer lines

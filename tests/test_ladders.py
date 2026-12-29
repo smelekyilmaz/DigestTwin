@@ -40,3 +40,15 @@ def test_unreadable_file_raises_config_error(tmp_path: Path) -> None:
     bad.write_text("ladders: [unclosed", encoding="utf-8")
     with pytest.raises(ConfigError):
         load_ladders(bad)
+
+
+def test_short_names_fit_the_virtual_gel_label() -> None:
+    """Virtual gel lane names are wrapped at 14 characters, at most 3 lines: long ladder names get a "kisa_ad"."""
+    import textwrap
+
+    from digesttwin.gel.ladders import load_ladders
+
+    for ladder in load_ladders().ladders:
+        assert len(textwrap.wrap(ladder.gel_label, 14)) <= 3, ladder.name
+    unbranded = load_ladders().get("100 bp merdiven, markası yazılmamış (1000-100 arası)")
+    assert unbranded is not None and unbranded.gel_label == "100 bp merdiven"  # the menu keeps the full name

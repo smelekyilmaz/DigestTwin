@@ -9,10 +9,11 @@ import pandas as pd
 import streamlit as st
 
 from digesttwin.enzymes import load_catalog
-from digesttwin.exceptions import DigestTwinError
+from digesttwin.exceptions import DigestTwinError, NoCuttingEnzymeError
 from digesttwin.optimize.baselines import UI_EXHAUSTIVE_LIMIT, space_size
 from digesttwin.optimize.compare import ComparisonResult, compare_methods
-from digesttwin.optimize.fitness import COMPONENTS, FORMULA_TEXT, CutIndex, FitnessConfig, load_fitness_config
+from digesttwin.optimize.fitness import (COMPONENTS, FORMULA_TEXT, CutIndex, FitnessConfig, load_fitness_config,
+                                        no_cut_message)
 from digesttwin.optimize.ga import GAConfig, load_ga_config
 from ui.gel_lanes import ga_best_lane_id, send_to_gel
 from ui.session import (
@@ -136,8 +137,8 @@ def prepare_default_ga(state) -> ComparisonResult | None:
         return None
     circular = bool(state.get(DNA_CIRCULAR, False))
     catalog = tuple(load_catalog().names)
-    if block_reason(len(catalog)):
-        return None
+    if block_reason(len(catalog)) or not any(CutIndex(record.sequence, circular, catalog).positions):
+        return None  # no catalogue enzyme cuts: nothing to recommend (the screen says so)
     cfg, ga_cfg = default_fitness(len(catalog), load_fitness_config()), load_ga_config()
     fp = ga_fingerprint(record.sequence, circular, catalog, cfg.as_dict(), 0, None)
     res = compare_methods(record.sequence, circular, catalog, cfg, 0, ga_cfg, n_seeds=None)
@@ -313,7 +314,8 @@ def render() -> None:
         st.caption(f"DNA 01'den gelir · kaynak etiketi: `{_dna_label(record)}` · katalog: {n} enzim "
                    f"({', '.join(catalog) or '—'}).")
         non_cutting = CutIndex(record.sequence, circular, catalog).non_cutting
-        if non_cutting:
+        no_cut = bool(catalog) and len(non_cutting) == len(catalog)  # no valid combination at all
+        if non_cutting and not no_cut:
             st.warning(f"Bu DNA'yı kesmiyor: {', '.join(non_cutting)}. Bu enzimler kombinasyona yeni kesim katmaz; "
                        "içeren kombinasyonlar 'gereksiz enzim' sayılır ve önerilmez.")
         slot: dict = {}
@@ -347,15 +349,21 @@ def render() -> None:
                     store_result(st.session_state, GA, res, fp)
                     st.session_state[GA_DNA_FP] = dna_fingerprint(record.sequence, circular)
                     st.session_state.pop("ga_applied", None)
+                except NoCuttingEnzymeError:
+                    invalidate_result(st.session_state, GA, None)  # shown calmly in the result card below
                 except DigestTwinError as exc:
                     st.error(str(exc))
         if reason:
             st.warning(reason)
 
+    if no_cut:  # nothing to recommend: no old result may stay on screen
+        invalidate_result(st.session_state, GA, None)
     res = current_result(st.session_state, GA, fp)
     with result_card:
         st.subheader("Önerilen kombinasyon", anchor=False)
-        if res is None:
+        if no_cut:
+            st.info(no_cut_message(n), icon=":material/info:")
+        elif res is None:
             st.markdown("_Henüz hesaplanmadı._")
         else:
             _show_result(res, cfg)
