@@ -1186,3 +1186,19 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   Sebep: exp4 kayıtlı dizilerin hepsini kullanıyordu; deneyin 10 enzimlik kataloğundaki hiçbir enzim VDR B tipini
   kesmediği için tam arama boş dönüp çöküyordu. Test: `test_sequence_and_enzymes.py` (1).
 - `test_dark_bands.py`: AppTest süre sınırı 60 → 180 s (yavaş bilgisayarda zaman aşımı; kontrol edilen şey aynı).
+
+## Tavuk BCO2 SduI (c.890A>G) gerçek jel verileri, 4. sergi deneyi (dal: `arayuz-lila`)
+
+- Kaynak: Wang vd., 2023, Genes 14(3):671, DOI 10.3390/genes14030671, Şekil 4. Hesaplama, model, eşik, puan değişmedi.
+- Dizi: NCBI NC_052555.1 (Gallus gallus kromozom 24, GRCg7b; efetch, 2026-12-29). YSD-R 6172353–6172374 (+) birebir;
+  YSD-F 6172772–6172795 (−) bir baz farkla (primerin 21. bazı C, dizide G). Kromozom 24'te her primerin tek eşleşmesi.
+  Amplikon F → R yönünde (− zincir) 443 bp (makale 444).
+- Varyant: amplikonun 259. bazı = XM_417929.6'nın 890. bazı (makaledeki "c.890" transkript numarasıyla uyuşuyor; CDS'e
+  göre c.813). XM'de A, genomda G; SduI yerinin (GDGCHC) ilk bazı. Veri tabanı dizisi G tipi (kesilir): 263 + 180
+  (makale 263 + 181). A tipi yalnız bu baz G → A yapılarak üretildi: 443, kesilmez. İkisi `deneylerde_kullan: false`.
+- `config/enzymes.yaml` `elle_secilebilir`: SduI (GDGCHC, G_DGCH^C; Bio.Restriction). GA 10 enzimle kalır. Metilasyon TODO.
+- `config/ladders.yaml`: "Takara DL2000 (2000-100 arası)" 2000, 1000, 750, 500, 250, 100. Takara sayfaları açılamadı;
+  değerler kullanıcıdan, doğrulanmadı (TODO: Merve).
+- Not: bu çalışmada geçici bir betikte `Bio.SeqIO` çağrılınca Windows Uygulama Denetimi `Bio.Align._aligncore` DLL'ini
+  engelledi. Proje bu modülleri kullanmıyor (uygulama ve testler yüklemiyor); güvenlik ayarlarına dokunulmadı.
+- Testler: `tests/test_exhibition_bco2.py` (4); menü testi `test_ui_tab4.py` (merdiven listesi 7 → 8).

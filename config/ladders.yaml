@@ -35,6 +35,13 @@ ladders:
     source: "Fondjo vd., 2024, PLoS ONE, DOI 10.1371/journal.pone.0303778: yalnızca '100 bp molecular ladder (Meridian Bioscience)'; bp değerleri kullanıcıdan, üretici belgesiyle doğrulanmadı"
     bands_bp: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
     notes: "Makale yalnızca '100 bp molecular ladder (Meridian Bioscience)' diyor; 1000'in üstündeki iki bandın boyu bilinmediği için kullanılmıyor."
+
+  # 2026-12-29: tavuk BCO2 jeli (Wang vd., 2023, Şekil 4) için. Takara sayfaları bu oturumda açılamadı (403 / 404 /
+  # taşınmış sayfa); bp değerleri kullanıcıdan, üretici belgesiyle KARŞILAŞTIRILMADI.
+  # TODO: Merve Takara DL2000 ürün belgesiyle doğrulayacak.
+  - name: "Takara DL2000 (2000-100 arası)"
+    source: "Kullanıcı tarafından verildi (2026-12-29); Takara üretici belgesi okunamadı, değerler doğrulanmadı (TODO: Merve doğrulayacak)"
+    bands_bp: [2000, 1000, 750, 500, 250, 100]
 # Kayıt biçimi:
 #   - name: "<merdiven adı>"
 #     source: "<üretici belgesi / katalog no>"

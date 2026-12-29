@@ -97,3 +97,30 @@ sequences:
     topology_note: "doğrusal (PCR ürünü; 822 bp)"
     bilgi_notu: "VERİ TABANI DİZİSİ: NG_008731.1'in 63335–64156 bölgesi (VDR BsmI PCR ürünü), değiştirilmedi; rs1544410 = G (b tipi, BsmI keser). B tipi dizi bundan tek baz (G → A) değiştirilerek üretildi. F primeri dizide bir baz farkla (primerde fazladan bir C) bulundu; 822 bp."
     bilgi_notu_kaynagi: "NCBI NG_008731.1 ve dbSNP rs1544410 (NG_008731.1:g.63980G>A)"
+  # 2026-12-29: tavuk BCO2, SduI (c.890A>G) PCR amplikonu. Wang vd., 2023, Genes 14(3):671, DOI 10.3390/genes14030671, Şekil 4.
+  # Kaynak dizi: NCBI NC_052555.1 (Gallus gallus kromozom 24, GRCg7b; efetch, 2026-12-29). Primerler (makale Tablo 1):
+  #   YSD-R GGGAAGGAGGTATCATTGGAGA      -> 6172353–6172374 (+ zincir), birebir
+  #   YSD-F TCCTCTGATTGCTTTACTGACTTG    -> 6172772–6172795 (− zincir), BİR baz farkla: primerin 21. bazı C, dizide G
+  #   Kromozom 24'ün tamamında her primerin tek eşleşmesi var (≤2 uyumsuzlukla aranarak).
+  # Amplikon dizideki gibi, F → R yönünde (− zincir; gen bu zincirde): 443 bp (makale 444).
+  # Varyant: amplikonun 259. bazı = XM_417929.6'nın 890. bazı (transkript numarası; CDS'e göre c.813, CDS 78..1817).
+  #   XM_417929.6'da A, genomda (NC_052555.1:6172537, + zincirde C) G. Bu baz SduI yerinin (GDGCHC, 259–264) ilk bazı.
+  # Veri tabanı dizisi G tipidir (kesilir); A tipi bu bazın A yapılmasıyla üretildi (tek fark).
+  - file: "BCO2_SduI_kesilmez_NC_052555.1_6172353-6172795_259A.fasta"
+    deneylerde_kullan: false  # sergi dizisi: yalnız Modül 1 listesinde; deneyler (exp1, exp4) kullanmaz
+    name: "BCO2 SduI, A tipi (kesilmez)"
+    accession: "NC_052555.1:6172353-6172795 (−), 259. baz G>A"
+    download_date: "2026-12-29"
+    source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/NC_052555.1 ; XM_417929.6, https://www.ncbi.nlm.nih.gov/nuccore/XM_417929.6 ; makale: Wang vd., 2023, Genes 14(3):671, DOI 10.3390/genes14030671"
+    topology_note: "doğrusal (PCR ürünü; 443 bp)"
+    bilgi_notu: "ÜRETİLMİŞ DİZİ: tavuk BCO2 SduI PCR ürünü (NC_052555.1:6172353–6172795, − zincir) içinde yalnız 259. baz G → A değiştirildi (A tipi, SduI kesmez). Bu baz makaledeki c.890A>G'dir (XM_417929.6'nın 890. bazı). Veri tabanındaki (GRCg7b) dizi G tipidir. YSD-F primeri dizide bir baz farkla bulundu; 443 bp (makale 444)."
+    bilgi_notu_kaynagi: "NCBI NC_052555.1 ve XM_417929.6"
+  - file: "BCO2_SduI_kesilir_NC_052555.1_6172353-6172795.fasta"
+    deneylerde_kullan: false  # sergi dizisi: yalnız Modül 1 listesinde; deneyler (exp1, exp4) kullanmaz
+    name: "BCO2 SduI, G tipi (kesilir)"
+    accession: "NC_052555.1:6172353-6172795 (−)"
+    download_date: "2026-12-29"
+    source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/NC_052555.1 ; XM_417929.6, https://www.ncbi.nlm.nih.gov/nuccore/XM_417929.6 ; makale: Wang vd., 2023, Genes 14(3):671, DOI 10.3390/genes14030671"
+    topology_note: "doğrusal (PCR ürünü; 443 bp)"
+    bilgi_notu: "VERİ TABANI DİZİSİ: tavuk BCO2 SduI PCR ürünü, NC_052555.1:6172353–6172795 (GRCg7b, − zincir, F → R yönü), değiştirilmedi; 259. baz G (G tipi, SduI keser). A tipi dizi bundan tek baz (G → A) değiştirilerek üretildi. YSD-F primeri dizide bir baz farkla bulundu; 443 bp (makale 444)."
+    bilgi_notu_kaynagi: "NCBI NC_052555.1 ve XM_417929.6"

@@ -52,6 +52,9 @@ elle_secilebilir:
   - name: NcoI
     source: "Bio.Restriction (Biopython 1.88); elle seçim için eklendi (TSP fajı testi, 2026-12-28)"
     metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
+  - name: SduI
+    source: "Bio.Restriction (Biopython 1.88); elle seçim için eklendi (tavuk BCO2 c.890A>G testi, Wang vd., 2023, 2026-12-29)"
+    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
   - name: VspI
     source: "Bio.Restriction (Biopython 1.88); pBAD24 örneğiyle aynı tanım (Ilosvai vd., 2023, IJMS 24:14190: HindIII + VspI)"
     metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
