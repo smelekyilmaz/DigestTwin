@@ -141,3 +141,24 @@ jeller:
       - {y: 766.66, bp: 600}
       - {y: 806.41, bp: 500}
       - {y: 849.52, bp: 400}
+  # pbad24_kirpilmis.png (sağ yarı) = başlangıç sayfasındaki "Gerçek deney (pBAD24)" örneğinin görüntüsü
+  # (data/gels/literature/ilosvai2023_fig7_kirpilmis.png ile aynı SHA-256). Örnek açıldığında örneğin kendi ayarları
+  # kullanılır; bu kayıt yalnız dosya kullanıcı tarafından yüklenince uygulanır. Eşleme örnekteki ile aynı (12 bant).
+  - ad: "pbad24_kirpilmis.png"
+    sha256: ["8373ac5779f4670d4c4084e42b28312bcc895ef89ea139c69e5576a395761358"]
+    merdiven: "Thermo Scientific GeneRuler 1 kb DNA Ladder (SM0311)"
+    merdiven_seridi: "Şerit 1"
+    bantlar_koyu: false
+    esleme:
+      - {y: 131.28, bp: 10000}
+      - {y: 167.68, bp: 8000}
+      - {y: 226.83, bp: 6000}
+      - {y: 268.30, bp: 5000}
+      - {y: 326.54, bp: 4000}
+      - {y: 366.03, bp: 3500}
+      - {y: 414.04, bp: 3000}
+      - {y: 466.68, bp: 2500}
+      - {y: 536.08, bp: 2000}
+      - {y: 622.59, bp: 1500}
+      - {y: 734.98, bp: 1000}
+      - {y: 806.01, bp: 750}

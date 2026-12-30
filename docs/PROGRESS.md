@@ -1300,3 +1300,16 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Kontrol: 100 / 99.2 / 52.6 / 100 / 81.3; örnekler 100 / 100 / 74.0; GA değişmedi.
 - Testler: `tests/test_table_edits.py` (5; Streamlit'in widget davranışını taklit eden sahte nesneyle 16 ardışık
   seçim), `test_exhibit_gels.py` (+2; görüntü testi görüntü yoksa atlanır).
+
+## pbad24_kirpilmis.png kayıtlı merdiven eşlemesi (dal: `arayuz-lila`)
+
+- Kontrol: dosya 4. sekmeye yüklenince kayıtlı eşleme gelmiyordu (listede yoktu; merdiven seçili gelmiyordu).
+- `config/sergi_jelleri.yaml`: pbad24_kirpilmis.png (SHA-256 bu bilgisayardaki dosyadan), SM0311, Şerit 1, koyu değil,
+  12 bant 10000…750 (örneğin eşlemesiyle aynı). Bu dosya başlangıç sayfasındaki "Gerçek deney (pBAD24)" örneğinin
+  görüntüsüdür (aynı SHA-256). Örneğin ekranı değişmesin diye `ui/tab4.py` kayıtlı ayarları hazır örnek açıkken
+  uygulamaz; kullanıcı dosyayı kendisi yükleyince uygular.
+- Kontrol: Şerit 2, pBAD24 halkasal, HindIII+VspI 100.0 (2/0/0); yalnız HindIII 0.0 (0/1/2). 6 sergi dosyasında
+  (pbad24_kirpilmis, pbad24_sol, pHAPE HindIII, pHAPE BamHI, VDR, BCO2) kayıtlı eşleme geliyor, kırmızı uyarı yok.
+  Eski puanlar 100 / 99.2 / 52.6 / 100 / 81.3; örnekler 100 / 100 / 74.0; GA değişmedi.
+- Testler: `test_exhibit_gels.py` (+2; görüntü testi görüntü yoksa atlanır). Örneğin kendi ayarlarını koruduğunu
+  mevcut `test_examples.py::test_pbad24_module_04_calm_note_and_red_warning_when_the_mapping_is_emptied` denetliyor.

@@ -46,7 +46,7 @@ def test_saved_file_holds_only_ladder_information() -> None:
 
 def test_saved_entries_use_known_ladders_and_their_bands() -> None:
     catalog, ladders = load_exhibit_gels(), load_ladders()
-    assert len(catalog.gels) == 7 and catalog.max_shift_px == 5
+    assert len(catalog.gels) == 8 and catalog.max_shift_px == 5
     for gel in catalog.gels:
         ladder = ladders.get(gel.ladder)
         assert ladder is not None, gel.ladder
@@ -201,4 +201,29 @@ def test_lambda_saved_mapping_applied_without_added_bands() -> None:
     assert analysis.lanes[analysis.ladder_lane].name == "Şerit 10"
     assert [bp for _, bp in analysis.calibration.points] == LAMBDA_BPS
     assert len(analysis.lane_bands(analysis.ladder_lane)) == 16  # no band added
+    assert EXHIBIT_NOTE in [i.value for i in at.info] and not at.error
+
+
+PBAD_RIGHT_BPS = [10000, 8000, 6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1000, 750]
+
+
+def test_pbad24_right_half_entry_matches_the_example_image() -> None:
+    """pbad24_kirpilmis.png is the pBAD24 example's image; its saved mapping equals the example's mapping. (The
+    example itself keeps its own settings: test_examples.py::test_pbad24_module_04_calm_note_and_red_warning_...)"""
+    import hashlib
+
+    from ui import examples
+
+    gel = next(g for g in load_exhibit_gels().gels if g.name == "pbad24_kirpilmis.png")
+    assert hashlib.sha256(examples.PBAD_GEL.read_bytes()).hexdigest() in gel.sha256
+    assert gel.ladder == examples.PBAD_LADDER and gel.ladder_lane == "Şerit 1" and not gel.dark_bands
+    assert [bp for _, bp in gel.mapping] == PBAD_RIGHT_BPS == examples.pbad_ladder_bp()
+
+
+def test_pbad24_right_half_uploaded_gets_the_saved_mapping() -> None:
+    at = _open("pbad24_kirpilmis.png")
+    analysis = at.session_state[f"{REALGEL}_result"]
+    assert at.selectbox(key="gel4_ladder").value == "Thermo Scientific GeneRuler 1 kb DNA Ladder (SM0311)"
+    assert analysis.lanes[analysis.ladder_lane].name == "Şerit 1"
+    assert [bp for _, bp in analysis.calibration.points] == PBAD_RIGHT_BPS
     assert EXHIBIT_NOTE in [i.value for i in at.info] and not at.error

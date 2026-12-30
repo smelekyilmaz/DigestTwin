@@ -869,7 +869,9 @@ def render() -> None:
                     st.markdown("\n".join(f"- {d}" for d in info["details"]))
         st.caption("Bant tablosu ve düzeltme ayarları aşağıda, tam genişlikte.")
 
-    entry, max_shift = exhibit_entry(img.sha256)
+    # A ready example (start page) keeps its own ladder settings: the pBAD24 example image is also a saved
+    # exhibition file (pbad24_kirpilmis.png); the saved entry is used when the user uploads that file.
+    entry, max_shift = (None, 0.0) if info else exhibit_entry(img.sha256)
     if entry is not None:  # saved exhibition gel: fill in its ladder settings once (before the widgets are drawn)
         apply_exhibit(st.session_state, entry, img.sha256)
     with gel_tint:
