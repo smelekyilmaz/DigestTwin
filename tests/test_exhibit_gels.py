@@ -46,7 +46,7 @@ def test_saved_file_holds_only_ladder_information() -> None:
 
 def test_saved_entries_use_known_ladders_and_their_bands() -> None:
     catalog, ladders = load_exhibit_gels(), load_ladders()
-    assert len(catalog.gels) == 6 and catalog.max_shift_px == 5
+    assert len(catalog.gels) == 7 and catalog.max_shift_px == 5
     for gel in catalog.gels:
         ladder = ladders.get(gel.ladder)
         assert ladder is not None, gel.ladder
@@ -183,3 +183,22 @@ def test_akr1c3_saved_mapping_applied_without_the_1000_bp_band() -> None:
     assert EXHIBIT_NOTE in [i.value for i in at.info]
     assert [bp for _, bp in analysis.calibration.points] == [900, 800, 700, 600, 500, 400, 300, 200, 100]
     assert len(analysis.lane_bands(analysis.ladder_lane)) == 9  # no band added
+
+
+LAMBDA_BPS = [10000, 8000, 6000, 5000, 4000, 3000, 2000, 1500, 1200, 1000, 900, 800, 700, 600, 500, 400]
+
+
+def test_lambda_saved_entry_is_ladder_only() -> None:
+    gel = next(g for g in load_exhibit_gels().gels if g.name == "lambda_tam.png")
+    assert gel.ladder == "NEB Quick-Load Purple 1 kb Plus DNA Ladder (N0550)" and gel.ladder_lane == "Şerit 10"
+    assert gel.dark_bands and [bp for _, bp in gel.mapping] == LAMBDA_BPS
+
+
+def test_lambda_saved_mapping_applied_without_added_bands() -> None:
+    at = _open("lambda_tam.png")
+    analysis = at.session_state[f"{REALGEL}_result"]
+    assert at.session_state[INVERT_KEY] == "on"  # "Bantlar koyu renkli" ticked by the saved entry
+    assert analysis.lanes[analysis.ladder_lane].name == "Şerit 10"
+    assert [bp for _, bp in analysis.calibration.points] == LAMBDA_BPS
+    assert len(analysis.lane_bands(analysis.ladder_lane)) == 16  # no band added
+    assert EXHIBIT_NOTE in [i.value for i in at.info] and not at.error

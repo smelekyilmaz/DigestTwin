@@ -1281,3 +1281,22 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Kontrol: 100 / 99.2 / 52.6 / 100 / 81.3; örnekler 100 / 100 / 74.0; GA EcoRI 0.40, XbaI+EcoRI 0.95, 175.
 - Testler: `tests/test_ga_no_cut.py` (6), `test_exhibit_gels.py` (+2), `test_ladders.py` (+1), `test_examples.py`
   (yazı güncellendi, +1 denetim), `test_ga_baselines.py` (yukarıdaki değişiklik).
+
+## Modül 4 tablo seçimleri ilk seferde kalıyor; lambda jeli kayıtlı eşlemesi (dal: `arayuz-lila`)
+
+- Hata: elle eşleme tablosunda (ve aynı yardımcıyı kullanan Şeritler / Bantlar tablolarında) her iki seçimden biri
+  kayboluyordu. Neden: `_editor` tablonun widget anahtarını tablonun İÇERİĞİNDEN hesaplıyordu. Her seçim içeriği,
+  dolayısıyla anahtarı değiştiriyordu; Streamlit yeni anahtarı yeni, boş bir tablo sayıyordu ve tarayıcının ekrandaki
+  (eski anahtarlı) tabloya gönderdiği sonraki seçim yok sayılıyordu. "Elle eşle" kutusu veya taban değişmiyordu.
+- Düzeltme (yalnız arayüz): anahtar ve tabloya verilen veri, tablo ekrandayken sabit; seçimleri Streamlit kendi
+  tutar. Yeni anahtar yalnız widget durumu yoksa yapılır: yeni tablo (fotoğraf, merdiven, merdiven şeridi veya ayar
+  değişti, sıfırlama aynen kalır) ya da modülden çıkıp dönünce (düzeltmeler kayıtlı satırlardan geri gelir). Üç tablo
+  da aynı yolu kullanır. Bilinen küçük etki: Bantlar tablosuna yeni eklenen satırın "Manuel" kutusu, modülden çıkıp
+  dönene kadar boş görünür (bant yine manuel sayılır).
+- `config/sergi_jelleri.yaml`: lambda_tam.png (772×1016), N0550, Şerit 10, bantlar koyu, 16 bant 10000…400. Kaynak:
+  Western Washington University, Biol/Chem 475 ders notu (2007), s. 6; kullanım izni yazmıyor, görüntü depoda değil.
+  Jelde NEB 2-Log kullanılmış; 2-Log bant listesi N0550 ile kaynaktan karşılaştırılamadı (NEB sayfası 403). Eşlemede
+  kullanılan 16 değer N0550 listesinin 10000–400 aralığındaki ardışık 16 bandıdır. TODO: Merve.
+- Kontrol: 100 / 99.2 / 52.6 / 100 / 81.3; örnekler 100 / 100 / 74.0; GA değişmedi.
+- Testler: `tests/test_table_edits.py` (5; Streamlit'in widget davranışını taklit eden sahte nesneyle 16 ardışık
+  seçim), `test_exhibit_gels.py` (+2; görüntü testi görüntü yoksa atlanır).

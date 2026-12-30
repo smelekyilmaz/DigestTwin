@@ -114,3 +114,30 @@ jeller:
       - {y: 332.98, bp: 300}
       - {y: 355.16, bp: 200}
       - {y: 380.00, bp: 100}
+  # lambda_tam.png (772×1016): kaynak Western Washington University, Biol/Chem 475 ders notu (2007), sayfa 6. Kullanım
+  # izni yazmıyor; görüntü depoya girmez. Jelde kullanılan merdiven NEB 2-Log; burada uygulamadaki N0550 listesiyle
+  # eşlendi. 2-Log bant boylarının N0550 ile aynı olduğu üretici belgesiyle DOĞRULANMADI (NEB sayfası 2026-12-30'da
+  # açılamadı, 403). TODO: Merve NEB 2-Log (N3200) bant listesini kaynaktan karşılaştıracak.
+  # SHA-256 yalnız bu bilgisayardaki dosyadan (2026-12-30). Uygulama Şerit 10'da tam bu 16 bandı buluyor; elle bant eklenmedi.
+  - ad: "lambda_tam.png"
+    sha256: ["59c119879d872e5317784c6b3aa1f234af6413930843ebcd7ef21faedfcbd4a4"]
+    merdiven: "NEB Quick-Load Purple 1 kb Plus DNA Ladder (N0550)"
+    merdiven_seridi: "Şerit 10"
+    bantlar_koyu: true
+    esleme:
+      - {y: 72.80, bp: 10000}
+      - {y: 102.02, bp: 8000}
+      - {y: 146.96, bp: 6000}
+      - {y: 184.39, bp: 5000}
+      - {y: 237.45, bp: 4000}
+      - {y: 319.83, bp: 3000}
+      - {y: 439.72, bp: 2000}
+      - {y: 528.29, bp: 1500}
+      - {y: 597.85, bp: 1200}
+      - {y: 648.07, bp: 1000}
+      - {y: 672.74, bp: 900}
+      - {y: 702.69, bp: 800}
+      - {y: 733.41, bp: 700}
+      - {y: 766.66, bp: 600}
+      - {y: 806.41, bp: 500}
+      - {y: 849.52, bp: 400}

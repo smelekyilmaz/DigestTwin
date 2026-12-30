@@ -316,9 +316,27 @@ def _rows_state(key: str, base: str, auto_rows: list[dict]) -> list[dict]:
     return stored["rows"]
 
 
-def _editor(df: pd.DataFrame, prefix: str, **kwargs) -> pd.DataFrame:
-    key = f"{prefix}_{payload_fingerprint(df.to_dict('records'))[:12]}"
-    return st.data_editor(df, key=key, hide_index=True, width="stretch", **kwargs)
+def _editor(state_key: str, rows: list[dict], columns: list[str], prefix: str, **kwargs) -> pd.DataFrame:
+    """Data editor of a stored table (st.session_state[state_key] = {"base", "rows"}).
+
+    The widget key and the data given to it stay the same while the editor is on screen, so Streamlit keeps every
+    edit under that key. (Before 2026-12-30 the key was computed from the table content: each edit changed it, and
+    the next edit, sent to the editor still on screen, was lost.) A new key, showing the current rows, is made
+    only when the editor's widget state is gone: a new table (photo, ladder, lane or settings changed) or after
+    leaving the module (Streamlit drops the state of widgets that are not drawn)."""
+    stored = st.session_state[state_key]
+    key = stored.get("widget")
+    if key is None or key not in st.session_state:
+        stored["shown"] = [dict(r) for r in rows]
+        key = f"{prefix}_{payload_fingerprint([stored.get('base'), stored['shown']])[:12]}"
+        stored["widget"] = key
+    return st.data_editor(pd.DataFrame(stored["shown"], columns=columns), key=key, hide_index=True, width="stretch",
+                          **kwargs)
+
+
+def _store_rows(state_key: str, rows: list[dict]) -> None:
+    """Keep the edited rows (survive leaving the module) without changing the editor's key or shown data."""
+    st.session_state[state_key]["rows"] = rows
 
 
 def _lanes_section(cfg: ImageConfig, img: np.ndarray, label: GelLabel | None, proc_fp: str,
@@ -349,15 +367,15 @@ def _lanes_section(cfg: ImageConfig, img: np.ndarray, label: GelLabel | None, pr
                                 asdict(cfg.unet) if from_mask else None] + ([saved] if saved else []))
     rows = _rows_state(LANE_ROWS, base, auto_rows)
     w = img.shape[1]
-    df = pd.DataFrame(rows, columns=["Şerit adı", "x başlangıç", "x bitiş", "Merdiven"])
     st.caption("Şeritleri düzeltin: x sınırlarını değiştirin, satır ekleyin/silin, merdiven şeridini işaretleyin.")
-    edited = _editor(df, "gel4_lanes", num_rows="dynamic", column_config={
+    edited = _editor(LANE_ROWS, rows, ["Şerit adı", "x başlangıç", "x bitiş", "Merdiven"], "gel4_lanes",
+                     num_rows="dynamic", column_config={
         "x başlangıç": st.column_config.NumberColumn(min_value=0, max_value=w - 1, step=1),
         "x bitiş": st.column_config.NumberColumn(min_value=1, max_value=w, step=1),
         "Merdiven": st.column_config.CheckboxColumn()})
     new_rows = edited.to_dict("records")
     if new_rows != rows:
-        st.session_state[LANE_ROWS] = {"base": base, "rows": new_rows}
+        _store_rows(LANE_ROWS, new_rows)
     auto = {(lane.x0, lane.x1) for lane in result.lanes}
     lanes, names = [], set()
     for i, row in enumerate(new_rows, start=1):
@@ -477,7 +495,7 @@ def _bands_section(img: np.ndarray, lanes: list[LaneBox], settings: BandSettings
     if not lanes:
         return []
     st.caption("Bant eklemek için satır ekleyin (şerit ve y); silmek için satırı silin. Eklenen bantlar 'Manuel' sayılır.")
-    edited = _editor(pd.DataFrame(rows, columns=["Şerit", "y (px)", "Manuel"]), "gel4_bands", num_rows="dynamic",
+    edited = _editor(BAND_ROWS, rows, ["Şerit", "y (px)", "Manuel"], "gel4_bands", num_rows="dynamic",
                      column_config={"Şerit": st.column_config.SelectboxColumn(options=names, required=True),
                                     "y (px)": st.column_config.NumberColumn(min_value=0.0, max_value=float(img.shape[0] - 1),
                                                                             format="%.2f"),
@@ -497,7 +515,7 @@ def _bands_section(img: np.ndarray, lanes: list[LaneBox], settings: BandSettings
         bands.append(band)
         clean_rows.append({"Şerit": lane_name, "y (px)": round(float(y), 2), "Manuel": band.manual})
     if clean_rows != rows:
-        st.session_state[BAND_ROWS] = {"base": base, "rows": clean_rows}
+        _store_rows(BAND_ROWS, clean_rows)
     return normalise(bands)
 
 
@@ -601,12 +619,12 @@ def _mapping_editor(ladder: Ladder, ladder_ys: list[float], base: str,
     auto_rows = initial if initial is not None else [{"y (px)": round(y, 2), "bp": NO_MAP} for y in sorted(ladder_ys)]
     rows = _rows_state(MAP_ROWS, base, auto_rows)
     options = [NO_MAP, *(str(b) for b in ladder.bands_bp)]
-    edited = _editor(pd.DataFrame(rows, columns=["y (px)", "bp"]), "gel4_map",
+    edited = _editor(MAP_ROWS, rows, ["y (px)", "bp"], "gel4_map",
                      column_config={"y (px)": st.column_config.NumberColumn(disabled=True, format="%.2f"),
                                     "bp": st.column_config.SelectboxColumn(options=options, required=True)})
     new_rows = edited.to_dict("records")
     if new_rows != rows:
-        st.session_state[MAP_ROWS] = {"base": base, "rows": new_rows}
+        _store_rows(MAP_ROWS, new_rows)
     return [(float(r["y (px)"]), None if r["bp"] in (None, NO_MAP) else int(r["bp"])) for r in new_rows]
 
 
