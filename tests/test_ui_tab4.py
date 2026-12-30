@@ -6,7 +6,7 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from tests.nav import goto_index
+from tests.nav import goto_index, make_synthetic
 
 from digesttwin.image.labels import GelLabel, LabelLane
 from digesttwin.image.synthetic import TEST_LADDER_NAME, SyntheticSettings, generate
@@ -29,10 +29,9 @@ def _result_table(at: AppTest):
 
 
 def _synthetic(seed: int = 1) -> AppTest:
+    # arayuz-sade: the "Sentetik örnek üret" box left the screen; the same generator is called by the helper
     at = _goto(AppTest.from_file(APP).run(timeout=T), 3)
-    at.number_input(key="gel4_syn_seed").set_value(seed).run(timeout=T)
-    at.button(key="gel4_syn_make").click().run(timeout=T)
-    return at
+    return make_synthetic(at, seed=seed)
 
 
 def test_empty_screen() -> None:
@@ -54,16 +53,14 @@ def test_synthetic_example_end_to_end() -> None:
     assert samples["Tahmini bp"].notna().all() and set(samples["Kalibrasyon durumu"]) == {"kalibrasyon içinde"}
     metrics = {m.label: m.value for m in at.metric}
     assert float(metrics["Precision"]) >= 0.95 and float(metrics["Recall"]) >= 0.95
-    assert len(at.get("download_button")) == 5
+    assert len(at.get("download_button")) == 0  # arayuz-sade: Module 04 downloads moved to the report (Module 05)
     assert not at.button(key="send_compare").disabled  # Stage 5: enabled
 
 
 def test_new_image_removes_old_result() -> None:
     at = _synthetic(1)
     first = at.session_state["realgel_result"]
-    at.number_input(key="gel4_syn_seed").set_value(2).run(timeout=T)
-    assert at.session_state["realgel_result"].image_sha == first.image_sha  # seed alone does not change the image
-    at.button(key="gel4_syn_make").click().run(timeout=T)
+    make_synthetic(at, seed=2)
     assert not at.exception
     second = at.session_state["realgel_result"]
     assert second.image_sha != first.image_sha
@@ -105,15 +102,21 @@ def test_calibration_method_selectable_default_local() -> None:
     assert list(radio.options) == ["Yerel interpolasyon (noktadan noktaya)", "Doğrusal", "2. derece",
                                    "Yerel ters ilişki (Southern)"]
     assert radio.value == "local"
-    assert "yerel interpolasyon" in _text(at) and "tanımsız" in _text(at)  # R² undefined for interpolation
+    # arayuz-sade: the calibration chart and its caption (method, R², LOO) left the screen; they are in the report
+    from digesttwin.compare.report import collect, to_html
+
+    def cal_text() -> str:
+        return to_html(collect(analysis_id="t", real=at.session_state["realgel_result"]))
+
+    assert "yerel interpolasyon" in cal_text() and "tanımsız" in cal_text()  # R² undefined for interpolation
     before = _result_table(at)["Tahmini bp"].tolist()
     radio.set_value("linear").run(timeout=T)
     assert not at.exception, [e.value for e in at.exception]
-    assert "R² = " in _text(at) and "doğrusal" in _text(at)
+    assert "R² = " in cal_text() and "doğrusal" in cal_text()
     assert _result_table(at)["Tahmini bp"].notna().sum() == sum(v == v and v is not None for v in before)
     at.radio(key="gel4_method").set_value("southern").run(timeout=T)  # fourth method, selectable
     assert not at.exception, [e.value for e in at.exception]
-    assert "Elder ve Southern 1983" in _text(at) and "yerel uyumlar" in _text(at)
+    assert "Elder ve Southern 1983" in cal_text() and "yerel uyumlar" in cal_text()
 
 
 def test_returning_to_module_04_restores_the_method() -> None:

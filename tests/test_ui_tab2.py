@@ -42,18 +42,19 @@ def test_without_dna_asks_for_module_01() -> None:
 def test_optimisation_end_to_end_and_setting_change_removes_result() -> None:
     at = _with_dna()
     assert not at.exception, [e.value for e in at.exception]
-    assert "Kombinasyon uzayı: **175**" in _text(at) and "tam arama ucuzdur" in _text(at)
+    assert "Kombinasyon uzayı: **175**" in _text(at)  # arayuz-sade: the scale note ("tam arama ucuzdur") is in the report
     assert "Henüz hesaplanmadı" in _text(at)
 
     at.button(key="run_ga").click().run(timeout=60)
     assert not at.exception, [e.value for e in at.exception]
-    comparison = next(df.value for df in at.dataframe if "Yöntem" in df.value.columns)
-    assert list(comparison["Yöntem"]) == ["Genetik algoritma", "Rastgele arama", "Tam arama"]
+    # arayuz-sade: the method comparison left the screen (report); the score card and one search line stay
+    assert not any("Yöntem" in df.value.columns for df in at.dataframe)
     assert any("Bileşen" in df.value.columns for df in at.dataframe)
+    assert any("kombinasyonun" in c.value and "denenerek bulundu" in c.value for c in at.caption)
     assert "Henüz hesaplanmadı" not in _text(at)
 
     at.number_input(key="ga_seed").set_value(7).run(timeout=60)
-    assert not any("Yöntem" in df.value.columns for df in at.dataframe)
+    assert not any("Bileşen" in df.value.columns for df in at.dataframe)
     assert "geçersiz sayıldı" in _text(at)
 
 
@@ -90,7 +91,7 @@ def test_result_survives_navigation() -> None:
     at.button(key="run_ga").click().run(timeout=60)
     at = _goto(_goto(at, 0), 1)
     assert at.number_input(key="ga_seed").value == 3
-    assert any("Yöntem" in df.value.columns for df in at.dataframe)
+    assert any("Bileşen" in df.value.columns for df in at.dataframe)  # arayuz-sade: score card
 
 
 def test_invalid_range_shows_error() -> None:

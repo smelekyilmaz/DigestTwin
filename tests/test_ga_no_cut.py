@@ -57,19 +57,20 @@ def test_akr1c3_product_has_no_recommendation() -> None:
 
 
 def test_screen_shows_a_calm_note_and_no_old_result() -> None:
+    # arayuz-sade: the method comparison table left the screen; the GA result is recognised by its score card
     at = open_module_01(APP, timeout=60)
     at.text_area(key="dna_text").input(CUT_SEQ).run(timeout=60)
     at = goto_index(at, 1, timeout=60)
     at.button(key="run_ga").click().run(timeout=60)
-    assert any("Yöntem" in df.value.columns for df in at.dataframe)  # a result for the first DNA
+    assert any("Bileşen" in df.value.columns for df in at.dataframe)  # a result for the first DNA
     at = goto_index(at, 0, timeout=60)
     at.text_area(key="dna_text").input(NO_CUT_SEQ).run(timeout=60)
     at = goto_index(at, 1, timeout=60)
     n = len(load_catalog().names)
-    assert not any("Yöntem" in df.value.columns for df in at.dataframe)  # the old result is gone
+    assert not any("Bileşen" in df.value.columns for df in at.dataframe)  # the old result is gone
     assert no_cut_message(n) in [i.value for i in at.info]
     at.button(key="run_ga").click().run(timeout=60)  # pressing the button does not crash
     assert not at.exception, [e.value for e in at.exception]
     assert no_cut_message(n) in [i.value for i in at.info]
-    assert not any("Yöntem" in df.value.columns for df in at.dataframe)
+    assert not any("Bileşen" in df.value.columns for df in at.dataframe)
     assert not at.error

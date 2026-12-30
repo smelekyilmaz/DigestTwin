@@ -93,7 +93,17 @@ def test_new_photo_unticks_the_box() -> None:
     at = _with_gel(invert=True)
     at.checkbox(key=DARK_BANDS_KEY).check().run(timeout=T)
     assert at.radio(key=INVERT_KEY).value == "on"
-    at.number_input(key="gel4_syn_seed").set_value(7).run(timeout=T)
-    at.button(key="gel4_syn_make").click().run(timeout=T)  # a new image (synthetic generator)
+    # arayuz-sade: the synthetic generator box left the screen and AppTest cannot press the file uploader, so the
+    # new photo goes through set_image() (what the uploader calls) on a copy of this session's values
+    from ui.session import persist_key
+    from ui.tab4 import set_image
+    state = {IMAGE_KEY: at.session_state[IMAGE_KEY], INVERT_KEY: at.session_state[INVERT_KEY],
+             persist_key(INVERT_KEY): "on", DARK_BANDS_KEY: True}
+    new = generate(SyntheticSettings(seed=7))
+    set_image(state, new.png, "yeni.png", None, "yüklenen dosya")
+    assert INVERT_KEY not in state and persist_key(INVERT_KEY) not in state and DARK_BANDS_KEY not in state
+    at = AppTest.from_file(APP)
+    at.session_state[IMAGE_KEY] = state[IMAGE_KEY]
+    at = goto_index(at.run(timeout=T), 3, timeout=T)
     assert not at.exception, [e.value for e in at.exception]
     assert at.checkbox(key=DARK_BANDS_KEY).value is False and at.radio(key=INVERT_KEY).value == "auto"

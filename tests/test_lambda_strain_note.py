@@ -44,7 +44,9 @@ def test_explanation_is_written_with_its_source() -> None:
     assert entry.info_note.startswith("NC_001416.1 yabani tiptir.") and NEB_MAP in entry.info_source
 
 
-def test_module01_shows_the_note_for_registered_lambda() -> None:
+def test_registered_reference_input_is_no_longer_offered_on_screen() -> None:
+    """arayuz-sade: Module 01 offers only pasted text and FASTA upload, so the note of the registered λ reference is
+    not shown there any more; the note itself stays in the registry (test above) and in the report fixtures."""
     at = open_module_01(str(ROOT / "app.py"), timeout=30)
-    at.radio(key="input_mode").set_value(INPUT_REFERENCE).run(timeout=30)
-    assert any("cI857ind1 Sam7" in i.value and "37584" in i.value for i in at.info)
+    assert INPUT_REFERENCE not in at.radio(key="input_mode").options
+    assert not any("cI857ind1 Sam7" in i.value for i in at.info)

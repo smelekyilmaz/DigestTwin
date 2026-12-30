@@ -16,7 +16,7 @@ from streamlit.testing.v1 import AppTest  # noqa: E402
 from digesttwin.digest import digest  # noqa: E402
 from digesttwin.gel.virtual_gel import (SOURCE_DIGEST, GelVisual, Lane, compute_gel, draw_gel,  # noqa: E402
                                         load_gel_settings, scale_ticks)
-from tests.nav import goto, open_module_01  # noqa: E402
+from tests.nav import goto, open_example, open_module_01  # noqa: E402
 from ui.sidebar import MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_HOME  # noqa: E402
 from ui.tab1 import PICK_PREFIX, SEARCH_KEY, cut_counts  # noqa: E402
 from ui.tab2 import fragment_bar  # noqa: E402
@@ -60,20 +60,20 @@ def test_search_keeps_selection_and_row_checkbox_selects() -> None:
 
 
 def test_outside_catalog_enzyme_from_example_is_in_the_table() -> None:
-    at = AppTest.from_file(APP).run(timeout=T)
-    at.button(key="home_ex_pbad24").click().run(timeout=300)
+    """arayuz-sade: an enzyme outside the 10-enzyme catalogue (VspI) is still selectable and kept in the table, but
+    without the "(katalog dışı)" mark and the long note."""
+    at = open_example(APP, "pbad24", timeout=300)
     at = goto(at, MODULE_DNA, timeout=T)
     assert not at.exception, [e.value for e in at.exception]
     vspi = at.checkbox(key=PICK_PREFIX + "VspI")
-    assert vspi.value is True and "katalog dışı" in vspi.label
-    assert any("VspI: katalog dışı" in c.value for c in at.caption)  # the note is kept
+    assert vspi.value is True and vspi.label == "VspI"
+    assert not any("katalog dışı" in c.value for c in at.caption)
     boxes = " ".join(h.proto.body for h in at.get("html") if "dt-sayi" in h.proto.body)
     assert "3406 bp" in boxes and "1136 bp" in boxes  # fragments under the enzyme card
 
 
 def test_selections_survive_navigation_between_modules() -> None:
-    at = AppTest.from_file(APP).run(timeout=T)
-    at.button(key="home_ex_pbad24").click().run(timeout=300)
+    at = open_example(APP, "pbad24", timeout=300)
     lanes = None
     for page in (MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_HOME, MODULE_GEL, MODULE_GA, MODULE_DNA):
         at = goto(at, page, timeout=T)

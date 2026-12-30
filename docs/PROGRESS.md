@@ -1313,3 +1313,45 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   Eski puanlar 100 / 99.2 / 52.6 / 100 / 81.3; örnekler 100 / 100 / 74.0; GA değişmedi.
 - Testler: `test_exhibit_gels.py` (+2; görüntü testi görüntü yoksa atlanır). Örneğin kendi ayarlarını koruduğunu
   mevcut `test_examples.py::test_pbad24_module_04_calm_note_and_red_warning_when_the_mapping_is_emptied` denetliyor.
+
+## Arayüz sadeleştirme: ekran sade, rapor ayrıntılı (dal: `arayuz-sade`, `arayuz-lila` e785397'den)
+
+- İlke: kaldırılan bölümlerin hesap kodu silinmedi, yalnızca ekrandan kalktı; ayrıntılar rapora taşındı. Renk, yazı
+  tipi ve tasarım değişmedi. Uyarı ve hata mesajları duruyor.
+- Başlangıç: "Örnek deneyler" ve "Bu uygulama hakkında" kalktı; karşılama, 5 adım, "Yeni deney başlat" duruyor.
+  Örnekler `ui/examples.py` içinde aynen duruyor ve testlerde çalıştırılıyor (artık 1. sekmeyle uyumlu: metin girişi,
+  DNA kaynağı "bilinmiyor"; sentetik demo DNA'sı ekranda ve raporda yine "sentetik" etiketli).
+- 1. sekme: girdi yalnız "Metin yapıştır" ve "FASTA dosyası yükle"; DNA kaynağı seçimi kalktı (değer sabit
+  "bilinmiyor"); "Plazmitler halkasal, PCR ürünleri doğrusaldır." ipucu; "(katalog dışı)" ve uzun açıklama kalktı
+  (enzimler aynen seçilebilir); harita ve CSV indirme ekrandan kalktı; DNA özeti ile kesim/parça tabloları kart.
+- 2. sekme: yöntem karşılaştırması, nesil grafiği, CSV ve yöntem notu ekrandan kalktı; "Puan karnesi" ve "Alternatif en
+  iyi 5 kombinasyon" kart; önerinin altında o çalıştırmanın sayılarıyla tek satır ("175 kombinasyonun 66'sı denenerek
+  bulundu; tam aramayla doğrulandı." — optimuma fark 0 değilse "doğrulandı" yazmaz, farkı yazar); 10 enzim listeleniyor.
+- 3. sekme: şerit sırası/adları, görünüm ayarları, ayrıntılı tablolar, diğer indirmeler ve yöntem notu kalktı;
+  merdiven ve şerit seçimi, sanal jel ("SİMÜLASYON" yazısı) ve PNG indirme duruyor.
+- 4. sekme: bant tablosu ve "Yapay zekânın gördüğü" (maske) kart; kalibrasyon grafiği, orijinal/işlenmiş görüntü,
+  indirmeler, yöntem notu, "Etiket dosyası" ve "Sentetik örnek üret" ekrandan kalktı. "Düzeltme ve gelişmiş ayarlar"
+  "Ayarlar" düğmesinin arkasında (içindekiler aynen çalışıyor); elle eşleme isteyen uyarılar bu düğmeyi gösteriyor;
+  fotoğraf "Fotoğrafı değiştir" düğmesiyle değiştiriliyor.
+- 5. sekme: tolerans ayarı kalktı (±%10 sabit, config/fuzzy.yaml); puan, eşleştirme tablosu, olası nedenler ve "Uyum
+  puanı deneyin doğruluk olasılığı değildir" duruyor; "Notlar" metin kutusu; "Raporu indir (PDF)" ve "(HTML)".
+- Rapor (`digesttwin/compare/report.py`): kapak (DigestTwin, tarih, Merve Sude Kaya · Sümeyye Melek Yılmaz); sıra:
+  DNA bilgisi (GC dahil), restriksiyon haritası, kesimler/parçalar; GA sonucu (arama satırı), puan karnesi, yöntem
+  karşılaştırması, nesil grafiği; sanal jel; orijinal ve işlenmiş görüntü, işaretli jel (merdiven bp etiketleri),
+  maske, bant tablosu, kalibrasyon (grafik); beklenen parçalar, uyum puanı, eşleştirme, olası nedenler; notlar;
+  kısa yöntemler; sınırlılıklar; veri kaynağı, parametreler, kaynaklar, teknik ayrıntılar. Çalıştırılmamış adım
+  "Bu adım çalıştırılmadı" der. Notlar satır satır, kaçışlanarak yazılır. Puan ve bant tablosu ekrandaki nesnelerin
+  aynısından gelir.
+- PDF: hiçbir Python PDF kütüphanesi kurulu değil (weasyprint, xhtml2pdf, reportlab, fpdf, pdfkit, fitz yok); yeni
+  paket kurulmadı. `ui/pdf_export.py` bilgisayardaki Microsoft Edge'in başsız yazdırmasını (`--headless --print-to-pdf`,
+  geçici profil) kullanır; rapor HTML'i yalnız gömülü görüntü ve satır içi CSS içerdiği için internet gerekmez. PDF
+  düğmeye basınca üretilir (birkaç saniye) ve rapor değişmedikçe yeniden üretilmez. Edge yoksa düğme yerine neden
+  yazılır; HTML indirme her durumda var.
+- Kontrol: 100 / 99.2 / 52.6 / 100 / 81.3; pBAD24 sağ Şerit 2 = 100, yalnız HindIII = 0; altı sergi jelinde kayıtlı
+  eşleme geliyor; örnekler 100 / 100 / 74.0; GA EcoRI 0.40, XbaI+EcoRI 0.95 (175). pBAD24 FASTA (halkasal,
+  HindIII+VspI) → 3406 + 1136.
+- Testler: yeni `tests/test_ui_sade.py` (7). Kaldırılan öğelere dayanan arayüz testleri güncellendi (hesap testleri
+  değişmedi); demo/örnek/sentetik görüntü artık `tests/nav.py` yardımcılarıyla oturuma konuyor. Kaldırılan test:
+  `test_example_asks_before_deleting_session_data` (onay penceresi başlangıçtaki örnek düğmeleriyle birlikte kalktı).
+- Bilinen etki: kayıtlı λ referansının "cI857ind1 Sam7" notu artık 1. sekmede görünmüyor (kayıtlı referans girişi
+  kalktı); not kayıt dosyasında duruyor.

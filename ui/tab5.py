@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import html
-import json
-import math
 
 import cv2
 import matplotlib.pyplot as plt
@@ -18,12 +16,13 @@ from digesttwin.models import DNA_SOURCE_LABELS, DNA_SOURCE_UNKNOWN
 from digesttwin.compare.report import URL_RE
 from digesttwin.enzymes import load_catalog
 from digesttwin.compare.fuzzy import INPUT_LABELS, INPUT_NAMES, SCALE_FORMULA, SCORE_NOTE, FuzzyConfig, describe_rules, load_fuzzy_config, membership_curves
-from digesttwin.compare.report import NO_DIFFERENCE, collect, expert_message, to_html, to_markdown
+from digesttwin.compare.report import NO_DIFFERENCE, collect, expert_message, to_html
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.gel.virtual_gel import (SOURCE_DIGEST, SOURCE_GA, SOURCE_LADDER, GelResult, GelVisual, draw_gel,
                                         load_gel_settings, png_bytes)
-from digesttwin.image.analysis import RealGelAnalysis, overlay
+from digesttwin.image.analysis import RealGelAnalysis, label_ladder, overlay
 from ui.gel_lanes import current_gel_lanes
+from ui import pdf_export
 from ui.mask_overlay import tint_mask
 from ui.session import (
     COMPARISON,
@@ -77,6 +76,11 @@ def expected_sources(state) -> dict[str, dict]:
         out[f"GA önerisi: {' + '.join(best.combo)}"] = {
             "fragments": list(best.fragments), "enzymes": list(best.combo), "fp": state[GA_FINGERPRINT], "source": SOURCE_GA}
     return out
+
+
+def current_ga(state):
+    """Module 02 result only while it is valid (its fingerprint is set); never a stale recommendation in the report."""
+    return state.get(GA_RESULT) if state.get(GA_FINGERPRINT) else None
 
 
 def current_gel(state) -> GelResult | None:
@@ -443,14 +447,79 @@ def _report_images(analysis: RealGelAnalysis) -> tuple[bytes | None, bytes | Non
         plt.close(fig)
     ladder_lane = analysis.ladder_lane if analysis.ladder is not None else None
     rgb = overlay(analysis.processed.image, analysis.lanes, analysis.bands, ladder_lane)
+    if ladder_lane is not None:  # mapped bp beside each ladder band, as on the Module 04 screen (drawing only)
+        pairs = analysis.calibration.points if analysis.calibration is not None else ()
+        rgb = label_ladder(rgb, analysis.lanes[ladder_lane], analysis.lane_bands(ladder_lane), pairs)
     mask = report_mask(st.session_state)
     if mask is not None:  # the model's band mask in colour, as on the Module 04 screen (drawing only)
         rgb = tint_mask(rgb, analysis.processed.image, mask)
-    if rgb.shape[1] > 1000:  # keep the report file small
-        scale = 1000 / rgb.shape[1]
-        rgb = cv2.resize(rgb, (1000, max(1, round(rgb.shape[0] * scale))), interpolation=cv2.INTER_AREA)
-    ok, buf = cv2.imencode(".png", cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
-    return gel_png, (buf.tobytes() if ok else None)
+    return gel_png, _png(rgb)
+
+
+def _png(img: np.ndarray) -> bytes | None:
+    """PNG of an RGB, grey (uint8) or 0–1 float image, at most 1000 px wide (keeps the report file small)."""
+    if img.dtype != np.uint8:
+        img = np.clip(img * 255.0, 0, 255).astype(np.uint8)
+    if img.shape[1] > 1000:
+        scale = 1000 / img.shape[1]
+        img = cv2.resize(img, (1000, max(1, round(img.shape[0] * scale))), interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".png", cv2.cvtColor(img, cv2.COLOR_RGB2BGR) if img.ndim == 3 else img)
+    return buf.tobytes() if ok else None
+
+
+def _figure_png(fig) -> bytes:
+    png = png_bytes(fig, dpi=130)
+    plt.close(fig)
+    return png
+
+
+def report_extras(state, digest, analysis: RealGelAnalysis) -> dict:
+    """Images and tables of the report that the simplified screens no longer show (drawing only; every value comes
+    from the results already in the session). Keys are collect()'s arguments; a step that was not run gives None."""
+    from digesttwin.image.plots import calibration_figure
+    from digesttwin.image.loader import load_image
+    from digesttwin.image.settings import load_image_config
+    from ui.restriction_map import draw_linear_map
+    from ui.tab2 import GA_FITNESS_CFG, _components_table, default_fitness, search_summary
+    from ui.tab4 import IMAGE_KEY, _display
+    from digesttwin.optimize.fitness import load_fitness_config
+
+    out: dict = {}
+    record = state.get(DNA_RECORD)
+    if digest is not None and record is not None:
+        out["map_png"] = _figure_png(draw_linear_map(len(record.sequence), digest.cut_sites,
+                                                     bool(state.get(DNA_CIRCULAR))))
+    res = current_ga(state)
+    if res is not None:
+        cfg = state.get(GA_FITNESS_CFG) or default_fitness(len(load_catalog().names), load_fitness_config())
+        comp = _components_table(res, cfg)
+        out["ga_components"] = (tuple(comp.columns), tuple(tuple(r) for r in comp.itertuples(index=False)))
+        out["search_summary"] = search_summary(res)
+        hist = pd.DataFrame(res.ga.history)
+        if not hist.empty:
+            fig, ax = plt.subplots(figsize=(6, 2.8))
+            ax.plot(hist["gen"], hist["best"], label="En iyi", color="#4b3bc8")
+            ax.plot(hist["gen"], hist["mean"], label="Ortalama", color="#9aa4b8")
+            ax.set_xlabel("Nesil")
+            ax.set_ylabel("Uygunluk puanı (0–1)")
+            ax.legend(fontsize=8)
+            fig.tight_layout()
+            out["ga_history_png"] = _figure_png(fig)
+    current = state.get(IMAGE_KEY)
+    if current is not None and current.get("name") == analysis.image_name:
+        try:
+            img = load_image(current["data"], current["name"], load_image_config().limits)
+            if img.sha256 == analysis.image_sha:
+                out["original_png"] = _png(_display(img))
+        except DigestTwinError:
+            pass
+    out["processed_png"] = _png(analysis.processed.image)
+    mask = report_mask(state)
+    if mask is not None:
+        out["mask_png"] = _png(mask.astype(np.float32))
+    if analysis.calibration is not None:
+        out["calibration_png"] = _figure_png(calibration_figure(analysis))
+    return out
 
 
 ABOUT = ("**Bu modül ne yapar:** Hesaplanan bantları jelde bulunan bantlarla eşleştirir, uyum puanı verir ve farkların "
@@ -511,13 +580,12 @@ def render() -> None:
                 st.info("Gözlenen sonuç yok: önce 04'te bir jel görüntüsü analiz edin.")
                 nav_button(MODULE_REALGEL, "goto_realgel_tab5")
             st.markdown("_Henüz hesaplanmadı._")
-        _method_box()
         return
 
-    from ui.examples import dna_name, example_info, image_label, info_text, provenance  # ui.examples imports this module
+    from ui.examples import dna_name, image_label, provenance  # ui.examples imports this module
     shown_label = image_label(st.session_state, analysis.data_label)
     with st.container(key="dt_cmp_bar"):
-        c1, c2, c3, c4 = st.columns([4.3, 2.1, 2.3, 2.1], vertical_alignment="bottom")
+        c1, c2, c4 = st.columns([4.3, 2.3, 2.1], vertical_alignment="bottom")
     labels = list(sources)
     _widget("cmp_source", labels[0], labels)
     choice = c1.radio("Beklenen kaynak", labels, key="cmp_source", horizontal=True)
@@ -530,11 +598,7 @@ def render() -> None:
     _widget("cmp_lane", names[0], names)
     lane_name = c2.selectbox("Gözlenen şerit (Modül 04)", names, key="cmp_lane")
     remember_widget(st.session_state, "cmp_lane", lane_name)
-    with c3.expander("Gelişmiş ayarlar (tolerans)"):
-        _widget("cmp_tol", float(fuzzy_cfg.tolerance_pct))
-        tol = st.number_input("Tolerans (% bp)", 1.0, 50.0, step=1.0, key="cmp_tol",
-                              help="Beklenen ve gözlenen bp arasındaki en büyük göreli fark (model tercihi; config/fuzzy.yaml).")
-        remember_widget(st.session_state, "cmp_tol", tol)
+    tol = float(fuzzy_cfg.tolerance_pct)  # fixed (config/fuzzy.yaml, ±10 %); no screen setting
     src = sources[choice]
     record = st.session_state.get(DNA_RECORD)
     c4.html(data_chip(analysis.data_label, shown_label))
@@ -558,48 +622,37 @@ def render() -> None:
         _expert_section(outcome, bool(st.session_state.get(DNA_CIRCULAR)))
         report_slot = st.container()
 
-    info = example_info(st.session_state)
-    if info:
-        with st.expander("Bu örnek hakkında ayrıntılar"):
-            st.info(info_text(info))
-            if info.get("details"):
-                st.markdown("\n".join(f"- {d}" for d in info["details"]))
-    with st.expander("Eşleştirme tablosu (bütün sütunlar: beklenen parçalar, bant no, not)"):
-        _matching_table(outcome)
-    _score_details(fuzzy_cfg, outcome)
-    _coverage(outcome)
+    with report_slot:
+        _widget("cmp_notes", "")
+        notes = st.text_area("Notlar", key="cmp_notes", height=90, placeholder="Rapora eklenecek notlar (isteğe bağlı)",
+                             help="Raporun 'Notlar' bölümünde aynen görünür.")
+        remember_widget(st.session_state, "cmp_notes", notes)
 
-    with st.expander("Bant çizimleri (beklenen bantlar, gözlenen şerit, bp karşılaştırması)"):
-        k1, k2, k3 = st.columns([1.3, 1, 1.6])
-        fig = _expected_figure(outcome)
-        k1.pyplot(fig)
-        plt.close(fig)
-        k2.image(_observed_image(analysis, lane_index, outcome),
-                 caption="Gözlenen şerit: yeşil eşleşti, turuncu fazla, gri karşılaştırma dışı (bp yazılı)")
-        fig = _bp_chart(outcome)
-        k3.pyplot(fig)
-        plt.close(fig)
-
+    # the Module 01 result is reported even when the GA recommendation is the expected source
+    digest = next((v["digest"] for v in sources.values() if "digest" in v), None)
     gel_png, marked_png = _report_images(analysis)
     report = collect(analysis_id=fp[:12], record=record, circular=bool(st.session_state.get(DNA_CIRCULAR)),
-                     digest=src.get("digest"), ga=st.session_state.get(GA_RESULT), gel=current_gel(st.session_state),
+                     digest=digest, ga=current_ga(st.session_state), gel=current_gel(st.session_state),
                      real=analysis, outcome=outcome, gel_png=gel_png, marked_png=marked_png,
                      marked_tinted=report_mask(st.session_state) is not None,
                      parameters={"Tolerans (% bp)": tol, "Birlikte göç eşiği (log10)": gel_cfg.comigration_log10_threshold},
                      technical={"fuzzy.yaml kaynağı": fuzzy_cfg.source, "expert_rules.yaml kaynağı": rules.source or "—",
                                 "Etkin uzman kuralı": len(rules.active)},
-                     provenance=provenance(st.session_state))
-    report_slot.download_button("Raporu indir (HTML)", to_html(report).encode("utf-8"), f"digesttwin_rapor_{fp[:8]}.html",
-                                "text/html", key="dl_report_html", type="primary", width="stretch",
-                                icon=":material/download:",
-                                help="Tek HTML dosyası; internetsiz açılır, tarayıcıdan yazdırılıp PDF yapılabilir.")
-    with st.expander("Diğer indirmeler (rapor Markdown, sonuç özeti JSON)"):
-        r2, r3 = st.columns(2)
-        r2.download_button("Rapor (Markdown)", to_markdown(report).encode("utf-8"), f"digesttwin_rapor_{fp[:8]}.md",
-                           "text/markdown", key="dl_report_md", width="stretch")
-        r3.download_button("Sonuç özeti (JSON)", json.dumps(outcome.summary(), ensure_ascii=False, indent=2).encode("utf-8"),
-                           f"digesttwin_karsilastirma_{fp[:8]}.json", "application/json", key="dl_compare_json",
-                           width="stretch")
-        st.caption("Rapor yalnızca bu oturumdaki sonuçları içerir; olmayan bölümler 'hesaplanmadı' yazar. Kullanıcı girdileri "
-                   "kaçışlanır (escape). Sanal jel ve işaretli jel dosyanın içine gömülüdür; internet gerekmez.")
-    _method_box()
+                     provenance=provenance(st.session_state), notes=notes,
+                     **report_extras(st.session_state, digest, analysis))
+    page = to_html(report)
+    with report_slot:
+        b1, b2 = st.columns(2)
+        if pdf_export.find_edge() is not None:
+            b1.download_button("Raporu indir (PDF)", lambda: pdf_export.pdf_for(page), f"digesttwin_rapor_{fp[:8]}.pdf",
+                               "application/pdf", key="dl_report_pdf", type="primary", width="stretch",
+                               icon=":material/picture_as_pdf:", on_click="ignore",
+                               help="Bilgisayardaki Microsoft Edge ile internetsiz üretilir (birkaç saniye sürebilir).")
+        else:
+            b1.caption(pdf_export.NO_EDGE)
+        b2.download_button("Raporu indir (HTML)", page.encode("utf-8"), f"digesttwin_rapor_{fp[:8]}.html",
+                           "text/html", key="dl_report_html", width="stretch", icon=":material/download:",
+                           on_click="ignore", help="Tek HTML dosyası; internetsiz açılır, tarayıcıdan yazdırılabilir.")
+        failed = pdf_export.failure(page)
+        if failed:
+            st.warning(failed)

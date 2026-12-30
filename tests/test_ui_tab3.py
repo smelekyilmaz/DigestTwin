@@ -34,7 +34,10 @@ def _digest(enzyme: str = "XbaI") -> AppTest:
 
 
 def _gel_table(at: AppTest):
-    return next(df.value for df in at.dataframe if "Göç mesafesi (göreli)" in df.value.columns)
+    """The gel's fragment / migration table. arayuz-sade: it left the screen (it is in the report), so the tests read
+    the stored Module 03 result, which is exactly what the removed table showed (GelResult.table())."""
+    result = at.session_state["gel_result"] if "gel_result" in at.session_state else None
+    return None if result is None else result.table()
 
 
 def test_empty_gel_screen() -> None:
@@ -56,9 +59,9 @@ def test_module_01_digest_appears_as_lane_with_downloads() -> None:
     # visible range 100-10000 bp (fitness.yaml base value): both synthetic fragments are below it
     assert set(table["Aralık"]) == {"aralık dışı — küçük (alt kenar)"}
     assert table["Göç mesafesi (göreli)"].isna().all()
-    assert "Merdiven yok — görünür aralık" in _text(at)
-    keys = {b.proto.id for b in at.get("download_button")}
-    assert len(at.get("download_button")) == 3, keys
+    # arayuz-sade: only the gel PNG download stays (CSV/JSON and the method caption left the screen)
+    assert [b.proto.label for b in at.get("download_button")] == ["Görüntüyü indir (PNG, 300 dpi)"]
+    assert any(h.value == "Beklenen bantlar" for h in at.subheader) and not at.expander
     assert any(w.value == LIMITATION_NOTE for w in at.warning)
 
 
@@ -77,7 +80,7 @@ def test_changing_dna_in_module_01_removes_lane() -> None:
     at.text_area(key="dna_text").input(SEQ + "A").run(timeout=T)
     at = _goto(at, 2)
     assert not at.exception, [e.value for e in at.exception]
-    assert not any("Göç mesafesi (göreli)" in df.value.columns for df in at.dataframe)
+    assert _gel_table(at) is None
     assert "Henüz hesaplanmadı" in _text(at)
 
 
@@ -96,14 +99,16 @@ def test_ga_send_to_gel_adds_ga_lane() -> None:
     at = _goto(at, 0)
     at.radio(key="topology").set_value("Halkasal").run(timeout=T)
     at = _goto(at, 2)
-    assert not any("Göç mesafesi (göreli)" in df.value.columns for df in at.dataframe)
+    assert _gel_table(at) is None
 
 
-def test_visual_settings_do_not_change_table() -> None:
+def test_view_settings_and_lane_order_are_not_on_the_simplified_screen() -> None:
+    """arayuz-sade: lane order and names and the view settings left the screen; the gel uses the config defaults
+    and the selection order, and a rerun gives the same table."""
     at = _goto(_digest(), 2)
     before = _gel_table(at).copy()
-    at.slider(key="gel_brightness").set_value(1.6).run(timeout=T)
-    at.checkbox(key="gel_labels").check().run(timeout=T)
+    assert "gel_brightness" not in {s.key for s in at.slider} and "gel_labels" not in {c.key for c in at.checkbox}
+    at.run(timeout=T)
     assert not at.exception
     assert _gel_table(at).equals(before)
 

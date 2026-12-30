@@ -111,6 +111,9 @@ def _num(container: object, label: str, key: str, default: float, **kwargs: obje
     return value
 
 
+GA_FITNESS_CFG = "ga_fitness_cfg"  # FitnessConfig of the stored GA result (report score card)
+
+
 def default_fitness(n_catalog: int, base: FitnessConfig) -> FitnessConfig:
     """Fitness settings exactly as _settings() returns them when no widget was changed (same types)."""
     return replace(base, min_bp=float(base.min_bp), max_bp=float(base.max_bp), target_fragments=int(base.target_fragments),
@@ -143,6 +146,7 @@ def prepare_default_ga(state) -> ComparisonResult | None:
     fp = ga_fingerprint(record.sequence, circular, catalog, cfg.as_dict(), 0, None)
     res = compare_methods(record.sequence, circular, catalog, cfg, 0, ga_cfg, n_seeds=None)
     store_result(state, GA, res, fp)
+    state[GA_FITNESS_CFG] = cfg  # the report's score card uses the same weights
     state[GA_DNA_FP] = dna_fingerprint(record.sequence, circular)
     return res
 
@@ -227,6 +231,7 @@ def _show_result(res: ComparisonResult, cfg: FitnessConfig) -> None:
         c2.metric(SCORE_LABEL, f"{best.total:.2f}",
                   help="Ayarlanabilir model tercihlerine (ağırlıklar, görünür aralık) göre puan; kesin doğruluk değildir.")
         c3.metric("Görünür parça", f"{len(best.visible)} / {len(best.fragments)}")
+    st.caption(search_summary(res))
     st.markdown("**Parçalar** (boylarıyla orantılı; soluk: görünür aralık dışında)")
     st.html(fragment_bar(best.fragments, best.visible))
     st.caption("Görünür parçalar (bp): " + (", ".join(str(f) for f in best.visible) or "yok"))
@@ -260,6 +265,32 @@ def _show_comparison(res: ComparisonResult) -> None:
     st.caption("Rastgele aramanın bütçesi = GA'nın benzersiz değerlendirme sayısı. Toplam çağrı önbellekten dönenleri de sayar.")
 
 
+def search_summary(res: ComparisonResult) -> str:
+    """One line under the recommendation, with this run's real numbers: how many of the combinations the GA
+    evaluated and whether the exhaustive search confirmed the result (else the gap, or that it was not run)."""
+    from ui.tab4 import possessive  # Turkish number suffix ("66'sı")
+
+    tried = f"{res.space} kombinasyonun {possessive(res.ga.unique_evaluations)} denenerek bulundu"
+    if res.optimum is None:
+        return f"{tried}; tam arama yapılmadı ({res.exhaustive_note})."
+    gap = res.optimum.total - res.ga.best.total
+    if abs(gap) < 1e-9:
+        return f"{tried}; tam aramayla doğrulandı."
+    return (f"{tried}; tam arama optimumu {' + '.join(res.optimum.combo)} ({res.optimum.total:.2f}), "
+            f"fark {gap:.2f}.")
+
+
+def _show_cards(res: ComparisonResult, cfg: FitnessConfig) -> None:
+    """Cards under the result: the score card of the recommendation and the 5 best alternatives."""
+    left, right = st.columns(2, gap="medium")
+    with left.container(key="dt_card_ga_components"):
+        st.subheader("Puan karnesi", anchor=False)
+        st.dataframe(_components_table(res, cfg), hide_index=True, width="stretch")
+    with right.container(key="dt_card_ga_alternatives"):
+        st.subheader("Alternatif en iyi 5 kombinasyon", anchor=False)
+        st.dataframe(screen_table(res.alternatives), hide_index=True, width="stretch")
+
+
 def _show_details(res: ComparisonResult, cfg: FitnessConfig) -> None:
     """Closed box under the cards: components, generation chart, alternatives and CSV downloads."""
     history = pd.DataFrame(res.ga.history).rename(columns={"gen": "Nesil", "best": "En iyi", "mean": "Ortalama"})
@@ -287,7 +318,6 @@ def render() -> None:
     if record is None:
         st.info("Önce 01'de DNA yükleyin. Bu modül 01'deki DNA'yı ve topolojiyi kullanır.")
         nav_button(MODULE_DNA, "goto_dna_tab2", primary=True)
-        _method_box()
         return
 
     try:
@@ -302,17 +332,15 @@ def render() -> None:
     left, right = st.columns([2, 3], gap="medium")
     settings_card = left.container(key="dt_card_ga_settings")
     result_card = right.container(key="dt_card_ga_result")
-    space_box = st.expander("Yöntem karşılaştırması (genetik algoritma, rastgele arama, tam arama) ve kombinasyon uzayı")
-    details_box = st.container()
-    _method_box()
+    details_box = st.container()  # score card and alternatives (method comparison, generation chart: in the report)
 
     with settings_card:
         st.subheader("Arama ayarları", anchor=False)
         name = _dna_name(record)
         st.html(f'<span class="dt-cip">{html.escape(name)}</span><span class="dt-cip">{len(record)} bp</span>'
                 f'<span class="dt-cip">{"Halkasal" if circular else "Doğrusal"}</span>')
-        st.caption(f"DNA 01'den gelir · kaynak etiketi: `{_dna_label(record)}` · katalog: {n} enzim "
-                   f"({', '.join(catalog) or '—'}).")
+        st.caption(f"DNA 01'den gelir · kaynak etiketi: `{_dna_label(record)}`.")
+        st.markdown(f"**Katalogdaki {n} enzim:** {', '.join(catalog) or '—'}")
         non_cutting = CutIndex(record.sequence, circular, catalog).non_cutting
         no_cut = bool(catalog) and len(non_cutting) == len(catalog)  # no valid combination at all
         if non_cutting and not no_cut:
@@ -330,12 +358,11 @@ def render() -> None:
             return
 
     space = space_size(n, cfg.max_enzymes)
-    with space_box:
-        st.info(f"Kombinasyon uzayı: **{space}** (katalog {n} enzim, en fazla {cfg.max_enzymes}). {SCALE_NOTE}")
 
     fp = ga_fingerprint(record.sequence, circular, catalog, cfg.as_dict(), seed, n_seeds)
     reason = block_reason(n)
     with slot["box"]:
+        st.caption(f"Kombinasyon uzayı: **{space}** (katalog {n} enzim, en fazla {cfg.max_enzymes}).")
         if space > UI_EXHAUSTIVE_LIMIT:
             st.warning(f"Uzay {UI_EXHAUSTIVE_LIMIT} sınırını aşıyor; uygulamada tam arama yapılmayacak.")
         if invalidate_result(st.session_state, GA, fp):
@@ -347,6 +374,7 @@ def render() -> None:
                 try:
                     res = compare_methods(record.sequence, circular, catalog, cfg, seed, ga_cfg, n_seeds=n_seeds)
                     store_result(st.session_state, GA, res, fp)
+                    st.session_state[GA_FITNESS_CFG] = cfg  # same weights in the report's score card
                     st.session_state[GA_DNA_FP] = dna_fingerprint(record.sequence, circular)
                     st.session_state.pop("ga_applied", None)
                 except NoCuttingEnzymeError:
@@ -368,11 +396,8 @@ def render() -> None:
         else:
             _show_result(res, cfg)
     if res is not None:
-        with space_box:
-            st.markdown("**Yöntem karşılaştırması**")
-            _show_comparison(res)
         with details_box:
-            _show_details(res, cfg)
+            _show_cards(res, cfg)
 
 
 def _method_box() -> None:

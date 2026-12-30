@@ -186,12 +186,8 @@ def render() -> None:
     gel_card = gel_col.container(key="dt_card_gel3")
     side_card = side_col.container(key="dt_card_gel3_side")
     bands_box, choice_box = side_card.container(), side_card.container()
-    order_box = st.expander("Şerit sırası ve adları")
-    visual_box = st.expander("Görünüm (yalnızca görüntü; hesaplanan konumları değiştirmez)")
-    tables_box = st.expander("Ayrıntılı tablolar (şerit özeti, parça / göç tablosu) ve diğer indirmeler")
-    method_box = st.expander("Yöntem notu ve ölçek")
-    with method_box:
-        st.markdown(ABOUT)
+    # Simplified screen (2026-12-30): lane order/names, view settings, detailed tables, other downloads and the
+    # method note are not shown (the functions stay; tables and method notes are in the report).
 
     with choice_box:
         st.markdown("**Merdiven ve şeritler**")
@@ -219,12 +215,7 @@ def render() -> None:
         chosen = _select_lanes(candidates, limit) if candidates else []
         if ladder:
             st.caption("Merdiven her zaman ilk şerittir ve 10 şerit sınırına dahildir.")
-    with order_box:
-        if chosen:
-            ordered = _order_editor(chosen, candidates)
-        else:
-            ordered = []
-            st.markdown("_Şerit seçilmedi._")
+    ordered = [(i, candidates[i].lane.name) for i in chosen]  # selection order, default lane names
 
     lanes, fp = gel_inputs(ordered, candidates, ladder, gel_cfg, visible_range)
     invalidate_result(st.session_state, GEL, fp)
@@ -236,18 +227,13 @@ def render() -> None:
         with gel_card:
             st.subheader("Sanal jel", anchor=False)
             st.markdown("_Henüz hesaplanmadı._")
-        with visual_box:
-            st.markdown("_Henüz hesaplanmadı._")
-        with tables_box:
-            st.markdown("_Henüz hesaplanmadı._")
         return
     result: GelResult | None = current_result(st.session_state, GEL, fp)
     if result is None:  # inputs changed -> recompute automatically (fast)
         result = compute_gel(lanes, ladder, gel_cfg, visible_range, RANGE_SOURCE)
         store_result(st.session_state, GEL, result, fp)
 
-    with visual_box:
-        visual = _visual_settings(base_visual)
+    visual = base_visual  # config/gel.yaml view defaults (no view settings on the simplified screen)
     fig = draw_gel(result, visual)  # download: full height, 300 dpi
     png = png_bytes(fig, dpi=visual.dpi)
     plt.close(fig)
@@ -256,10 +242,6 @@ def render() -> None:
     fig = draw_gel(result, screen_visual(result, visual))
     screen_png = png_bytes(fig, dpi=SCREEN_DPI)
     plt.close(fig)
-    with method_box:
-        st.caption(f"Ölçek: {result.scale.source}. Model: d = a − b·log10(bp), a = {result.scale.a:.4f}, "
-                   f"b = {result.scale.b:.4f}; d göreli (0 = kuyucuk, 1 = jel sonu). Soldaki bp ölçeği aynı "
-                   "modelden hesaplanır. Ekrandaki jel kısaltılmış bir kopyadır; indirilen PNG tam boydadır.")
     with gel_card:
         st.subheader("Sanal jel", anchor=False)
         st.image(screen_png, width="stretch")
@@ -272,12 +254,4 @@ def render() -> None:
                            width="stretch", icon=":material/download:")
         st.divider()
 
-    with tables_box:
-        st.markdown("**Şerit özeti** — parça sayısı ile bant sayısı farklı olabilir (birlikte göç eden parçalar tek bant çizilir).")
-        st.dataframe(pd.DataFrame(result.summary()), hide_index=True, width="stretch")
-        st.markdown("**Parça / göç tablosu**")
-        st.dataframe(result.table(), hide_index=True, width="stretch")
-        st.caption(f"Birlikte göç eşiği |Δlog10| < {gel_cfg.comigration_log10_threshold} (görselleştirme varsayımı). "
-                   "Ölçek dışı parçalar ▲/▼ ile kenarda gösterilir; göç mesafesi verilmez.")
-        _downloads(result, visual)
     set_forward(lambda: nav_button(MODULE_REALGEL, "goto_realgel_tab3", "Gerçek jel analizine geç →", primary=True))

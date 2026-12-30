@@ -31,7 +31,7 @@ from digesttwin.image.loader import image_hash
 from digesttwin.image.settings import load_image_config
 from digesttwin.image.synthetic import SyntheticSettings, generate
 from digesttwin.gel.ladders import load_ladders
-from digesttwin.models import DNA_SOURCE_BACTERIAL, DNA_SOURCE_UNKNOWN_SYNTHETIC
+from digesttwin.models import DNA_SOURCE_UNKNOWN, LABEL_SYNTHETIC
 from digesttwin.sequence_io import parse_input
 from ui import tab2, tab3, tab4, tab5
 from ui.session import (
@@ -164,17 +164,23 @@ def has_session_data(state: MutableMapping[str, Any]) -> bool:
 
 
 def _load_demo_inputs(state: MutableMapping[str, Any]):
-    """Module 01 inputs as the 'Demo verisini yükle' button sets them (persistent copies, read by Module 01)."""
-    from ui.tab1 import INPUT_DEMO, PERSIST, TOPOLOGIES  # local: tab1 imports are only needed here
+    """Module 01 inputs for the synthetic demo DNA (persistent copies, read by Module 01).
+
+    arayuz-sade: Module 01 offers only pasted text and FASTA upload and the DNA source is fixed to "bilinmiyor",
+    so the demo FASTA is put in as pasted text (as the pBAD24 example does); the example's provenance keeps the
+    label "sentetik" on screen and in the report."""
+    from ui.tab1 import INPUT_TEXT, PERSIST, TOPOLOGIES  # local: tab1 imports are only needed here
 
     demo = load_demo()
-    state[PERSIST["input_mode"]] = INPUT_DEMO
+    text = f">{demo.record.name} sentetik demo dizisi\n{demo.record.sequence}\n"
+    record = parse_input(text)  # what Module 01 makes of the same text
+    state[PERSIST["input_mode"]] = INPUT_TEXT
+    state["p_dna_text"] = text
     state[PERSIST["topology"]] = TOPOLOGIES[1] if demo.circular else TOPOLOGIES[0]
-    state[PERSIST["dna_source"]] = DNA_SOURCE_UNKNOWN_SYNTHETIC
     state[TAB1_ENZYMES] = list(demo.enzymes)
-    state[DNA_RECORD] = demo.record
+    state[DNA_RECORD] = record
     state[DNA_CIRCULAR] = demo.circular
-    state[DNA_SOURCE] = DNA_SOURCE_UNKNOWN_SYNTHETIC
+    state[DNA_SOURCE] = DNA_SOURCE_UNKNOWN
     return demo
 
 
@@ -197,7 +203,8 @@ def _synthetic_example(state: MutableMapping[str, Any], partial: bool) -> None:
     tab4.prepare_default_analysis(state)  # step 4 (default band model)
     tab5.prepare_default_comparison(state)  # step 5
     state[INFO] = {"title": TITLES[EXAMPLE_PARTIAL if partial else EXAMPLE_MATCH], "image_sha": image_hash(gel.png),
-                   "note": PARTIAL_NOTE if partial else MATCH_NOTE, "short_source": SYNTHETIC_SHORT_SOURCE}
+                   "note": PARTIAL_NOTE if partial else MATCH_NOTE, "short_source": SYNTHETIC_SHORT_SOURCE,
+                   "provenance": {"dna_label": LABEL_SYNTHETIC, "dna_sha": sequence_hash(seq)}}
     state[NAV_KEY] = MODULE_COMPARE
 
 
@@ -216,15 +223,14 @@ def _pbad_example(state: MutableMapping[str, Any]) -> None:
 
     text = PBAD_FASTA.read_text(encoding="utf-8")
     record = parse_input(text)  # what Module 01 makes of the same text
-    # Module 01 inputs (persistent copies, read by Module 01): text input, circular, bacterial plasmid DNA
+    # Module 01 inputs (persistent copies, read by Module 01): text input, circular
     state[PERSIST["input_mode"]] = INPUT_TEXT
     state["p_dna_text"] = text
     state[PERSIST["topology"]] = TOPOLOGIES[1]
-    state[PERSIST["dna_source"]] = DNA_SOURCE_BACTERIAL
     state[TAB1_ENZYMES] = list(PBAD_ENZYMES)
     state[DNA_RECORD] = record
     state[DNA_CIRCULAR] = True
-    state[DNA_SOURCE] = DNA_SOURCE_BACTERIAL
+    state[DNA_SOURCE] = DNA_SOURCE_UNKNOWN  # arayuz-sade: Module 01 has no source choice; always "bilinmiyor"
     result = digest(record.sequence, PBAD_ENZYMES, True)  # step 1
     store_digest(state, result, digest_fingerprint(record.sequence, True, PBAD_ENZYMES))
     tab2.prepare_default_ga(state)  # step 2

@@ -41,6 +41,7 @@ STEP_LEADS = {
     MODULE_COMPARE: "Hesaplanan bantlar jelde bulunanlarla eşleştirilir; fark varsa olası nedenleri gösterilir.",
 }
 MENU_HELP = "Çevrimdışı çalışır. Sonuçlar yalnızca bu oturumda tutulur. ✓: sonucu hazır ve geçerli adım."
+FOOTER_COPYRIGHT = "© 2026 DigestTwin. Tüm hakları saklıdır."
 FOOTER_NAMES = "Merve Sude Kaya · Sümeyye Melek Yılmaz"
 FOOTER_NOTE = "Eğitim ve araştırma amaçlıdır; laboratuvar doğrulamasının yerini almaz."
 
@@ -123,4 +124,5 @@ def render_topbar(bar: Any, page: str) -> None:
 
 
 def render_footer() -> None:
-    st.html(f'<div class="dt-footer"><span>{FOOTER_NAMES}</span><span>{FOOTER_NOTE}</span></div>')
+    st.html(f'<div class="dt-footer"><span>{FOOTER_COPYRIGHT} {FOOTER_NAMES}</span>'
+            f'<small>{FOOTER_NOTE}</small></div>')

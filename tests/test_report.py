@@ -25,7 +25,7 @@ def _full():
 def test_empty_report_says_not_computed_and_invents_nothing() -> None:
     page = to_html(collect(analysis_id="bos"))
     assert page.count(f'<p class="missing">{MISSING}</p>') >= 10
-    assert MISSING == "hesaplanmadı"
+    assert MISSING == "Bu adım çalıştırılmadı"  # arayuz-sade: was "hesaplanmadı"
     assert "Uyum puanı:" not in page and "data:image/png" not in page and SYNTHETIC_BANNER not in page
     for title in ("DNA bilgisi", "Enzimler", "Beklenen parçalar (karşılaştırmada kullanılan)", "GA sonucu", "Sanal jel",
                   "Gerçek jel analizi", "Kalibrasyon", "Beklenen–gözlenen tablosu", "Uyum puanı",

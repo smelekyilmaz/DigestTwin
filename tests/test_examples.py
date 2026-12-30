@@ -1,4 +1,7 @@
-"""Example experiments on the start page (UI part 5) and the small Module 04/05 and report changes of that part."""
+"""Example experiments (UI part 5) and the small Module 04/05 and report changes of that part.
+
+arayuz-sade (2026-12-30): the start page no longer shows the example buttons; the examples stay in ui/examples.py
+and are opened here with tests.nav.open_example (the same run_example the buttons called)."""
 
 from __future__ import annotations
 
@@ -8,7 +11,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from digesttwin.compare.report import NO_DIFFERENCE, TECHNICAL, collect, section_titles, to_html, to_markdown
-from tests.nav import current_page, goto, open_module_01
+from tests.nav import current_page, goto, open_example
 from ui import examples
 from ui.examples import EXAMPLE_MATCH, EXAMPLE_PARTIAL, EXAMPLE_REAL, PARTIAL_EXTRA_BP
 from ui.session import (COMPARISON_FINGERPRINT, DIGEST_FINGERPRINT, GA_FINGERPRINT, GEL_FINGERPRINT, REALGEL_FINGERPRINT,
@@ -29,21 +32,17 @@ def _metrics(at: AppTest) -> dict[str, str]:
 
 
 def _run_example(key: str) -> AppTest:
-    at = _start()
-    at.button(key=f"home_ex_{key}").click().run(timeout=T)
+    at = open_example(APP, key, timeout=T)
     assert not at.exception, [e.value for e in at.exception]
     return at
 
 
-def test_start_page_shows_the_example_buttons() -> None:
+def test_examples_stay_in_the_code_but_not_on_the_start_page() -> None:
     at = _start()
-    keys = {b.key for b in at.button}
-    expected = {"home_ex_uyumlu", "home_ex_sorunlu"} | ({"home_ex_gercek"} if examples.real_gel_available() else set())
-    assert expected <= keys
-    assert {b.label for b in at.button if b.key in expected} == {"Çalıştır"}
-    html = " ".join(h.proto.body for h in at.get("html"))
-    assert "Uyumlu örnek (sentetik)" in html and "Sorunlu örnek (sentetik)" in html
-    assert "Örnek deneyler" in [s.value for s in at.subheader]
+    assert not any(b.key and b.key.startswith("home_ex_") for b in at.button)
+    assert "Örnek deneyler" not in [s.value for s in at.subheader]
+    keys = [e.key for e in examples.available_examples()]
+    assert {EXAMPLE_MATCH, EXAMPLE_PARTIAL} <= set(keys)
 
 
 def test_real_gel_button_hidden_without_the_file(monkeypatch) -> None:
@@ -61,7 +60,6 @@ def test_match_example_computes_every_step_and_opens_module_05() -> None:
     m = _metrics(at)
     assert [m["Eşleşen (yeşil)"], m["Eksik (kırmızı)"], m["Fazla (turuncu)"]] == ["4", "0", "0"]
     assert NO_DIFFERENCE in [s.value for s in at.success]  # no rule fired, no missing or extra band
-    assert any("Örnek deney — Uyumlu örnek (sentetik)" in i.value for i in at.info)
     # opening every module afterwards recomputes nothing different: the example used the screens' defaults
     before = {k: at.session_state[k] for k in FPS}
     for page in MODULES:
@@ -84,30 +82,13 @@ def test_partial_example_shows_the_extra_band_and_whatever_score_results() -> No
     assert at.session_state[REALGEL_MASK]["fp"] == at.session_state[REALGEL_FINGERPRINT]  # report draws the mask
 
 
-def test_example_asks_before_deleting_session_data() -> None:
-    at = open_module_01(APP, timeout=T)
-    at.button(key="load_demo").click().run(timeout=T)
-    at.button(key="run_digest").click().run(timeout=T)
-    goto(at, MODULE_HOME, timeout=T)
-    digest_fp = at.session_state[DIGEST_FINGERPRINT]
-    at.button(key="home_ex_sorunlu").click().run(timeout=T)
-    assert current_page(at) == MODULE_HOME and at.session_state[DIGEST_FINGERPRINT] == digest_fp  # nothing deleted yet
-    assert any("Oturumda veri var" in w.value for w in at.warning)
-    at.button(key="home_ex_cancel").click().run(timeout=T)
-    assert not any("Oturumda veri var" in w.value for w in at.warning) and current_page(at) == MODULE_HOME
-    at.button(key="home_ex_sorunlu").click().run(timeout=T)
-    at.button(key="home_ex_confirm").click().run(timeout=T)
-    assert not at.exception, [e.value for e in at.exception]
-    assert current_page(at) == MODULE_COMPARE and _metrics(at)["Fazla (turuncu)"] == "1"
-
-
 @pytest.mark.skipif(not examples.real_gel_available(), reason="1_Thermo.tif bu bilgisayarda yok (GelGenie verisi, depoda değil)")
 def test_real_gel_example_opens_module_04_with_its_source() -> None:
     at = _run_example(EXAMPLE_REAL)
     assert current_page(at) == MODULE_REALGEL
     m = _metrics(at)
     assert m["Şerit sayısı"] == "12" and m["Bant sayısı"] == "218"
-    note = next(i.value for i in at.info if "Gerçek jel örneği" in i.value)
+    note = next(c.value for c in at.caption if "Gerçek jel örneği" in c.value)  # arayuz-sade: a short caption
     assert "CC BY 4.0" in note and "10.5281/zenodo.14641949" in note and "test bölümündeki" in note
 
 
@@ -134,7 +115,8 @@ def test_module_04_sections_and_tall_gel_width() -> None:
     at = _run_example(EXAMPLE_MATCH)
     goto(at, MODULE_REALGEL, timeout=T)
     labels = [e.label for e in at.expander]
-    assert "Kalibrasyon grafiği" in labels and any(lab.startswith("Etikete göre başarı") for lab in labels)
+    # arayuz-sade: the calibration chart is in the report; the label evaluation (labelled images only) stays
+    assert "Kalibrasyon grafiği" not in labels and any(lab.startswith("Etikete göre başarı") for lab in labels)
     assert "Precision" in _metrics(at)
 
 
@@ -214,13 +196,13 @@ def test_matching_table_screen_copy_with_extra_and_missing_bands() -> None:
 
 
 def test_partial_example_matching_table_on_screen() -> None:
+    """arayuz-sade: the full matching table (closed box) left the screen; the short table on the result card stays
+    (status, expected, found, difference) and the full table is in the report."""
     at = _run_example(EXAMPLE_PARTIAL)
-    shown = next(df.value for df in at.dataframe if "Durum" in df.value.columns)
-    text = shown.astype(str).to_numpy().ravel().tolist()
-    assert "None" not in text and "nan" not in text and "698.00" not in text
-    extra = shown[shown["Durum"] == "fazla"].iloc[0]
-    assert extra["Beklenen bp"] == "—" and extra["% hata"] == "—" and extra["Gözlenen bp"] == "1301"
-    assert "698" in shown["Beklenen bp"].tolist()
+    shown = next(h.proto.body for h in at.get("html") if '<table class="dt-t">' in h.proto.body and "Durum" in h.proto.body)
+    assert "<td>None</td>" not in shown and "<td>nan</td>" not in shown and "698.00" not in shown
+    assert '<span class="dt-durum dt-fazla">fazla</span></td><td>—</td><td>1301</td><td>—</td>' in shown
+    assert "<td>698</td>" in shown
     # the stored outcome table (report, JSON/CSV) keeps numbers and empty values
     stored = at.session_state["comparison_result"].table()
     assert stored["Beklenen bp"].isna().sum() == 1 and stored["Beklenen bp"].dtype.kind == "f"
@@ -240,12 +222,7 @@ def test_pbad24_example_is_first_and_computes_every_step() -> None:
     assert examples.pbad_ladder_bp() == [10000, 8000, 6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1000, 750]
     assert list(outside_catalog(["HindIII", "VspI", "Yok"], {})) == ["HindIII", "VspI"]
 
-    at = _start()
-    assert [b.key for b in at.button if b.key and b.key.startswith("home_ex_")][0] == "home_ex_pbad24"
-    captions = [c.value for c in at.caption]
-    assert all(e.caption in captions for e in examples.available_examples())
-    at.button(key="home_ex_pbad24").click().run(timeout=T)
-    assert not at.exception, [e.value for e in at.exception]
+    at = _run_example(examples.EXAMPLE_PBAD)
     assert current_page(at) == MODULE_COMPARE
     digest = at.session_state["digest_result"]
     assert digest.sequence_length == 4542 and digest.circular and sorted(digest.fragment_lengths) == [1136, 3406]
@@ -253,9 +230,10 @@ def test_pbad24_example_is_first_and_computes_every_step() -> None:
     assert real.ladder.name == examples.PBAD_LADDER and real.calibration is not None
     assert real.calibration.bp_range == (750, 10000)
     assert at.selectbox(key="cmp_lane").value == examples.PBAD_LANE
-    note = next(i.value for i in at.info if "Örnek deney — Gerçek deney (pBAD24)" in i.value)
+    # arayuz-sade: the example's details box left Module 05; the text is unchanged in ui/examples.py
+    note = examples.info_text(examples.example_info(at.session_state))
     assert "Ilosvai vd., 2023, IJMS 24:14190, Şekil 7" in note and "CC BY 4.0" in note and "6. şerittir" in note
-    details = " ".join(md.value for md in at.markdown)
+    details = " ".join(examples.example_info(at.session_state)["details"])
     assert "bizim çıkarımımızdır" in details and "büyük olasılıkla" in details and "genel bir başarı ölçüsü değildir" in details
     for key in FPS:
         assert at.session_state[key], key
@@ -323,8 +301,7 @@ def test_pbad24_report_and_screens_name_the_literature_sources() -> None:
     assert [m["Eşleşen (yeşil)"], m["Eksik (kırmızı)"], m["Fazla (turuncu)"]] == ["2", "0", "0"]
     assert any(LITERATURE_LABEL in c.value and "DNA: pBAD24 (X81837.1) (4542 bp" in c.value for c in at.caption)
     assert at.session_state["dna_record"].name == "X81837.1"  # stored record unchanged; only the shown name differs
-    details = next(e for e in at.expander if e.label == "Bu örnek hakkında ayrıntılar")
-    assert not details.proto.expanded  # starts closed
+    assert not at.expander  # arayuz-sade: no closed boxes on Module 05
     prov = examples.provenance(at.session_state)
     report = collect(analysis_id="t", record=at.session_state["dna_record"], circular=True,
                      digest=at.session_state["digest_result"], real=at.session_state["realgel_result"],

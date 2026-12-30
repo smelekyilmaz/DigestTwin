@@ -6,7 +6,7 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from tests.nav import current_page, goto_index, open_module_01
+from tests.nav import current_page, goto_index, make_synthetic, open_module_01
 
 from digesttwin.compare.fuzzy import SCORE_NOTE
 
@@ -36,7 +36,7 @@ def _full_flow() -> AppTest:
     at.button(key="run_digest").click().run(timeout=T)
     at.button(key="send_gel_tab1").click().run(timeout=T)  # -> 03
     at = _goto(at, 3)
-    at.button(key="gel4_syn_make").click().run(timeout=T)  # synthetic gel from the Module 03 lanes
+    make_synthetic(at)  # synthetic gel from the Module 03 lanes (the removed screen button's generator)
     at.button(key="send_compare").click().run(timeout=T)  # -> 05
     return at
 
@@ -59,9 +59,21 @@ def test_full_flow_and_report() -> None:
     # rule base filled (Merve, 2026-12-08), K7/K8 active too: no "waiting" or "passive" note; perfect match fires no rule
     # UI part 5: no rule fired and no missing/extra band -> "Belirgin bir fark bulunmadı; açıklama gerekmiyor."
     assert "Kural tabanı bekleniyor" not in text and "Belirgin bir fark bulunmadı" in text and "Pasif" not in text
-    assert {b.proto.label for b in at.get("download_button")} == {"Raporu indir (HTML)", "Rapor (Markdown)", "Sonuç özeti (JSON)"}
+    # arayuz-sade: PDF (Edge, offline) and HTML; Markdown/JSON and the score details left the screen
+    from ui.pdf_export import find_edge
+    want = {"Raporu indir (HTML)"} | ({"Raporu indir (PDF)"} if find_edge() else set())
+    assert {b.proto.label for b in at.get("download_button")} == want
     assert float(metrics["Uyum puanı (0–100)"]) > 95  # rescaled: near-perfect synthetic match
-    assert "Kapsama:" in text and "Ham ağırlık merkezi" in text
+    assert "Kapsama:" not in text and "Ham ağırlık merkezi" not in text and not at.expander
+    assert "cmp_tol" not in {n.key for n in at.number_input}  # tolerance fixed at ±10 %
+    assert at.session_state["comparison_result"].tolerance_pct == 10
+    assert [t.key for t in at.text_area] == ["cmp_notes"]
+    # the details are in the report instead
+    from digesttwin.compare.report import collect, to_html
+    page = to_html(collect(analysis_id="t", real=at.session_state["realgel_result"],
+                           outcome=at.session_state["comparison_result"]))
+    assert "Kapsama:" in page and "Ham ağırlık merkezi" in page
+    assert f"Uyum puanı: {metrics['Uyum puanı (0–100)']} / 100" in page  # same score as on screen
 
 
 def test_changing_dna_removes_comparison() -> None:
@@ -75,16 +87,16 @@ def test_changing_dna_removes_comparison() -> None:
     assert "Beklenen sonuç yok" in _text(at) and not any(m.label.startswith("Uyum") for m in at.metric)
 
 
-def test_dna_source_in_01_feeds_and_invalidates_the_expert_result() -> None:
+def test_dna_source_is_fixed_unknown_and_still_part_of_the_fingerprint() -> None:
+    """arayuz-sade: the DNA source choice left Module 01; the value is always "bilinmiyor". The comparison still
+    keys its result on the source, so a different source would never reuse an old expert result."""
+    from ui.tab5 import comparison_fingerprint
+
     at = _full_flow()
     old = at.session_state["comparison_result"]
     assert old.dna_source == "bilinmiyor" and "DNA kaynağı (01): bilinmiyor" in _text(at)
     at = _goto(at, 0)
-    radio = at.radio(key="dna_source")
-    assert list(radio.options) == ["bilinmiyor", "bakteri / plazmit / faj", "ökaryotik"] and radio.value == "bilinmiyor"
-    radio.set_value("okaryotik").run(timeout=T)
-    at = _goto(at, 4)
-    assert not at.exception, [e.value for e in at.exception]
-    new = at.session_state["comparison_result"]
-    assert new is not old and new.dna_source == "okaryotik"  # recomputed for the new source, old result not reused
-    assert "DNA kaynağı (01): ökaryotik" in _text(at) and new.summary()["dna_kaynagi"] == "ökaryotik"
+    assert "dna_source" not in {r.key for r in at.radio}
+    src = {"fp": "x"}
+    fps = {comparison_fingerprint({"dna_source_value": value}, src, 1, 10.0) for value in ("bilinmiyor", "okaryotik")}
+    assert len(fps) == 2

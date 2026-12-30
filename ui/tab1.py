@@ -51,6 +51,7 @@ INPUT_DEMO = "Demo verisi (sentetik)"
 ABOUT = ("**Bu modül ne yapar:** DNA dizisini doğrular, seçilen restriksiyon enzimlerinin kesim noktalarını bulur, "
          "parça uzunluklarını hesaplar ve restriksiyon haritasını çizer.")
 TOPOLOGIES = ["Doğrusal", "Halkasal"]
+TOPOLOGY_HINT = "Plazmitler halkasal, PCR ürünleri doğrusaldır."
 SEARCH_KEY = "enz_search"
 PICK_PREFIX = "enz_pick_"  # row checkboxes of the enzyme table (mirror of the "enzymes" selection)
 MAX_FRAGMENT_BOXES = 12  # more fragments: the rest are listed in the table below
@@ -135,8 +136,9 @@ def _on_upload_change() -> None:
 
 def _read_input() -> SequenceRecord | None:
     """Draw the input widgets and return a validated record (or None)."""
-    registry = load_sequence_registry(REGISTRY)
-    options = [INPUT_TEXT, INPUT_FILE] + ([INPUT_REFERENCE] if registry else []) + [INPUT_DEMO]
+    # Simplified screen (2026-12-30): only pasted text and FASTA upload. The registered references and the
+    # synthetic demo stay in the code (experiments, example functions) but are not offered here.
+    options = [INPUT_TEXT, INPUT_FILE]
     _restore("input_mode", options)
     mode = st.radio("Girdi yöntemi", options, horizontal=True, key="input_mode")
     _remember("input_mode", mode)
@@ -149,7 +151,7 @@ def _read_input() -> SequenceRecord | None:
             )
             _remember("dna_text", text)
             return parse_input(text) if text.strip() else None
-        if mode == INPUT_FILE:
+        if mode == INPUT_FILE:  # (any other stored mode falls back to the first option above)
             upload = st.file_uploader("FASTA dosyası", type=["fasta", "fa", "fna", "txt"], key="dna_file",
                                       on_change=_on_upload_change, max_upload_size=FASTA_MAX_MB)
             if upload is None:
@@ -165,19 +167,7 @@ def _read_input() -> SequenceRecord | None:
             record = parse_input(text, name=Path(upload.name).stem)
             st.session_state[UPLOAD_RECORD] = record
             return record
-        if mode == INPUT_DEMO:
-            demo = load_demo()
-            st.caption(f"{demo.note} Önerilen enzimler: {', '.join(demo.enzymes)}; topoloji: "
-                       f"{'halkasal' if demo.circular else 'doğrusal'}.")
-            return demo.record
-        names = [f"{e.name} ({e.accession})" for e in registry]
-        _restore("dna_reference", names)
-        chosen = st.selectbox("Referans dizi", names, key="dna_reference")
-        _remember("dna_reference", chosen)
-        entry = registry[names.index(chosen)]
-        if entry.info_note:
-            st.info(entry.info_note + (f" ({entry.info_source})" if entry.info_source else ""))
-        return load_registered(entry)
+        return None
     except DigestTwinError as exc:
         st.error(str(exc))
         return None
@@ -278,7 +268,7 @@ def _enzyme_table(infos: dict[str, EnzymeInfo], outside: dict[str, EnzymeInfo], 
             info = infos[name]
             st.session_state[PICK_PREFIX + name] = name in selected  # the row shows the current selection
             c1, c2, c3, c4 = st.columns(widths, vertical_alignment="center")
-            c1.checkbox(name + (f" ({OUTSIDE_CATALOG})" if name in outside else ""), key=PICK_PREFIX + name,
+            c1.checkbox(name, key=PICK_PREFIX + name,
                         on_change=_toggle, args=(name,))
             c2.html(f'<span class="dt-td">{html.escape(info.cut_notation)}</span>')
             c3.html(f'<span class="dt-td">{html.escape(info.end_type)}</span>')
@@ -313,12 +303,9 @@ def _show_result(result: DigestResult) -> None:
     for warning in result.warnings:
         st.warning(warning)
 
-    with st.expander("Restriksiyon haritası"):
-        fig = draw_linear_map(result.sequence_length, result.cut_sites, circular=result.circular)
-        st.pyplot(fig)
-        plt.close(fig)
-
-    with st.expander("Kesim noktaları ve parçalar (özet, tablolar, CSV indirme)"):
+    # Simplified screen: the restriction map and the CSV downloads are in the report (Module 05), not here.
+    with st.container(key="dt_card_digest_tables"):
+        st.subheader("Kesim noktaları ve parçalar", anchor=False)
         with st.container(key="dt_stats_digest"):
             c1, c2, c3 = st.columns(3)
             c1.metric("DNA uzunluğu", f"{result.sequence_length} bp")
@@ -333,13 +320,9 @@ def _show_result(result: DigestResult) -> None:
             st.markdown("**Kesim noktaları**")
             st.dataframe(cuts, hide_index=True, width="stretch")
             st.caption(CUT_DEFINITION)
-            st.download_button("Kesimleri CSV indir", cuts.to_csv(index=False).encode("utf-8-sig"),
-                               "kesim_noktalari.csv", "text/csv", key="dl_cuts")
         with right:
             st.markdown("**Parçalar**")
             st.dataframe(frags, hide_index=True, width="stretch")
-            st.download_button("Parçaları CSV indir", frags.to_csv(index=False).encode("utf-8-sig"),
-                               "parcalar.csv", "text/csv", key="dl_fragments")
 
 
 def render() -> None:
@@ -350,6 +333,7 @@ def render() -> None:
         _restore("topology", TOPOLOGIES)
         topology = st.radio("DNA yapısı", TOPOLOGIES, horizontal=True, key="topology")
         _remember("topology", topology)
+        st.caption(TOPOLOGY_HINT)
         circular = topology == "Halkasal"
         if "demo_error" in st.session_state:
             st.error(st.session_state.pop("demo_error"))
@@ -358,16 +342,7 @@ def render() -> None:
             from ui.examples import dna_name  # local import: ui.examples imports tab1 lazily too
             st.html(f'<span class="dt-cip">{html.escape(dna_name(st.session_state, record))}</span>'
                     f'<span class="dt-cip">{len(record)} bp</span><span class="dt-cip">{topology}</span>')
-        demo_mode = st.session_state.get("input_mode") == INPUT_DEMO
-        sources = ([DNA_SOURCE_UNKNOWN_SYNTHETIC] if demo_mode else [DNA_SOURCE_UNKNOWN]) + [DNA_SOURCE_BACTERIAL, DNA_SOURCE_EUKARYOTIC]
-        _restore("dna_source", sources)
-        dna_source = st.radio("DNA kaynağı", sources, horizontal=True, key="dna_source", format_func=DNA_SOURCE_LABELS.get,
-                              help="Uzman sistem metilasyon açıklamaları için: Dam/Dcm bakteriyel metilasyondur; CpG metilasyonu "
-                                   "ökaryotik DNA'da beklenir. Kesim hesabını değiştirmez.")
-        _remember("dna_source", dna_source)
-        st.button("Demo verisini yükle", key="load_demo", on_click=_load_demo, icon=":material/science:",
-                  help="Sentetik 2 000 bp demo dizisini (XbaI ve SmaI siteleri bilinen konumlarda) ve enzimleri yükler.")
-        st.caption("Demo verisi **sentetiktir** (yapay 2 000 bp dizi); gerçek bir organizmaya ait değildir.")
+        dna_source = DNA_SOURCE_UNKNOWN  # simplified screen: no DNA source choice (the expert system gets "bilinmiyor")
     # Published for other modules (02 reads DNA and topology from here; 05 reads the DNA source).
     st.session_state[DNA_RECORD] = record
     st.session_state[DNA_CIRCULAR] = circular
@@ -391,15 +366,10 @@ def render() -> None:
         _enzyme_table(infos, outside, list(st.session_state.get("enzymes") or []), counts)
         selected = st.multiselect(
             "Seçili enzimler", options,
-            format_func=lambda n: _enzyme_label(by_name[n]) if n in by_name else f"{_enzyme_label(outside[n])} "
-                                  f"— {OUTSIDE_CATALOG}",
+            format_func=lambda n: _enzyme_label(by_name[n]) if n in by_name else _enzyme_label(outside[n]),
             key="enzymes", placeholder="Enzim seçin",
             help="Tablodaki işaretlerle aynı seçimdir; buradan da eklenip çıkarılabilir.",
         )
-        if outside:
-            st.caption(f"{', '.join(outside)}: {OUTSIDE_CATALOG}. Yalnızca burada elle seçilir; kesim Bio.Restriction'daki "
-                       f"tanıma dizisiyle hesaplanır. Optimizasyon (02) yalnızca katalogdaki {len(by_name)} enzimi kullanır; "
-                       "metilasyon bilgisi olmadığı için metilasyon kuralı bu enzimler için çalışmaz.")
         _remember("enzymes", selected)
         if catalog.missing_entries:
             st.caption(f"Katalogda {len(catalog.missing_entries)} kayıt eksik veri: TODO: Merve kaynaktan dolduracak.")
@@ -425,11 +395,10 @@ def render() -> None:
     if result is not None:
         _show_result(result)
     if record is not None:
-        with st.expander("DNA özeti (dizi, uzunluk, GC oranı, nükleotid dağılımı)"):
+        with st.container(key="dt_card_dna_summary"):
+            st.subheader("DNA özeti", anchor=False)
             _show_dna(record)
-    with st.expander("Yöntem notu ve sınırlılıklar"):
-        st.markdown(ABOUT)
-        st.markdown(METHOD_NOTE)
+    # The method note and limitations (METHOD_NOTE) are in the report.
 
     if result is not None:
         lane_id = digest_lane_id(st.session_state)

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from tests.nav import current_page, goto, open_module_01
+from tests.nav import current_page, enter_demo, goto, make_synthetic, open_module_01
 from ui.home import HERO_TITLE, NOTE
 from ui.sidebar import MENU_LABELS, STEP_HEADINGS, MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_HOME, MODULES, PAGES
 
@@ -131,7 +131,10 @@ def test_module_02_turkish_score_and_details_section() -> None:
     assert "Uygunluk puanı (0–1)" in labels and "Fitness" not in labels
     comp = next(df.value for df in at.dataframe if "Bileşen" in df.value.columns)
     assert list(comp["Bileşen"]) == ["Parça sayısı", "Bant ayrımı", "Enzim sayısı", "Boy aralığı", "Toplam"]
-    assert any(e.label.startswith("Ayrıntılı sonuçlar") for e in at.expander)
+    # arayuz-sade: the closed "Ayrıntılı sonuçlar" box became two cards; the method comparison and the generation
+    # chart moved to the report
+    assert {"Puan karnesi", "Alternatif en iyi 5 kombinasyon"} <= {h.value for h in at.subheader}
+    assert not any(e.label.startswith("Ayrıntılı sonuçlar") for e in at.expander)
 
 
 def test_module_03_has_button_to_real_gel() -> None:
@@ -159,7 +162,7 @@ def test_tint_mask_only_changes_mask_pixels() -> None:
 def test_module_04_tint_option_only_with_model_mask() -> None:
     at = goto(AppTest.from_file(APP).run(timeout=T), MODULES[3], timeout=T)
     assert at.get("file_uploader")  # empty screen: the upload card
-    at.button(key="gel4_syn_make").click().run(timeout=T)
+    make_synthetic(at)
     assert not at.exception, [e.value for e in at.exception]
     assert any(c.key == "gel4_tint_mask" for c in at.checkbox)  # model mask -> option shown
     at.checkbox(key="gel4_tint_mask").check().run(timeout=T)
@@ -195,22 +198,24 @@ def test_virtual_gel_labels_bands_with_bp_without_ladder() -> None:
 
 def test_module_04_tint_on_by_default_and_band_table_closed() -> None:
     at = goto(AppTest.from_file(APP).run(timeout=T), MODULES[3], timeout=T)
-    at.button(key="gel4_syn_make").click().run(timeout=T)
+    make_synthetic(at)
     assert at.checkbox(key="gel4_tint_mask").value is True
-    assert any(e.label.startswith("Bant tablosu") for e in at.expander)
+    # arayuz-sade: the band table is an open card now (no closed box)
+    assert any(h.value.startswith("Bant tablosu") for h in at.subheader)
+    assert not any(e.label.startswith("Bant tablosu") for e in at.expander)
 
 
 def test_module_05_empty_shows_buttons_and_synthetic_banner_after_flow() -> None:
     at = goto(AppTest.from_file(APP).run(timeout=T), MODULES[4], timeout=T)
     assert at.button(key="goto_dna_tab5") and at.button(key="goto_realgel_tab5")
     at = open_module_01(APP, timeout=T)
-    at.button(key="load_demo").click().run(timeout=T)  # synthetic 2 000 bp demo DNA
+    enter_demo(at)  # synthetic 2 000 bp demo DNA, pasted (the demo button left the screen)
     at.button(key="run_digest").click().run(timeout=T)
     at.button(key="send_gel_tab1").click().run(timeout=T)
     at = goto(at, MODULES[3], timeout=T)
-    at.button(key="gel4_syn_make").click().run(timeout=T)
+    make_synthetic(at)
     at.button(key="send_compare").click().run(timeout=T)
     assert not at.exception, [e.value for e in at.exception]
     assert any("Sentetik örnek, gerçek deney değildir" in w.value for w in at.warning)
-    assert any(e.label.startswith("Gelişmiş ayarlar") for e in at.expander)
-    assert at.get("download_button")[0].proto.label == "Raporu indir (HTML)"
+    assert not at.expander  # arayuz-sade: tolerance fixed, no closed boxes
+    assert "Raporu indir (HTML)" in [b.proto.label for b in at.get("download_button")]
