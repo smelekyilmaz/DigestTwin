@@ -1,4 +1,4 @@
-"""DigestTwin V16.1: Residual U-Net++ (Melek). Yalnızca tahmin; eğitim kodu yok."""
+"""DigestTwin V16.1: Residual U-Net++ (DigestTwin ekibi). Yalnızca tahmin; eğitim kodu yok."""
 import hashlib
 from pathlib import Path
 

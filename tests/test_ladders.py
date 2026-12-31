@@ -30,7 +30,7 @@ def test_only_valid_sourced_ladder_is_selectable() -> None:
 
 
 def test_project_ladders_all_have_a_real_source() -> None:
-    # config/ladders.yaml is filled by Merve from manufacturer documents; until then it is empty.
+    # config/ladders.yaml is filled by the team from manufacturer documents; until then it is empty.
     for ladder in load_ladders().ladders:
         assert ladder.source.strip() and not ladder.source.strip().upper().startswith("TODO")
 

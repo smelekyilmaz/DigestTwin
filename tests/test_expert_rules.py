@@ -1,4 +1,4 @@
-"""Project rule base (config/expert_rules.yaml, Merve 2026-12-08): each rule fires on its condition and stays quiet
+"""Project rule base (config/expert_rules.yaml, DigestTwin team 2026-12-08): each rule fires on its condition and stays quiet
 otherwise. Sequences are SYNTHETIC and hand-built (filler "ACGT" has no GATC, CC(A/T)GG or catalogue site)."""
 
 from __future__ import annotations

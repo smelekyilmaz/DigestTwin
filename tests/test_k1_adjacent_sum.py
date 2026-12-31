@@ -1,4 +1,4 @@
-"""K1 (kısmi kesim), second condition (Melek's decision, 2026-12-26): an extra band near the summed length of two
+"""K1 (kısmi kesim), second condition (team decision, 2026-12-26): an extra band near the summed length of two
 fragments that are neighbours on the map, within the band-matching tolerance. Then K1 comes first and K3 is shown
 for the same extra band as a lower-probability explanation. SYNTHETIC hand-built sequences (filler "ACGT", XbaI
 sites T^CTAGA starting at the given 1-based positions, so the cut follows that base)."""

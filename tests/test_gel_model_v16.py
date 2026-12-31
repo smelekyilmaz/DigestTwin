@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "models" / "digesttwin_unetpp_v16_1.pt"
 pytestmark = [pytest.mark.skipif(importlib.util.find_spec("torch") is None, reason="PyTorch (torch) kurulu değil")]
 needs_model = pytest.mark.skipif(not MODEL.is_file(), reason=f"model dosyası yok: {MODEL.relative_to(ROOT)} "
-                                 "(depoya eklenmez; Melek'ten alınır)")
+                                 "(depoya eklenmez; ekipten alınır)")
 
 
 def kontrol_goruntusu():
@@ -29,7 +29,7 @@ def kontrol_goruntusu():
 
 @needs_model
 def test_reference_measurement_on_the_control_image() -> None:
-    """Reference (Melek): mask 29891 px (±1 %), mean probability 0.03585 (±0.0005), exactly 40 separate parts."""
+    """Reference (DigestTwin team): mask 29891 px (±1 %), mean probability 0.03585 (±0.0005), exactly 40 separate parts."""
     import gel_model_v16 as g
 
     prob = g.predict_probability(g.load_model(), kontrol_goruntusu())  # TTA on (the model's default)

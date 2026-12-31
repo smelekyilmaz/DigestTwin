@@ -11,7 +11,7 @@
 # NEB dizilerinde "accession" alanı NEB dosyasının kimliğidir (NCBI erişim numarası değil).
 # deneylerde_kullan: false -> sergi dizisi (2026-12-28 sonrası eklenenler). Modül 1'de seçilebilir; deney betikleri
 # (experiments/) bu kayıtları okumaz, böylece deney girdileri λ, pUC19 ve pBR322 ile aynı kalır.
-source: "TODO: Merve kaynaktan dolduracak"
+source: "TODO: ekip kaynaktan dolduracak"
 sequences:
   - file: "lambda_NC_001416.1.fasta"
     name: "Enterobacteria phage lambda, complete genome"
@@ -19,10 +19,10 @@ sequences:
     download_date: "2026-12-07"
     source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/NC_001416.1"
     topology_note: "doğrusal kabul edildi (kayıtlı dizi uç uca 48 502 bp; topoloji FASTA'dan okunmaz, uygulamada seçilir)"
-    # Merve, 2026-12-08: NC_001416.1 yabani tip; ticari λ ürünleri cI857ind1 Sam7 (37584'te ek HindIII kesimi)
+    # DigestTwin ekibi, 2026-12-08: NC_001416.1 yabani tip; ticari λ ürünleri cI857ind1 Sam7 (37584'te ek HindIII kesimi)
     bilgi_notu: "NC_001416.1 yabani tiptir. Ticari λ/HindIII markerları cI857ind1 Sam7 türünden yapılır ve 37584'te ek bir HindIII kesimi içerir (8 parça; 6557 + 125). Kaynak: NEB lambda haritası."
     bilgi_notu_kaynagi: "NEB, Lambda haritası (Technical Reference Appendix), https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf"
-  # Merve, 2026-12-08: NEB "DNA Sequences and Maps Tool" sayfasından indirildi (orijinal: data/references/neb/puc19fsa.txt,
+  # DigestTwin ekibi, 2026-12-08: NEB "DNA Sequences and Maps Tool" sayfasından indirildi (orijinal: data/references/neb/puc19fsa.txt,
   # bayt bayt aynı kopya). Uzunluk ve topoloji FASTA başlığından: [length=2686] [topology=circular]; harita: "pUC19, 2,686 bp".
   - file: "pUC19_NEB.fasta"
     name: "pUC19 cloning vector (NEB)"
@@ -32,7 +32,7 @@ sequences:
     topology_note: "halkasal (FASTA başlığı [topology=circular]; 2686 bp)"
     genbank_notu: "NEB'in pUC19 GenBank dosyası (puc19gbk.txt) COMMENT satırı: 'See also GenBank accession L09137.' NEB pUC19 haritası başlığı: 'GenBank Accession #: L09137'. GenBank dosyasının ORIGIN dizisi bu FASTA ile birebir aynı (2686 bp, LOCUS: circular)."
     genbank_notu_kaynagi: "NEB, https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/text-documents/puc19gbk.txt ; NEB pUC19 haritası, https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/puc19_map.pdf"
-  # Merve, 2026-12-08: aynı NEB sayfası (orijinal: data/references/neb/pBR322fsa.txt, bayt bayt aynı kopya).
+  # DigestTwin ekibi, 2026-12-08: aynı NEB sayfası (orijinal: data/references/neb/pBR322fsa.txt, bayt bayt aynı kopya).
   # FASTA başlığı: [length=4361] [topology=circular]; harita: "pBR322, 4,361 bp".
   - file: "pBR322_NEB.fasta"
     name: "pBR322 cloning vector (NEB)"
@@ -47,7 +47,7 @@ sequences:
     deneylerde_kullan: false  # sergi dizisi: yalnız Modül 1 listesinde; deneyler (exp1, exp4) kullanmaz
     name: "pBAD24 cloning vector"
     accession: "X81837.1"
-    download_date: "TODO: Merve kaynaktan dolduracak"
+    download_date: "TODO: ekip kaynaktan dolduracak"
     source: "NCBI Nucleotide, https://www.ncbi.nlm.nih.gov/nuccore/X81837.1"
     topology_note: "halkasal (plazmid; 4542 bp; topoloji FASTA'dan okunmaz, uygulamada seçilir)"
   # 2026-12-28: NCBI E-utilities efetch ile indirildi (rettype=fasta); dosya değiştirilmedi.

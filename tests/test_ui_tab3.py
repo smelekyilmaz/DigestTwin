@@ -47,7 +47,7 @@ def test_empty_gel_screen() -> None:
     # config/ladders.yaml holds two sourced ladders (NEB N0550, Thermo 10787018; 2026-12-08)
     options = at.selectbox(key="gel_ladder").options
     assert any("N0550" in o for o in options) and any("10787018" in o for o in options)
-    assert "Merdiven verisi bekleniyor (Merve)" not in _text(at)
+    assert "Merdiven verisi bekleniyor (ekip)" not in _text(at)
     assert "Henüz hesaplanmadı" in _text(at)
 
 

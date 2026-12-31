@@ -1,5 +1,5 @@
 # NEB restriksiyon haritalarından çıkarılan kesim koordinatları (Deney 1 genişletme, 2026-12-08).
-# Dosyaları Merve indirdi: data/references/neb/ (orijinaller değiştirilmedi; sha256 ve URL aşağıda).
+# Dosyaları DigestTwin ekibi indirdi: data/references/neb/ (orijinaller değiştirilmedi; sha256 ve URL aşağıda).
 # NEB dosyaları telif nedeniyle depoya EKLENMEZ (karar, 2026-12-08); bu YAML'daki URL + sha256 yeterlidir.
 # Kaynak sayfa: NEB "DNA Sequences and Maps Tool",
 #   https://www.neb.com/en-us/tools-and-resources/interactive-tools/dna-sequences-and-maps-tool
@@ -31,7 +31,7 @@
 #   pBR322 PstI 3607 -> 3611 (harita: 3611); pBR322 EcoRI 4359 (G^AATTC) -> 4359 (ilk baz = kesimden önceki baz)
 # Dönüşüm: kesimden önceki son baz = ilk baz + fst5 - 1 (fst5: Bio.Restriction, üst iplikte tanıma başından
 # kesime uzaklık; 10 enzimimizin hepsi palindromik, fst5 > 0). "sites_ham" belgedeki sayı, "sites" dönüştürülmüş.
-source: "NEB, DNA Sequences and Maps Tool, https://www.neb.com/en-us/tools-and-resources/interactive-tools/dna-sequences-and-maps-tool; indiren: Merve, 2026-12-08"
+source: "NEB, DNA Sequences and Maps Tool, https://www.neb.com/en-us/tools-and-resources/interactive-tools/dna-sequences-and-maps-tool; indiren: DigestTwin ekibi, 2026-12-08"
 konum_tanimi: "onceki_baz_1"
 dizi:
   lambda:
@@ -39,7 +39,7 @@ dizi:
     topoloji: "dogrusal"
     harita_dosyasi: "data/references/neb/Lambda_map.pdf"
     harita_url: "https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf"
-    sites_dosyasi: ""   # λ için "Location of Sites" belgesi bulunamadı (Merve, 2026-12-08)
+    sites_dosyasi: ""   # λ için "Location of Sites" belgesi bulunamadı (DigestTwin ekibi, 2026-12-08)
     harita_sha256: "20468ce2671a9693821dff156de8ef57b593ae81153bb4385c41bfde5b605c94"
     okuma: "pdftotext -layout"
     harita_basligi: "Lambda, 48,502 base pairs, GenBank Accession #: NC_001416"

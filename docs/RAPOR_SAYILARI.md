@@ -217,7 +217,7 @@ Kaynaklar: `config/expert_rules.yaml`, birlikte göç eşiği `config/gel.yaml`.
 
 - **Kuralların etkin olma koşulu:** kaynak dolu ve TODO değil, açıklama TODO değil.
 - **Açıklamaların niteliği:** "olası açıklama" olarak sunulur, kesin neden değildir.
-- **Metinler ve kaynaklar:** Merve, 2026-12-08 (erişim 2026-12-08).
+- **Metinler ve kaynaklar:** DigestTwin ekibi, 2026-12-08 (erişim 2026-12-08).
 - **Kural sayısı:** 11 (K1–K9; K4b, K8a ve K8b dahil).
 
 | Kod | Ad | Koşul (sade Türkçe) | Açıklama (verilen metin) | Kaynak |
@@ -346,7 +346,7 @@ Maske seviyesi k = 0'da aynıdır.
 Kaynak: `results/paper/params.json`, üretici `experiments/make_figures.py`.
 - Her tablo `.md` ve `.csv` olarak var.
 - `k0_kenar_oncesi/` klasörü bant tespitine bağlı tabloların kenar kuralı öncesi kopyalarını tutar (ek malzeme).
-- **Önerilen yer:** rapor iskeleti henüz yok. Bölüm numaraları yalnızca öneridir, Merve'nin taslağına göre
+- **Önerilen yer:** rapor iskeleti henüz yok. Bölüm numaraları yalnızca öneridir, ekibin taslağına göre
   değiştirilmeli.
 
 | Dosya | İçerik | Önerilen yer |

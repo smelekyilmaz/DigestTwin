@@ -7,8 +7,8 @@ Bu dosya, bu depoda çalışan Claude Code için kalıcı kurallardır. Her otur
 DigestTwin; restriksiyon enzimleriyle DNA kesimini simüle eden, genetik algoritmayla enzim kombinasyonu araştıran, sanal jel elektroforezi çizen, gerçek jel fotoğrafını analiz eden ve beklenen–gözlenen bantları bulanık mantık + kural tabanlı uzman sistemle karşılaştıran, çevrimdışı çalışan bir Streamlit uygulamasıdır.
 
 - Ders: Yapay Zekâ ve Uzman Sistemler. Sergi: 7 Ocak 2027. Ardından bildiri ve makale.
-- Kod: Melek. Literatür, kaynaklı biyolojik veriler, kural tabanı ve rapor: Merve.
-- Melek kodu sergide canlı gösterecek ve savunacak. Bu yüzden her değişikliği anlaşılır biçimde açıkla.
+- Ekip: Merve Sude Kaya ve Sümeyye Melek Yılmaz, eşit ortak. Tasarım, kod, literatür, deneyler ve rapor ortak yürütülür.
+- Ekip kodu sergide canlı gösterecek ve savunacak. Bu yüzden her değişikliği anlaşılır biçimde açıkla.
 
 ## Beş bilimsel modül (sıra değişmez)
 
@@ -63,7 +63,7 @@ Python 3.11 veya 3.12 (bilgisayarda hangisi kuruluysa; 3.13'te bütün paketler 
 
 ## Veri dürüstlüğü (kesin kurallar)
 
-- Enzim adı, merdiven bp değeri, beklenen parça boyu, kural içeriği veya akademik kaynak **uydurma**. Eksikse `TODO: Merve kaynaktan dolduracak` yaz ve eksikliği raporla.
+- Enzim adı, merdiven bp değeri, beklenen parça boyu, kural içeriği veya akademik kaynak **uydurma**. Eksikse `TODO: ekip kaynaktan dolduracak` yaz ve eksikliği raporla.
 - Beklenen biyolojik değerler `source` alanı olan YAML dosyalarından okunur.
 - Veri eksik olan referans testi `pytest.skip` ile gerekçesiyle atlanır; atlanan test "doğrulandı" diye raporlanmaz.
 - Henüz hesaplanmamış sonuç yerine "Henüz hesaplanmadı" / "Deney sonucu mevcut değil" gösterilir; temsili veya sahte sayı gösterilmez.
@@ -97,11 +97,11 @@ Kurallar:
 
 ## Çalışma protokolü
 
-Her aşamaya başlamadan önce: mevcut dosyaları incele → yapılacaklar listesi → oluşturulacak/değişecek dosyalar → eksik veri ve bağımlılıklar → kabul kriterleri → **onay bekle**. (Melek bunu plan modunda isteyebilir; plan onaylanmadan dosya değiştirme.)
+Her aşamaya başlamadan önce: mevcut dosyaları incele → yapılacaklar listesi → oluşturulacak/değişecek dosyalar → eksik veri ve bağımlılıklar → kabul kriterleri → **onay bekle**. (Ekip bunu plan modunda isteyebilir; plan onaylanmadan dosya değiştirme.)
 
 Her aşama sırasında: sadece o aşamanın dosyalarını değiştir, komutları ve testleri gerçekten çalıştır, hata varsa nedenini açıkla ve düzelt, `docs/PROGRESS.md` dosyasını güncelle. Aşama bitince tek bir anlamlı git commit'i oluştur (Türkçe veya İngilizce kısa mesaj). `git push`, depo ayarı veya collaborator ekleme işlemlerini Melek yapar; sen sadece komutları yaz.
 
-Bu CLAUDE.md dosyasını Melek'in onayı olmadan değiştirme.
+Bu CLAUDE.md dosyasını ekibin onayı olmadan değiştirme.
 
 ## Git ve ekip
 
@@ -126,7 +126,7 @@ Her aşamanın sonunda şu başlıklarla Türkçe rapor ver:
 1. Tamamlanan özellikler
 2. Oluşturulan / değiştirilen dosyalar
 3. Test sonuçları (gerçek çıktı)
-4. Eksik veya bekleyen bilimsel veriler (Merve'den beklenenler)
+4. Eksik veya bekleyen bilimsel veriler (ekipten beklenenler)
 5. Bilimsel sınırlılıklar
 6. Kodun ne yaptığının sade Türkçe açıklaması (5–10 satır)
 7. Jürinin sorabileceği 3 soru ve kısa cevapları
@@ -144,4 +144,4 @@ Her aşamanın sonunda şu başlıklarla Türkçe rapor ver:
 7. Arayüz cilası: Genel Bakış, Bilimsel Yöntemler, Deneyler ekranı, isteğe bağlı CSS.
 8. Final: uçtan uca testler, çevrimdışı sergi modu, kurulum belgesi, jüri hazırlığı.
 
-Bir sonraki aşamaya Melek onay vermeden geçme.
+Bir sonraki aşamaya ekip onay vermeden geçme.

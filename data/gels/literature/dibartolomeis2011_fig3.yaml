@@ -6,7 +6,7 @@ kaynak:
   pmcid: PMC3046893
   figur: Figure 3
   lisans: CC BY-NC-SA 3.0 (ticari olmayan kullanım, atıf, aynı lisansla paylaş)
-  dosyayi_ekleyen: Merve (2026-12-08); orijinal dosya değiştirilmez, kırpma ayrı tutulur
+  dosyayi_ekleyen: DigestTwin ekibi (2026-12-08); orijinal dosya değiştirilmez, kırpma ayrı tutulur
 figur_aciklamasi:
   agaroz: '%1,2'
   tampon: 1× TAE
@@ -20,7 +20,7 @@ figur_aciklamasi:
     M1: Promega PCR standardı — bant boyutları kaynakta yok, KULLANILMAZ (boyut uydurulmaz)
     M2: HindIII ile kesilmiş lambda DNA
     M3: HindIII + EcoRI ile kesilmiş lambda DNA
-lane_assignment: Merve onayladı (2026-12-08); M2 elle (yarı-manuel), kontrol görseli onaylandı
+lane_assignment: DigestTwin ekibi onayladı (2026-12-08); M2 elle (yarı-manuel), kontrol görseli onaylandı
 lambda_suj_notu:
   aciklama: "Jeldeki M2/M3 büyük olasılıkla ticari markerdır (λ cI857ind1 Sam7; ind1 mutasyonu 37584'te ek HindIII
     kesimi). Beklenen bantlar yabani tip NC_001416.1'den hesaplandı. Fark: M2'de 6682 ↔ 6557 + 125 (M3'te aynı
@@ -29,7 +29,7 @@ lambda_suj_notu:
   kaynak: "NEB, Lambda haritası (Technical Reference Appendix), https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf"
   alinti: "Many laboratory strains of lambda are derivatives of the strain λ cI857ind1 Sam7, which contains four point mutations relative to the wild type strain. The ind1 mutation in the cI gene creates a new HindIII site at 37584 not present in the wild type. All lambda products sold by NEB are λ cI857ind1 Sam7."
   dogrulama: "digesttwin 01, NC_001416.1: 6682 bp parça 37460–44141; 37584 içinde; 37460–37584 = 125 bp (tests/test_lambda_strain_note.py)"
-  ekleyen: "Merve, 2026-12-08"
+  ekleyen: "DigestTwin ekibi, 2026-12-08"
 beklenen_bantlar:
   M2:
     enzimler:
@@ -96,7 +96,7 @@ kuyu_tespiti:
     - 436
   uyarilar: []
 kuyu_atamasi:
-  onay: Merve, 2026-12-08 (bant desenine göre; etiketler kuyulara göre kayık)
+  onay: DigestTwin ekibi, 2026-12-08 (bant desenine göre; etiketler kuyulara göre kayık)
   otomatik:
     M3 sol (Orientation A):
       serit_no: 5
@@ -129,4 +129,4 @@ kuyu_atamasi:
     M2 sol (Orientation A): 'şerit sınırı hatası: otomatik şerit 1 iki kuyuyu birden kapsıyor (sol kenardaki ince
       bantlar M2, sağdaki iki kalın bant komşu plazmit kuyusu R)'
     M2 sağ (Orientation B): şerit 5 ile 6 arasındaki kuyu (üstünde 'M1' etiketi) otomatik bulunamadı
-  durum: "Merve onaylandı (2026-12-08): M2 camgöbeği aralıklar (sol 56–68, sağ 253–266), M3 şerit 5 ve 9; aralıklar bundan sonra değiştirilmez"
+  durum: "DigestTwin ekibi onayladı (2026-12-08): M2 camgöbeği aralıklar (sol 56–68, sağ 253–266), M3 şerit 5 ve 9; aralıklar bundan sonra değiştirilmez"

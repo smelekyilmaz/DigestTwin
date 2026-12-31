@@ -3,10 +3,10 @@
 # "TODO" ile başlayan adlar eksik veridir; kod bunları enzim olarak KULLANMAZ.
 # Not: prototip kataloğudur, ileride değişebilir (ekip kararı).
 source: "Ekip kararı; Bio.Restriction (Biopython 1.88)"
-# Metilasyon duyarlılığı (dam / dcm / cpg): NEB "Dam-Dcm and CpG Methylation" tablosu; Merve girdi.
+# Metilasyon duyarlılığı (dam / dcm / cpg): NEB "Dam-Dcm and CpG Methylation" tablosu; DigestTwin ekibi girdi.
 # Sınıflar: "duyarlı değil"; "(scol)" içeren değer = kısmi/belirsiz (bazı çakışan kombinasyonlarda);
 # diğer her değer = duyarlı; TODO = bilinmiyor (kural tetiklenmez).
-metilasyon_kaynagi: "NEB, https://www.neb.com/en-us/tools-and-resources/selection-charts/dam-dcm-and-cpg-methylation; erişim 2026-12-08, kontrol: Merve"
+metilasyon_kaynagi: "NEB, https://www.neb.com/en-us/tools-and-resources/selection-charts/dam-dcm-and-cpg-methylation; erişim 2026-12-08, kontrol: DigestTwin ekibi"
 enzymes:
   - name: XbaI
     source: "Ekip kararı; Bio.Restriction"
@@ -15,28 +15,28 @@ enzymes:
     source: "Ekip kararı; Bio.Restriction"
     metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "engellenir"}
   - name: EcoRI
-    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    source: "Ekip kararı (2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
     metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "bazı çakışan kombinasyonlarda engellenir (scol)"}
   - name: BamHI
-    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    source: "Ekip kararı (2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
     metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "duyarlı değil"}
   - name: HindIII
-    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    source: "Ekip kararı (2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
     metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "duyarlı değil"}
   - name: PstI
-    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    source: "Ekip kararı (2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
     metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "duyarlı değil"}
   - name: SalI
-    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    source: "Ekip kararı (2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
     metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "engellenir"}
   - name: XhoI
-    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    source: "Ekip kararı (2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
     metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "bozulur (impaired)"}
   - name: NotI
-    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    source: "Ekip kararı (2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
     metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "engellenir"}
   - name: KpnI
-    source: "Ekip kararı (Merve, 2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
+    source: "Ekip kararı (2026-12-08; prototip kataloğu); tanıma dizileri Bio.Restriction'dan"
     metilasyon: {dam: "duyarlı değil", dcm: "duyarlı değil", cpg: "duyarlı değil"}
 # Yalnızca Modül 1'de elle seçilebilen enzimler (2026-12-28; test sırasında eksik çıktılar).
 # Optimizasyon (Modül 2: GA, rastgele ve tam arama) bu listeyi KULLANMAZ; yukarıdaki 10 enzimle çalışır.
@@ -45,19 +45,19 @@ enzymes:
 elle_secilebilir:
   - name: AleI
     source: "Bio.Restriction (Biopython 1.88); elle seçim için eklendi (insan AKR1C3 rs12529 testi, Shaon vd., 2025; makalede AleI-v2, aynı tanıma dizisi CACNNNNGTG; 2026-12-30)"
-    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
+    metilasyon: {dam: "TODO: ekip kaynaktan dolduracak", dcm: "TODO: ekip kaynaktan dolduracak", cpg: "TODO: ekip kaynaktan dolduracak"}
   - name: BsmI
     source: "Bio.Restriction (Biopython 1.88); elle seçim için eklendi (VDR rs1544410 testi, Fondjo vd., 2024, 2026-12-29)"
-    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
+    metilasyon: {dam: "TODO: ekip kaynaktan dolduracak", dcm: "TODO: ekip kaynaktan dolduracak", cpg: "TODO: ekip kaynaktan dolduracak"}
   - name: ClaI
     source: "Bio.Restriction (Biopython 1.88); elle seçim için eklendi (TSP/pBAD24 testleri, 2026-12-28)"
-    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
+    metilasyon: {dam: "TODO: ekip kaynaktan dolduracak", dcm: "TODO: ekip kaynaktan dolduracak", cpg: "TODO: ekip kaynaktan dolduracak"}
   - name: NcoI
     source: "Bio.Restriction (Biopython 1.88); elle seçim için eklendi (TSP fajı testi, 2026-12-28)"
-    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
+    metilasyon: {dam: "TODO: ekip kaynaktan dolduracak", dcm: "TODO: ekip kaynaktan dolduracak", cpg: "TODO: ekip kaynaktan dolduracak"}
   - name: SduI
     source: "Bio.Restriction (Biopython 1.88); elle seçim için eklendi (tavuk BCO2 c.890A>G testi, Wang vd., 2023, 2026-12-29)"
-    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
+    metilasyon: {dam: "TODO: ekip kaynaktan dolduracak", dcm: "TODO: ekip kaynaktan dolduracak", cpg: "TODO: ekip kaynaktan dolduracak"}
   - name: VspI
     source: "Bio.Restriction (Biopython 1.88); pBAD24 örneğiyle aynı tanım (Ilosvai vd., 2023, IJMS 24:14190: HindIII + VspI)"
-    metilasyon: {dam: "TODO: Merve kaynaktan dolduracak", dcm: "TODO: Merve kaynaktan dolduracak", cpg: "TODO: Merve kaynaktan dolduracak"}
+    metilasyon: {dam: "TODO: ekip kaynaktan dolduracak", dcm: "TODO: ekip kaynaktan dolduracak", cpg: "TODO: ekip kaynaktan dolduracak"}

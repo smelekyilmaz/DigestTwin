@@ -1,7 +1,7 @@
 """Methylation motifs at restriction sites (Dam: GATC, Dcm: CC(A/T)GG).
 
 Sensitivity of each catalogue enzyme (dam / dcm / cpg) comes from
-config/enzymes.yaml (NEB table, entered by Merve); nothing is written in code.
+config/enzymes.yaml (NEB table, entered by the DigestTwin team); nothing is written in code.
 This module only computes, from the sequence, whether a Dam or Dcm motif
 overlaps (shares at least one base with) the recognition site behind a cut.
 

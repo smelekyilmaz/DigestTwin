@@ -56,7 +56,7 @@ def test_full_flow_and_report() -> None:
     assert float(metrics["Uyum puanı (0–100)"]) >= 85
     text = _text(at)
     assert SCORE_NOTE in text and "SENTETİK" in text
-    # rule base filled (Merve, 2026-12-08), K7/K8 active too: no "waiting" or "passive" note; perfect match fires no rule
+    # rule base filled (DigestTwin team, 2026-12-08), K7/K8 active too: no "waiting" or "passive" note; perfect match fires no rule
     # UI part 5: no rule fired and no missing/extra band -> "Belirgin bir fark bulunmadı; açıklama gerekmiyor."
     assert "Kural tabanı bekleniyor" not in text and "Belirgin bir fark bulunmadı" in text and "Pasif" not in text
     # arayuz-sade: PDF (Edge, offline) and HTML; Markdown/JSON and the score details left the screen

@@ -372,7 +372,7 @@ def render() -> None:
         )
         _remember("enzymes", selected)
         if catalog.missing_entries:
-            st.caption(f"Katalogda {len(catalog.missing_entries)} kayıt eksik veri: TODO: Merve kaynaktan dolduracak.")
+            st.caption(f"Katalogda {len(catalog.missing_entries)} kayıt eksik veri: TODO: ekip kaynaktan dolduracak.")
         if record is None:
             st.caption("Kesim sayısı DNA girilince hesaplanır (—: DNA yok).")
 

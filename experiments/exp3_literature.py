@@ -10,17 +10,17 @@ Stage 1 (this script):
   tuned on this image. The only change allowed is a crop to the gel area
   (rulers and lettering removed); its box is written into the YAML;
 * a numbered lane overlay: results/exp3_literature/lanes_overlay.png.
-Which wells are M2 / M3 is decided by Merve (``lane_assignment``); this script does not guess.
+Which wells are M2 / M3 is decided by the DigestTwin team (``lane_assignment``); this script does not guess.
 
-Stage 1b (``--manuel-kontrol``): Merve's well assignment (2026-12-08, from the band pattern; the
+Stage 1b (``--manuel-kontrol``): the team's well assignment (2026-12-08, from the band pattern; the
 labels are shifted). M3 left / right = automatic lanes 5 / 9. M2 left / right were NOT found
-automatically; Merve read approximate x ranges from the overlay. Each manual range is only
+automatically; the team read approximate x ranges from the overlay. Each manual range is only
 re-centred on the peak of the Module 04 lane profile (column projection, current settings) inside
 the range, never on band positions; peaks at the range edge are ignored (they climb into a
 neighbouring well). Output: results/exp3_literature/lanes_manual_check.png; the YAML gets
-``kuyu_atamasi``. Stage 2 waits for Merve's approval of this picture.
+``kuyu_atamasi``. Stage 2 waits for the team's approval of this picture.
 
-Stage 2 (``--asama2``; ranges approved by Merve 2026-12-08, frozen in the YAML): the official
+Stage 2 (``--asama2``; ranges approved by the team 2026-12-08, frozen in the YAML): the official
 AUTOMATIC result (M2 wells not found, no automatic end-to-end comparison) and, labelled
 SEMI-MANUAL, Test A (M2 ladder -> M3 sample) and Test B (M3 ladder -> M2 sample) in both halves,
 each with local interpolation (Module 04 default) and linear calibration. Rules fixed before the
@@ -84,7 +84,7 @@ DIGESTS = {"M2": ("HindIII",), "M3": ("HindIII", "EcoRI")}
 # Gel area without the rulers (left x < 30, right x >= 436) and the lettering above the wells (y < 25);
 # read from the row/column mean intensity of the image, not from band positions. (x0, y0, x1, y1), px.
 CROP = (30, 25, 436, 516)
-# Merve, 2026-12-08: automatic lane numbers (1-based, stage 1 overlay) and manual x ranges (original px, inclusive).
+# DigestTwin ekibi, 2026-12-08: automatic lane numbers (1-based, stage 1 overlay) and manual x ranges (original px, inclusive).
 AUTO_LANES = {"M3 sol (Orientation A)": 5, "M3 sağ (Orientation B)": 9}
 MANUAL_RANGES = {"M2 sol (Orientation A)": (57, 69), "M2 sağ (Orientation B)": (255, 268)}
 LANE_ERROR = ("şerit sınırı hatası: otomatik şerit 1 iki kuyuyu birden kapsıyor (sol kenardaki ince bantlar M2, "
@@ -130,18 +130,18 @@ def manual_check(folder: Path) -> dict:
         ax.add_patch(plt.Rectangle((a, top), b - a + 1, h, fill=False, ec="#00e5ff", lw=1.2))
         ax.text((a + b) / 2, top + 14, "M2\n(elle)", color="#00e5ff", ha="center", va="center", fontsize=6,
                 fontweight="bold", bbox={"fc": "black", "ec": "none", "alpha": 0.7, "pad": 1})
-    ax.set_title("Kuyu ataması kontrolü — turuncu: M3 otomatik şerit; pembe kesikli: Merve'nin M2 aralığı; "
+    ax.set_title("Kuyu ataması kontrolü — turuncu: M3 otomatik şerit; pembe kesikli: ekibin M2 aralığı; "
                  "camgöbeği: profil tepesine hizalanmış M2; gri: diğer otomatik şeritler", fontsize=6)
     ax.axis("off")
     ax.grid(False)
     save_fig(fig, folder / "lanes_manual_check.png", LABEL)
-    return {"onay": "Merve, 2026-12-08 (bant desenine göre; etiketler kuyulara göre kayık)",
+    return {"onay": "DigestTwin ekibi, 2026-12-08 (bant desenine göre; etiketler kuyulara göre kayık)",
             "otomatik": {name: {"serit_no": AUTO_LANES[name], "x_px": auto[name]} for name in AUTO_LANES},
             "elle_yari_manuel": manual,
             "otomatik_bulunamayan": {"M2 sol (Orientation A)": LANE_ERROR,
                                      "M2 sağ (Orientation B)": "şerit 5 ile 6 arasındaki kuyu (üstünde 'M1' etiketi) "
                                                                "otomatik bulunamadı"},
-            "durum": "manuel kontrol görseli Merve onayı bekliyor"}
+            "durum": "manuel kontrol görseli ekip onayı bekliyor"}
 
 
 def expected_bands() -> dict[str, dict]:
@@ -182,7 +182,7 @@ def overlay(img, lanes, crop: tuple[int, int, int, int], folder: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     p = parser(__doc__.splitlines()[0])
-    p.add_argument("--manuel-kontrol", action="store_true", help="aşama 1b: Merve'nin kuyu ataması kontrol görseli")
+    p.add_argument("--manuel-kontrol", action="store_true", help="aşama 1b: ekibin kuyu ataması kontrol görseli")
     p.add_argument("--asama2", action="store_true", help="aşama 2: resmi otomatik sonuç + yarı-manuel 4 karşılaştırma")
     p.add_argument("--posthoc-kenar", action="store_true",
                    help="aşama 2'yi bant kenar kuralıyla (config k) bir kez, posthoc_kenar_marji/ klasörüne çalıştır")
@@ -208,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
             "kirpma_xyxy": list(CROP), "ayarlar": "config/image.yaml, fuzzy.yaml, gel.yaml, expert_rules.yaml (değiştirilmedi)",
             "kuyu_atamasi": meta["kuyu_atamasi"]}, LABEL, status="aşama 2 tamamlandı",
             notes=["TEST verisi: bu görsele bakarak hiçbir algoritma parametresi değiştirilmedi.",
-                   "Kuyular bant desenine bakılarak eşleştirildi (Merve); figür açıklamasındaki M2 = λ/HindIII, "
+                   "Kuyular bant desenine bakılarak eşleştirildi (DigestTwin ekibi); figür açıklamasındaki M2 = λ/HindIII, "
                    "M3 = λ/HindIII+EcoRI bilgisiyle tutarlı.",
                    f"Sol M2'deki fazla bantlar: '{LEAK_NOTE}'."])
         print(pd.DataFrame(rows)[["test", "yari", "kalibrasyon", "merdiven_seridi_bant", "merdiven_bant_beklenen",
@@ -217,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.manuel_kontrol:
         meta["kuyu_atamasi"] = manual_check(folder)
-        meta["lane_assignment"] = "Merve onayladı (2026-12-08); M2 elle (yarı-manuel), görsel onayı bekleniyor"
+        meta["lane_assignment"] = "DigestTwin ekibi onayladı (2026-12-08); M2 elle (yarı-manuel), görsel onayı bekleniyor"
         META.write_text(yaml.safe_dump(meta, allow_unicode=True, sort_keys=False, width=110), encoding="utf-8")
         print(yaml.safe_dump(meta["kuyu_atamasi"], allow_unicode=True, sort_keys=False, width=110))
         return 0
@@ -238,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
         "serit_sayisi": len(lanes), "kirpmasiz_serit_sayisi": len(full.lanes)}, LABEL, status="aşama 1 (kuyu ataması bekleniyor)",
         notes=["TEST verisi: bu görsele bakarak hiçbir algoritma parametresi değiştirilmedi.",
                "M1 (Promega PCR standardı) bant boyutları kaynakta yok; kullanılmaz.",
-               "M2/M3 kuyu numaraları Merve tarafından onaylanacak; tahmin edilmedi."])
+               "M2/M3 kuyu numaraları ekip tarafından onaylanacak; tahmin edilmedi."])
     print(f"kırpmasız: {len(full.lanes)} şerit {full.warnings}")
     print(f"kırpmalı: {len(lanes)} şerit: {meta['kuyu_tespiti']['seritler_x_px']}")
     for marker, info in meta["beklenen_bantlar"].items():
@@ -390,7 +390,7 @@ def write_summary(folder: Path, rows: list[dict], posthoc_k: int | None = None) 
              "- M2 sağ: kuyu (şerit 5 ile 6 arası) otomatik bulunamadı.",
              "- Kuyu tespiti için yalnız jel alanına kırpıldı (x 30–436, y 25–516); kırpmasız 0 şerit, kırpmalı 9/26 şerit.", "",
              f"## {SEMI} — 4 karşılaştırma × 2 kalibrasyon", "",
-             "Kuyu ataması Merve (2026-12-08, bant desenine göre). M2 aralıkları elle (profil tepesine hizalı: sol 56–68, "
+             "Kuyu ataması DigestTwin ekibi (2026-12-08, bant desenine göre). M2 aralıkları elle (profil tepesine hizalı: sol 56–68, "
              "sağ 253–266 px), M3 otomatik şerit 5 / 9. Merdiven bp = 01 parçaları, 05 birlikte göç kuralıyla (gel.yaml "
              "0,02) birleştirilmiş; bant sayısı eşit değilse eşleme yapılmaz (elle eşleme yok). DNA kaynağı: "
              "bakteri / plazmit / faj (λ). Kalibrasyon: yerel interpolasyon (04 varsayılanı) ve doğrusal.", ""]
@@ -438,7 +438,7 @@ def write_summary(folder: Path, rows: list[dict], posthoc_k: int | None = None) 
               f"- Sol M2'de fazla bant çıkarsa tabloda \"{LEAK_NOTE}\" diye işaretlidir; aralık değiştirilmedi.",
               "- Görünmeyen / eksik / birleşmiş bantlar için biyolojik açıklama yazılmadı (hipotez, kaynak gerekli).",
               "- Uyum puanı kesin doğruluk veya olasılık değildir; bulanık üyelikler model tercihidir.",
-              "- λ/HindIII bu dizide 7 parça (6682 bp; ticari belgelerde 6557 + 125 bp) — açıklama ve kaynak Merve'den bekleniyor.",
+              "- λ/HindIII bu dizide 7 parça (6682 bp; ticari belgelerde 6557 + 125 bp) — açıklama ve kaynak ekipten bekleniyor.",
               "- Bant tabloları: test{A,B}_{sol,sag}_{local,linear}_bantlar.csv; özet JSON'lar aynı adla; bindirmeler test*_overlay.png."]
     (folder / "ozet.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

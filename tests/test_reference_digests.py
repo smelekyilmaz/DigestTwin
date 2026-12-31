@@ -1,6 +1,6 @@
 """Reference digests from tests/fixtures/expected_digests.yaml (sourced values).
 
-Every field must be filled from a cited source by Merve. While any value is a
+Every field must be filled from a cited source by the team. While any value is a
 TODO placeholder the case is SKIPPED with the reason; a skipped case is not
 "verified". FASTA files are expected under data/sequences/.
 """

@@ -58,7 +58,7 @@ def test_registry_offers_only_files_with_accession(tmp_path: Path) -> None:
     (tmp_path / "sequences.yaml").write_text(
         "sequences:\n"
         "  - {file: ok.fasta, name: Ornek, accession: TEST.1, download_date: '2026-12-07', source: test}\n"
-        "  - {file: noacc.fasta, name: N, accession: 'TODO: Merve', download_date: '', source: ''}\n"
+        "  - {file: noacc.fasta, name: N, accession: 'TODO: ekip', download_date: '', source: ''}\n"
         "  - {file: missing.fasta, name: M, accession: TEST.2, download_date: '', source: ''}\n",
         encoding="utf-8",
     )

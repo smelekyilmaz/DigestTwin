@@ -59,7 +59,7 @@ def test_label_roundtrip_and_validation() -> None:
     assert again.label == "sentetik" and again.expert_checked is False
     assert [len(lane.bands) for lane in again.lanes] == [len(lane.bands) for lane in gel.label.lanes]
     with pytest.raises(ImageError, match="TODO"):
-        parse_label("goruntu: a.png\nkaynak: 'TODO: Merve'\netiket: gerçek\nseritler: [{x_baslangic: 0, x_bitis: 5}]")
+        parse_label("goruntu: a.png\nkaynak: 'TODO: ekip'\netiket: gerçek\nseritler: [{x_baslangic: 0, x_bitis: 5}]")
     with pytest.raises(ImageError, match="gerçek veya sentetik"):
         parse_label("goruntu: a.png\nkaynak: k\netiket: referans\nseritler: [{x_baslangic: 0, x_bitis: 5}]")
     with pytest.raises(ImageError, match="eksik"):

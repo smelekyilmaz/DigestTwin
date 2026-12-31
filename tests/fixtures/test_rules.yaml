@@ -36,7 +36,7 @@ rules:
     kosul: {fonksiyon: eksik_bant_var, parametreler: {}}
     aciklama: "TEST METNİ"
     sinirlilik: "sadece test"
-    kaynak: "TODO: Merve kaynaktan dolduracak"
+    kaynak: "TODO: ekip kaynaktan dolduracak"
   - id: T7
     ad: "Test: bilinmeyen fonksiyon"
     kosul: {fonksiyon: "__import__('os').system('echo x')", parametreler: {}}

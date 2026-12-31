@@ -5,7 +5,7 @@ ladders:
     source: "sadece test, gerçek merdiven değil"
     bands_bp: [100, 1000, 10000]
   - name: "Kaynağı TODO merdiven"
-    source: "TODO: Merve kaynaktan dolduracak"
+    source: "TODO: ekip kaynaktan dolduracak"
     bands_bp: [100, 1000]
   - name: "Bantsız merdiven"
     source: "sadece test, gerçek merdiven değil"

@@ -1,5 +1,5 @@
 # DNA merdivenleri. Her merdivenin bp değerleri üretici belgesinden alınmalıdır.
-source: "Her merdivenin kaynağı kendi kaydında (üretici belgeleri; Merve 2026-12-08 kontrol etti)"
+source: "Her merdivenin kaynağı kendi kaydında (üretici belgeleri; DigestTwin ekibi 2026-12-08 kontrol etti)"
 ladders:
   - name: "NEB Quick-Load Purple 1 kb Plus DNA Ladder (N0550)"
     kisa_ad: "NEB 1 kb Plus (N0550)"  # sanal jelde gösterilen ad (tam ad menüde kalır)
@@ -19,7 +19,7 @@ ladders:
 
   # 2026-12-28: test sırasında eksik çıktı. Üretici sayfaları (NEB N3012, Thermo SM0101) bu oturumda bp listesini
   # vermedi (403 / liste yok). Değerler kullanıcının verdiği listedir ve aşağıdaki kaynaklı hesapla birebir uyuşur.
-  # TODO: Merve üretici belgesiyle (NEB N3012 veya Thermo SM0101 ürün bilgi sayfası) doğrulayacak.
+  # TODO: ekip üretici belgesiyle (NEB N3012 veya Thermo SM0101 ürün bilgi sayfası) doğrulayacak.
   - name: "Lambda DNA/HindIII (λ cI857ind1 Sam7)"
     kisa_ad: "λ DNA/HindIII"  # sanal jelde gösterilen ad (tam ad menüde kalır)
     source: "NC_001416.1 (NCBI) HindIII kesimi + NEB Lambda haritasındaki ek HindIII kesimi (37584; ticari λ cI857ind1 Sam7), https://www.neb.com/-/media/nebus/page-images/tools-and-resources/interactive-tools/dna-sequences-and-maps/lambda_map.pdf; kodla hesaplandı 2026-12-28 (docs/PROGRESS.md, λ/HindIII 7/8 parça notu); üretici bp listesi henüz kontrol edilmedi"
@@ -27,14 +27,14 @@ ladders:
 
   # 2026-12-28: pHAPE testi için eklendi. Promega ürün sayfası ve ürün bilgi belgesi bu oturumda açılamadı (HTTP 404);
   # bp değerleri kullanıcının verdiği listedir, üretici belgesiyle KARŞILAŞTIRILMADI.
-  # TODO: Merve Promega G2101 ürün bilgi belgesiyle doğrulayacak (yoğun/referans bantlar dahil).
+  # TODO: ekip Promega G2101 ürün bilgi belgesiyle doğrulayacak (yoğun/referans bantlar dahil).
   - name: "Promega 100 bp DNA Ladder (G2101)"
     source: "Kullanıcı tarafından verildi (2026-12-28); Promega üretici belgesi okunamadı (404), değerler doğrulanmadı"
     bands_bp: [1500, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
 
   # 2026-12-29: VDR BsmI jeli (Fondjo vd., 2024) için. Makale yalnızca "100 bp molecular ladder (Meridian Bioscience)"
   # diyor (kullanıcının aktarımı); katalog numarası ve üretici bp listesi yok. 100 bp adımlı 1000–100 değerleri
-  # kullanıcıdan. TODO: Merve üretici belgesi bulursa doğrulayacak.
+  # kullanıcıdan. TODO: ekip üretici belgesi bulursa doğrulayacak.
   - name: "Meridian 100 bp (1000-100 arası)"
     source: "Fondjo vd., 2024, PLoS ONE, DOI 10.1371/journal.pone.0303778: yalnızca '100 bp molecular ladder (Meridian Bioscience)'; bp değerleri kullanıcıdan, üretici belgesiyle doğrulanmadı"
     bands_bp: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]

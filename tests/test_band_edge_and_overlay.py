@@ -58,7 +58,7 @@ def test_edge_margin_comes_from_config() -> None:
 
 @pytest.mark.skipif(not DEV_IMAGE.exists(), reason="GelGenie geliştirme görüntüsü yok (data/gels/gelgenie/).")
 def test_dev_evidence_gel_edge_is_not_a_band() -> None:
-    # Merve's manual test 04 (development set): manual lane x 820–880 gave a band at y = 1018.54 (height 1024)
+    # The team's manual test 04 (development set): manual lane x 820–880 gave a band at y = 1018.54 (height 1024)
     img = load_image(DEV_IMAGE.read_bytes(), DEV_IMAGE.name, CFG.limits)
     processed = preprocess(img.gray, CFG.preprocess)
     lane = [LaneBox(820, 880, "Şerit 4", manual=True)]

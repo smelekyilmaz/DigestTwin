@@ -1,4 +1,4 @@
-"""Sources added for two model preferences (2026-12-08, Merve): the values themselves must not change."""
+"""Sources added for two model preferences (2026-12-08, DigestTwin team): the values themselves must not change."""
 
 from __future__ import annotations
 

@@ -1355,3 +1355,14 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   `test_example_asks_before_deleting_session_data` (onay penceresi başlangıçtaki örnek düğmeleriyle birlikte kalktı).
 - Bilinen etki: kayıtlı λ referansının "cI857ind1 Sam7" notu artık 1. sekmede görünmüyor (kayıtlı referans girişi
   kalktı); not kayıt dosyasında duruyor.
+
+## 2026-12-31 — Belgeler ve ortak ekip bilgisi (dal: belgeler-ortak)
+
+- README yeniden yazıldı: tanıtım, beş adım ve yöntemler (kural sayıları dosyadan: 11 uzman kuralı, 8 bulanık
+  kural), sonuçlar (ekibin verdiği sayılar; AKR1C3 ve lambda başarısız, sergiye alınmadı), sınırlılıklar, kurulum
+  (V16.1 model dosyası depoda yok, PDF için Microsoft Edge), testler, deney betikleri, klasör yapısı, veri/görsel
+  kaynakları ve lisansları, telif.
+- docs/DEMO.md sade ekrana göre: pBAD24 FASTA ile 5 adım, ardından VDR Şerit 7 kanıtı (b tipi 0, B tipi 99,8).
+- Ekip bilgisi ortaklaştırıldı (CLAUDE.md dahil, Melek onayıyla): tek kişiye ait "kontrol / TODO / bekleniyor"
+  metinleri "DigestTwin ekibi" / "ekip" oldu. Yalnız metin değişti; hesap, model, eşik ve puanlama aynı.
+- Testler: 563 geçti (DIGESTTWIN_SERGI_DIR ile). Kontrol puanları 100 / 99,2 / 52,6 / 100 / 81,3.

@@ -4,7 +4,7 @@ Rules live in config/expert_rules.yaml. A condition names one of the fixed
 condition functions in CONDITIONS plus parameters; there is no eval/exec and
 an unknown function name only disables the rule. A rule is active only when
 its source and explanation are filled and not TODO. Explanation texts come
-from the rule file (written from sources by Merve); this module never writes
+from the rule file (written from sources by the DigestTwin team); this module never writes
 biological explanations itself, it only reports the observation (evidence)
 that made a condition true.
 
@@ -47,7 +47,7 @@ from digesttwin.models import DNA_SOURCE_UNKNOWN, CutSite, DigestResult, dna_sou
 
 DEFAULT_RULES = Path(__file__).resolve().parents[2] / "config" / "expert_rules.yaml"
 DEFAULT_GEL = Path(__file__).resolve().parents[2] / "config" / "gel.yaml"
-WAITING = "Kural tabanı bekleniyor (Merve)"
+WAITING = "Kural tabanı bekleniyor (ekip)"
 NONE_FIRED = "Hiçbir kural tetiklenmedi."
 SHOW_FULL = "tam"
 SHOW_NOTE = "not"

@@ -192,7 +192,7 @@ def render() -> None:
     with choice_box:
         st.markdown("**Merdiven ve şeritler**")
         if not ladders.ladders:
-            st.info("Merdiven verisi bekleniyor (Merve). Jel merdivensiz çizilir; ölçek görünür aralık varsayımından gelir.")
+            st.info("Merdiven verisi bekleniyor (ekip). Jel merdivensiz çizilir; ölçek görünür aralık varsayımından gelir.")
             ladder_name = NO_LADDER
         else:
             options = [NO_LADDER, *(lad.name for lad in ladders.ladders)]

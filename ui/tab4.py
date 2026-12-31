@@ -530,7 +530,7 @@ def _ladder_options(is_synthetic: bool) -> tuple[list[str], dict[str, Ladder], l
         ladders[test.name] = test
         notes.append("Test merdiveni yalnızca sentetik görüntüde seçilebilir: TEST MERDİVENİ — gerçek değil.")
     if not catalog.ladders:
-        notes.append("Merdiven verisi bekleniyor (Merve): config/ladders.yaml'da kaynaklı merdiven yok.")
+        notes.append("Merdiven verisi bekleniyor (ekip): config/ladders.yaml'da kaynaklı merdiven yok.")
     return [NO_LADDER, *ladders], ladders, notes
 
 

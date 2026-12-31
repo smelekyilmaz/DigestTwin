@@ -1,7 +1,7 @@
 # Uzman sistem kural tabanı (Modül 05).
 # Bir kural yalnızca "kaynak" alanı dolu ve TODO değilse, "aciklama" TODO değilse ve koşul fonksiyonu
 # tanınıyorsa ETKİNDİR. Açıklamalar "olası açıklama" olarak sunulur, kesin neden değildir.
-# Açıklama metinleri ve kaynaklar: Merve (2026-12-08; her kaynak Merve tarafından açılıp kontrol edildi).
+# Açıklama metinleri ve kaynaklar: DigestTwin ekibi (2026-12-08; her kaynak ekip tarafından açılıp kontrol edildi).
 # "Yöntem sınırlılığı (DigestTwin)" ile başlayan sınırlılıklar yazılımın koşul tanımıyla ilgilidir, biyolojik iddia değildir.
 #
 # Kullanılabilir koşul fonksiyonları (digesttwin/compare/expert.py, eval/exec yok):
@@ -37,10 +37,10 @@
 #                                  "daha düşük olasılık" olarak sonra gösterilir
 #   gosterim: bilgi   bilgi notu; uyumsuzluk açıklaması sayılmaz ("Hiçbir kural tetiklenmedi" mesajını değiştirmez)
 # Eşik değerleri ayarlanabilir model tercihleridir; doğrulanmış bilimsel eşik değildir.
-source: "Merve, 2026-12-08; her kuralın kaynağı kendi kaydında (erişim 2026-12-08, kontrol: Merve)"
+source: "DigestTwin ekibi, 2026-12-08; her kuralın kaynağı kendi kaydında (erişim 2026-12-08, kontrol: DigestTwin ekibi)"
 
 rules:
-  # 2026-12-26 (Melek'in kararı, sorunlu örnek incelenirken): "arada" koşulu korundu; komşu iki parçanın toplamı
+  # 2026-12-26 (ekip kararı, sorunlu örnek incelenirken): "arada" koşulu korundu; komşu iki parçanın toplamı
   # koşulu eklendi. Toplam koşulu tutunca K1 önce, K3 aynı fazla bant için daha düşük olasılık olarak gösterilir.
   - id: K1
     ad: "Kısmi kesim"
@@ -50,26 +50,26 @@ rules:
     oncelikli_oldugu: [K3]
     aciklama: "Enzim DNA'yı tam kesmemiş olabilir (kısmi kesim)."
     sinirlilik: "Yöntem sınırlılığı (DigestTwin): koşul yalnız fazla bandın boyuna bakar; aynı konumdaki fazla bant başka nedenlerle de oluşabilir. Toplam koşulu yalnız haritada komşu iki parçayı toplar; üç ve daha fazla parçanın toplamı kapsam dışıdır. Toplam tesadüfen de tutabilir: boyu iki komşu parçanın toplamına yakın bir bant başka bir nedenle de oluşmuş olabilir."
-    kaynak: "https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest (erişim 2026-12-08, kontrol: Merve)"
+    kaynak: "https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest (erişim 2026-12-08, kontrol: DigestTwin ekibi)"
   - id: K2
     ad: "Yıldız (star) aktivitesi"
     kosul: {fonksiyon: fazla_bant_altta_beklenenler_var, parametreler: {en_az_eslesme_orani: 0.8}}
     aciklama: "Enzim tanıma dizisine benzeyen başka bölgelerden de kesmiş olabilir (yıldız aktivitesi)."
     sinirlilik: "Yöntem sınırlılığı (DigestTwin): eşleşme oranı eşiği (0,8) model tercihidir; koşul yalnız bant boyuna bakar."
-    kaynak: "https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest (erişim 2026-12-08, kontrol: Merve)"
+    kaynak: "https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest (erişim 2026-12-08, kontrol: DigestTwin ekibi)"
   - id: K3
     ad: "Enzimin DNA'ya bağlı kalması"
     kosul: {fonksiyon: fazla_bant_ustte, parametreler: {}}
     aciklama: "Enzim DNA'ya bağlı kalmış olabilir; bantlar beklenenden büyük görünür."
     sinirlilik: "Yöntem sınırlılığı (DigestTwin): koşul yalnız fazla bandın boyuna bakar; kesilmemiş doğrusal DNA da beklenen en büyük banttan büyük görünür (bkz. K5). Halkasal DNA'nın formları farklı göç eder (bkz. K6)."
-    kaynak: "https://www.neb.com/en/tools-and-resources/troubleshooting-guides/restriction-enzyme-troubleshooting-guide (erişim 2026-12-08, kontrol: Merve)"
+    kaynak: "https://www.neb.com/en/tools-and-resources/troubleshooting-guides/restriction-enzyme-troubleshooting-guide (erişim 2026-12-08, kontrol: DigestTwin ekibi)"
   - id: K4
     ad: "Dam/Dcm metilasyon engeli"
     kosul: {fonksiyon: metilasyon_ortusmesi, parametreler: {turler: [dam, dcm]}}
     dna_kaynagi: {bakteri: tam, bilinmiyor: tam, okaryotik: gizli}  # Dam/Dcm bakteriyel metilasyondur
     aciklama: "Bakteriden izole edilen DNA'da metilasyon bu kesimi engellemiş olabilir."
     sinirlilik: "λ DNA'da Dam bölgeleri yalnız kısmen (~%50) metillenmiştir; kısmi kesim deseni görülebilir."
-    kaynak: "https://www.neb.com/en-us/tools-and-resources/selection-charts/dam-dcm-and-cpg-methylation (erişim 2026-12-08, kontrol: Merve)"
+    kaynak: "https://www.neb.com/en-us/tools-and-resources/selection-charts/dam-dcm-and-cpg-methylation (erişim 2026-12-08, kontrol: DigestTwin ekibi)"
   - id: K4b
     ad: "CpG metilasyonu notu"
     kosul: {fonksiyon: cpg_duyarli_eksik, parametreler: {}}
@@ -77,7 +77,7 @@ rules:
     not_metni: "DNA ökaryotik kaynaklıysa CpG metilasyonu da olası."
     aciklama: "DNA ökaryotik kaynaklıysa CpG metilasyonu kesimi engellemiş olabilir; bakteri kaynaklı DNA'da (plazmit, λ) beklenmez."
     sinirlilik: "Yöntem sınırlılığı (DigestTwin): DNA kaynağı 01'deki kullanıcı seçimidir; koşul yalnız enzimin CpG duyarlılığına bakar, dizide CpG örtüşmesini aramaz. EcoRI '(scol)' değeri kısmi/belirsiz sayılır."
-    kaynak: "https://www.neb.com/en-us/tools-and-resources/selection-charts/dam-dcm-and-cpg-methylation (erişim 2026-12-08, kontrol: Merve)"
+    kaynak: "https://www.neb.com/en-us/tools-and-resources/selection-charts/dam-dcm-and-cpg-methylation (erişim 2026-12-08, kontrol: DigestTwin ekibi)"
   - id: K5
     ad: "Kesim gerçekleşmemiş"
     # Koşul: şeritte yalnız tüm DNA boyunda tek bant VE birden çok parça bekleniyordu (doğrusal DNA'da en az 1, halkasal
@@ -86,20 +86,20 @@ rules:
     kosul: {fonksiyon: kesilmemis_tek_bant, parametreler: {en_az_kesim_dogrusal: 1, en_az_kesim_halkasal: 2}}
     aciklama: "DNA'daki bir kirletici (inhibitör) enzimi engellemiş olabilir; metilasyon da olası."
     sinirlilik: "Yöntem sınırlılığı (DigestTwin): koşul, birden çok parça beklenirken (doğrusal DNA'da en az 1, halkasal DNA'da en az 2 kesim) şeritte yalnız tüm DNA boyunda tek bant görülmesidir; halkasal DNA'nın tek kesimi tüm boyda tek doğrusal parça verdiği için bu durumda kural tetiklenmez. Kesilmemiş boy kalibrasyon aralığı dışındaysa bandın bp'si yoktur ve kural tetiklenemez; halkasal DNA'nın kesilmemiş formları doğrusal boyuna karşılık gelen konumda göç etmeyebilir (kaynak: https://www.neb.com/en/faqs/what-are-the-additional-bands-i-see-on-the-gel)."
-    kaynak: "https://www.neb.com/en/tools-and-resources/troubleshooting-guides/restriction-enzyme-troubleshooting-guide (erişim 2026-12-08, kontrol: Merve)"
+    kaynak: "https://www.neb.com/en/tools-and-resources/troubleshooting-guides/restriction-enzyme-troubleshooting-guide (erişim 2026-12-08, kontrol: DigestTwin ekibi)"
   - id: K6
     ad: "Plazmit formları"
     kosul: {fonksiyon: halkasal_fazla_bant, parametreler: {en_az: 1}}
     aciklama: "Süper sarmal form doğrusaldan hızlı, açık halka (çentikli) form doğrusaldan yavaş göç eder; tek zincirli ve multimer formlar da ek bant oluşturabilir."
     sinirlilik: "Göreceli konumlar TAE ve TBE tamponlarında farklıdır."
-    kaynak: "https://www.neb.com/en/faqs/what-are-the-additional-bands-i-see-on-the-gel (erişim 2026-12-08, kontrol: Merve)"
+    kaynak: "https://www.neb.com/en/faqs/what-are-the-additional-bands-i-see-on-the-gel (erişim 2026-12-08, kontrol: DigestTwin ekibi)"
   - id: K7
     ad: "Sistematik bp sapması"
     # oran ve en_az_medyan_yuzde: model tercihi (ayarlanabilir), doğrulanmış eşik değil
     kosul: {fonksiyon: sistematik_sapma, parametreler: {oran: 0.8, en_az_medyan_yuzde: 5.0, en_az_cift: 3}}
     aciklama: "Sapma biyolojik değil ölçüm kaynaklı olabilir: yanlış merdiven seçimi ya da jelin agaroz yüzdesi bu boy aralığına uygun değil. Önce merdiven ve jel koşullarını kontrol edin."
     sinirlilik: "Eşikler (aynı yönde en az %80, medyan |% hata| > %5) model tercihidir."
-    kaynak: "Thermo Fisher 1 Kb Plus DNA Ladder Product Information Sheet MAN0000898 Rev. A.0 (agaroz yüzdesi–parça boyu tablosu), https://assets.thermofisher.com/TFS-Assets/LSG/manuals/1Kb_Plus_DNA_ladder_man.pdf (erişim 2026-12-08, kontrol: Merve)"
+    kaynak: "Thermo Fisher 1 Kb Plus DNA Ladder Product Information Sheet MAN0000898 Rev. A.0 (agaroz yüzdesi–parça boyu tablosu), https://assets.thermofisher.com/TFS-Assets/LSG/manuals/1Kb_Plus_DNA_ladder_man.pdf (erişim 2026-12-08, kontrol: DigestTwin ekibi)"
   - id: K8a
     ad: "Birleşmiş beklenen bant"
     tur: "model kuralı"

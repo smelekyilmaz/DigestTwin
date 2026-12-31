@@ -60,7 +60,7 @@ Modüller arası paylaşılan girdiler bileşen anahtarı değil, kalıcı anaht
 
 ## Destekleyici ekranlar
 
-Aşama 7 kısaltıldı (Melek'in kararı, 2026-12-07): Genel Bakış, Deneyler ve Bilimsel Yöntemler ekranları ile halkasal
+Aşama 7 kısaltıldı (ekip kararı, 2026-12-07): Genel Bakış, Deneyler ve Bilimsel Yöntemler ekranları ile halkasal
 plazmid haritası **yapılmadı**; kenar çubuğunda yalnızca 01–05 modülleri var. Yöntem notları her modülün
 "Yöntem notu" bölümünde, deney sonuçları `results/` altında.
 

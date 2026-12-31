@@ -68,10 +68,10 @@ def test_rule_activation_rules() -> None:
 
 
 def test_project_rule_base_is_filled(tmp_path: Path) -> None:
-    rules = load_rules()  # Merve, 2026-12-08
+    rules = load_rules()  # DigestTwin team, 2026-12-08
     assert [r.id for r in rules.active] == ["K1", "K2", "K3", "K4", "K4b", "K5", "K6", "K7", "K8a", "K8b", "K9"]
     assert rules.inactive == ()
-    assert all(r.source and ("erişim 2026-12-08, kontrol: Merve" in r.source or r.kind) for r in rules.active)
+    assert all(r.source and ("erişim 2026-12-08, kontrol: DigestTwin ekibi" in r.source or r.kind) for r in rules.active)
     match = match_bands(expected_bands([1000], 0.02), [ObservedBand(1000, 1, 1)], 10)
     assert run_rules(rules, Context(match, None)).message != WAITING
     (tmp_path / "empty.yaml").write_text("rules: []\n", encoding="utf-8")

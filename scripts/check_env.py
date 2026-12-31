@@ -114,7 +114,7 @@ def check_enzymes() -> bool:
         print(f"  [HATA: Bio.Restriction'da yok] {item}")
     if missing:
         print(f"  Eksik veri (TODO, {len(missing)} kayıt): sıra no {missing}")
-        print("    -> TODO: Merve kaynaktan dolduracak")
+        print("    -> TODO: ekip kaynaktan dolduracak")
     return not not_found
 
 
