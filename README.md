@@ -14,7 +14,7 @@ sergi akışı: [docs/DEMO.md](docs/DEMO.md).
 
 | Adım | Ne yapar | Yöntem |
 |---|---|---|
-| 1. DNA ve enzim | Dizi yapıştırılır veya FASTA yüklenir; doğrusal/halkasal seçilir; kesim yerleri, parça boyları ve restriksiyon haritası çıkar | Kesim hesabı (Bio.Restriction). Doğrusal DNA: n kesim → n+1 parça; halkasal: n kesim → n parça; parça toplamı = DNA uzunluğu |
+| 1. DNA ve enzim | Dizi yapıştırılır veya FASTA yüklenir; doğrusal/halkasal seçilir; kesim yerleri ve parça boyları çıkar (restriksiyon haritası raporda) | Kesim hesabı (Bio.Restriction). Doğrusal DNA: n kesim → n+1 parça; halkasal: n kesim → n parça; parça toplamı = DNA uzunluğu |
 | 2. Enzim optimizasyonu | En ayırt edici bant deseni veren enzim kombinasyonunu önerir | Genetik algoritma (DEAP); rastgele arama ve tam aramayla karşılaştırılır. 10 enzim / en fazla 3 seçim = 175 kombinasyon |
 | 3. Sanal jel | Beklenen parçaları jelde çizer, DNA merdiveniyle birlikte | Göç modeli d = a − b·log10(bp) |
 | 4. Gerçek jel analizi | Jel fotoğrafında şerit ve bantları bulur, merdivenle bp tahmini yapar | Derin öğrenme: DigestTwin V16.1 (U-Net++), ekibin eğittiği bant bölütleme modeli; merdivenle kalibrasyon (yerel interpolasyon, doğrusal, 2. derece veya Southern) |
@@ -33,6 +33,8 @@ Bio.Restriction'da bulunmalıdır.
 - **Sergide kullanılan 4 deney:** beklenen 81 bandın 73'ü eşleşti (%90), ortalama uyum puanı 83,5.
 - **Sergiye alınmayan 2 deney:** AKR1C3 (ortalama 30,7) ve lambda (ortalama 31,2). Bu iki deneyde yöntem
   başarısız oldu; bu yüzden sergiye alınmadı. Başarısız sonuçlar gizlenmez, burada açıkça belirtilir.
+
+Şerit şerit puanlar, deney özetleri ve yanlış DNA/enzim kontrolleri: [docs/DENEY_SONUCLARI.md](docs/DENEY_SONUCLARI.md).
 
 ## Sınırlılıklar
 
@@ -160,9 +162,19 @@ Uygulama internete bağlanmaz; FASTA dosyaları NCBI'dan önceden indirilir (Sen
   doi [10.1187/cbe.10-07-0098](https://doi.org/10.1187/cbe.10-07-0098), PMCID PMC3046893, Şekil 3
   (`data/gels/literature/dibartolomeis2011_fig3.jpg`). Lisans
   [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) (atıf, ticari olmayan kullanım, aynı lisansla paylaşım).
-- **Sergi jelleri** (pBAD24, pHAPE, VDR, BCO2, AKR1C3, lambda) depoda değildir. Lambda jeli: Western Washington
-  University, Biol/Chem 475 ders notu (2007), s. 6; kullanım izni belirtilmemiştir. Diğer sergi jellerinin kaynağı:
-  TODO: ekip kaynaktan dolduracak.
+
+**Deney jelleri** (6 gerçek jel deneyi; AKR1C3 ve lambda sergide kullanılmıyor). Görüntüler yayınlardaki
+şekillerden kırpıldı; pHAPE görüntüleri ayrıca büyütüldü. pBAD24 jelinin sağ yarısı depodadır
+(`data/gels/literature/ilosvai2023_fig7_kirpilmis.png`); diğer deney jeli görüntüleri depoya eklenmez.
+
+| Deney | Kaynak | Lisans |
+|---|---|---|
+| pBAD24 | Ilosvai vd. 2023, *Int. J. Mol. Sci.* 24(18):14190, Şekil 7, DOI [10.3390/ijms241814190](https://doi.org/10.3390/ijms241814190) | CC BY 4.0 |
+| pHAPE | Allen vd. 2023, *Biology Methods and Protocols*, DOI [10.1093/biomethods/bpad015](https://doi.org/10.1093/biomethods/bpad015) | Görüntü lisansı doğrulanmadı; depoya eklenmez |
+| VDR | Fondjo vd. 2024, *PLoS ONE*, Şekil 2, DOI [10.1371/journal.pone.0303778](https://doi.org/10.1371/journal.pone.0303778) | CC BY |
+| BCO2 | Wang vd. 2023, *Genes* 14(3):671, Şekil 4, DOI [10.3390/genes14030671](https://doi.org/10.3390/genes14030671) | CC BY 4.0 |
+| AKR1C3 | Shaon vd. 2025, *PLoS ONE*, Şekil 1 ve S1, DOI [10.1371/journal.pone.0318079](https://doi.org/10.1371/journal.pone.0318079) | CC BY |
+| Lambda | Western Washington University, Biol/Chem 475 ders notu (2007), s. 6 | Kullanım izni belirtilmemiş; depoya eklenmez |
 
 Merdiven bp değerleri üretici belgelerinden alınmıştır; kaynakları `config/ladders.yaml` içindeki `source`
 alanlarındadır.

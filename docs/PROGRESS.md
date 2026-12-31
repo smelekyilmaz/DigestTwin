@@ -1366,3 +1366,12 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Ekip bilgisi ortaklaştırıldı (CLAUDE.md dahil, Melek onayıyla): tek kişiye ait "kontrol / TODO / bekleniyor"
   metinleri "DigestTwin ekibi" / "ekip" oldu. Yalnız metin değişti; hesap, model, eşik ve puanlama aynı.
 - Testler: 563 geçti (DIGESTTWIN_SERGI_DIR ile). Kontrol puanları 100 / 99,2 / 52,6 / 100 / 81,3.
+
+## 2026-12-31 — Belge kaynakları ve deney sonuçları (dal: belgeler-kaynak)
+
+- README: "Deney jelleri" tablosu (pBAD24, pHAPE, VDR, BCO2, AKR1C3, lambda kaynakları ve lisansları; TODO kaldırıldı),
+  restriksiyon haritasının raporda olduğu notu, Sonuçlar'dan docs/DENEY_SONUCLARI.md bağlantısı.
+- Yeni docs/DENEY_SONUCLARI.md: ekibin elle test kayıtları (28–31 Aralık 2026), şerit puanları, özet, yanlış
+  DNA/enzim kontrolleri. Ortalamalar şerit puanlarından yeniden hesaplandı ve ekibin değerleriyle tuttu.
+- docs/DEMO.md güncel ekrana göre: Sıfırla üst menüde, harita raporda, göç formülü ekranda değil (raporda ve
+  Parametreler JSON'da), 5. adım bölüm adları.

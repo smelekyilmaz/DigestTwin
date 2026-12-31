@@ -1,17 +1,19 @@
 # Sergi demosu: pBAD24 ile 5 adım, ardından VDR kanıtı
 
-Veri **gerçektir**: pBAD24 dizisi NCBI X81837.1 (`data/sequences/pBAD24_X81837.1.fasta`). Jel görüntüleri depoda
-yoktur; sergi bilgisayarındaki `Sergi_Jelleri` klasöründen yüklenir (`pbad24_sol_kirpilmis.png`, `vdr_tam.png`).
+Veri **gerçektir**: pBAD24 dizisi NCBI X81837.1 (`data/sequences/pBAD24_X81837.1.fasta`). Jel görüntüleri
+yayınlardaki şekillerden kırpıldı (kaynaklar: README "Deney jelleri"). Demoda kullanılan `pbad24_sol_kirpilmis.png`
+ve `vdr_tam.png` depoda yoktur; sergi bilgisayarındaki `Sergi_Jelleri` klasöründen yüklenir (depoda yalnız pBAD24
+jelinin sağ yarısı var: `data/gels/literature/ilosvai2023_fig7_kirpilmis.png`).
 Süre: ~5 dk. Puanlar doğruluk olasılığı değildir; açıklamalar "olası açıklama"dır.
 
-Başlatma: `calistir.bat` → tarayıcıda `http://localhost:8501`. Temiz başlangıç için kenar çubuğunda **Sıfırla**.
+Başlatma: `calistir.bat` → tarayıcıda `http://localhost:8501`. Temiz başlangıç için üst menünün sağındaki **Sıfırla**.
 Başlangıç sayfasında **Yeni deney başlat →**.
 
 ## 1 · DNA ve enzimler
 
 1. Girdi yöntemi **FASTA dosyası** → `pBAD24_X81837.1.fasta` yükleyin (4 542 bp).
 2. DNA yapısı **Halkasal**; enzimler **HindIII + VspI**.
-3. **Kesim analizi yap** → 2 kesim, 2 parça: **3 406 + 1 136 bp** (toplam 4 542 bp). Restriksiyon haritasını gösterin.
+3. **Kesim analizi yap** → 2 kesim, 2 parça: **3 406 + 1 136 bp** (toplam 4 542 bp). Restriksiyon haritası ekranda değil, 5. adımdaki raporda yer alır.
    - Anlatım: "Halkasal DNA'da n kesim n parça verir; parçaların toplamı her zaman DNA uzunluğuna eşittir."
 
 ## 2 · Enzim kombinasyonu
@@ -25,8 +27,10 @@ Başlangıç sayfasında **Yeni deney başlat →**.
 
 ## 3 · Sanal jel
 
-5. Jel kendiliğinden çizilir. Göç modelini (d = a − b·log10 bp) ve model sınırlılığı notunu gösterin: agaroz %,
-   voltaj, süre, DNA miktarı, süper sarmal form ve bant yoğunluğu modellenmez.
+5. Jel kendiliğinden çizilir. Ekrandaki model sınırlılığı notunu gösterin: agaroz %, voltaj, süre, DNA miktarı,
+   süper sarmal form ve bant yoğunluğu modellenmez.
+   - Anlatım: "Bant konumu d = a − b·log10(bp) göç modelinden gelir." (Formül ekranda yazmaz; raporda ve
+     **Parametreler JSON** indirmesinde yer alır.)
 
 ## 4 · Gerçek jel analizi
 
@@ -38,10 +42,11 @@ Başlangıç sayfasında **Yeni deney başlat →**.
 
 ## 5 · Karşılaştırma
 
-7. Beklenen kaynak: 1. adımın sonucu (HindIII + VspI); gözlenen şerit **Şerit 2** → **2 eşleşen, 0 eksik, 0 fazla,
-   uyum puanı 100,0**. Bulanık mantık bileşenlerini ve uzman sistem bölümünü gösterin.
+7. Beklenen kaynak: **Modül 01 sonucu: HindIII + VspI**; gözlenen şerit **Şerit 2** → **2 eşleşen, 0 eksik, 0 fazla,
+   uyum puanı 100,0**. Eşleştirme tablosunu, **Puan ayrıntıları ve puan nasıl hesaplandı?** bölümünü (bulanık
+   mantık) ve **Olası nedenler** bölümünü (uzman sistem) gösterin.
 8. İsteğe bağlı **Notlar** kutusuna bir not yazın; **Raporu indir (PDF)** (Microsoft Edge gerekir) veya
-   **Raporu indir (HTML)**. Not raporun "Notlar" bölümünde görünür.
+   **Raporu indir (HTML)**. Not raporun "Notlar" bölümünde görünür; restriksiyon haritası da raporda.
 
 ## Kanıt: aynı şerit, iki farklı DNA (VDR Şerit 7)
 
@@ -60,7 +65,7 @@ beklentisine uymaz.
 
 ## Sık sorunlar
 
-- Bir düğme sonuç vermiyorsa: kenar çubuğunda **Sıfırla**, sonra 1. adımdan başlayın.
+- Bir düğme sonuç vermiyorsa: üst menünün sağındaki **Sıfırla**, sonra 1. adımdan başlayın.
 - 5. adım "Henüz hesaplanmadı" diyorsa: 1. adımda kesim ve 4. adımda analiz yapılmış olmalı. 1. adımda DNA,
   topoloji veya enzim değiştiyse eski sonuçlar bilerek silinir (geçersiz kılma).
 - 8501 portu meşgulse Streamlit sonraki boş portu (ör. 8502) kullanır; siyah pencerede yazan "Local URL"
