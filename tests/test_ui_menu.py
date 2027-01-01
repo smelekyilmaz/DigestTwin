@@ -6,7 +6,8 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from tests.nav import current_page, enter_demo, goto, html_text, make_synthetic, open_module_01, screen_table
+from tests.nav import (current_page, enter_demo, gel4_counts, goto, html_text, make_synthetic, open_module_01,
+                       screen_table)
 from ui.home import HERO_LINES, HERO_TITLE, NOTE, PREVIEW_LABEL, STEPS
 from ui.sidebar import MENU_LABELS, STEP_HEADINGS, MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_HOME, MODULES, PAGES
 
@@ -176,8 +177,8 @@ def test_module_04_tint_option_only_with_model_mask() -> None:
     assert not at.exception, [e.value for e in at.exception]
     at.radio(key="gel4_band_method").set_value("classic").run(timeout=T)
     assert not any(c.key == "gel4_tint_mask" for c in at.checkbox)  # classic: no mask, no option
-    metrics = {m.label: m.value for m in at.metric}
-    assert int(metrics["Şerit sayısı"]) > 0 and int(metrics["Bant sayısı"]) > 0
+    lanes, bands = gel4_counts(at)  # arayuz-siyah: counts in the panel header, not metrics
+    assert lanes > 0 and bands > 0
 
 
 def test_module_03_selects_digest_and_ga_lanes_by_default() -> None:
@@ -207,8 +208,8 @@ def test_module_04_tint_on_by_default_and_band_table_closed() -> None:
     at = goto(AppTest.from_file(APP).run(timeout=T), MODULES[3], timeout=T)
     make_synthetic(at)
     assert at.checkbox(key="gel4_tint_mask").value is True
-    # arayuz-sade: the band table is an open card now (no closed box)
-    assert any(h.value.startswith("Bant tablosu") for h in at.subheader)
+    # the band table is open (no closed box); arayuz-siyah: "Bulunan bantlar", an HTML table
+    assert any(h.value == "Bulunan bantlar" for h in at.subheader) and screen_table(at, "bands")
     assert not any(e.label.startswith("Bant tablosu") for e in at.expander)
 
 

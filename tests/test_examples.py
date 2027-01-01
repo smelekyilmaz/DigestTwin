@@ -11,7 +11,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from digesttwin.compare.report import NO_DIFFERENCE, TECHNICAL, collect, section_titles, to_html, to_markdown
-from tests.nav import current_page, goto, html_text, open_example
+from tests.nav import current_page, gel4_counts, goto, html_text, open_example
 from ui import examples
 from ui.examples import EXAMPLE_MATCH, EXAMPLE_PARTIAL, EXAMPLE_REAL, PARTIAL_EXTRA_BP
 from ui.session import (COMPARISON_FINGERPRINT, DIGEST_FINGERPRINT, GA_FINGERPRINT, GEL_FINGERPRINT, REALGEL_FINGERPRINT,
@@ -86,8 +86,7 @@ def test_partial_example_shows_the_extra_band_and_whatever_score_results() -> No
 def test_real_gel_example_opens_module_04_with_its_source() -> None:
     at = _run_example(EXAMPLE_REAL)
     assert current_page(at) == MODULE_REALGEL
-    m = _metrics(at)
-    assert m["Şerit sayısı"] == "12" and m["Bant sayısı"] == "218"
+    assert gel4_counts(at) == (12, 218)  # arayuz-siyah: panel header
     note = next(c.value for c in at.caption if "Gerçek jel örneği" in c.value)  # arayuz-sade: a short caption
     assert "CC BY 4.0" in note and "10.5281/zenodo.14641949" in note and "test bölümündeki" in note
 
@@ -279,8 +278,7 @@ def test_pbad24_module_04_calm_note_and_red_warning_when_the_mapping_is_emptied(
     assert not at.exception, [e.value for e in at.exception]
     assert "Model, merdivenin 14 bandından 12'sini buldu; eşleme elle yapıldı (10000–750 bp)." in [i.value for i in at.info]
     assert not any("Otomatik eşleme yapılmadı" in e.value for e in at.error)
-    m = _metrics(at)
-    assert m["Şerit sayısı"] == "6" and m["Bant sayısı"] == "21"
+    assert gel4_counts(at) == (6, 21)  # arayuz-siyah: panel header
     # the same image with the mapping table emptied: the red warning stays
     stored = at.session_state[MAP_ROWS]
     at.session_state[MAP_ROWS] = {"base": stored["base"], "rows": [{**r, "bp": NO_MAP} for r in stored["rows"]]}
@@ -314,7 +312,8 @@ def test_pbad24_report_and_screens_name_the_literature_sources() -> None:
             assert text in page, text
         assert "kullanıcı girdisi" not in page and "etiketsiz (kullanıcı görüntüsü)" not in page
     goto(at, MODULE_REALGEL, timeout=T)
-    assert any(f"veri etiketi: **{LITERATURE_LABEL}; elle çizilmiş bant etiketi yok**" in md.value for md in at.markdown)
+    # arayuz-siyah: the image line under the gel names the literature label (the "veri etiketi" wording is gone)
+    assert any(LITERATURE_LABEL in c.value for c in at.caption)
     assert not any("etiketsiz" in c.value for c in at.caption)
     goto(at, MODULE_DNA, timeout=T)  # Module 01
     assert at.session_state["p_input_mode"] == INPUT_TEXT

@@ -163,3 +163,11 @@ def fragment_lengths(at: AppTest) -> list[int]:
     """Fragment lengths (bp) of the Module 01 fragment table on screen, in table order."""
     rows = screen_table(at, "fragments") or []
     return [int(r[1].removesuffix(" bp")) for r in rows]
+
+
+def gel4_counts(at: AppTest) -> tuple[int, int] | None:
+    """(lanes, bands) from the Module 04 panel header ("6 şerit · 21 bant · …"); None when it is not shown."""
+    import re
+
+    m = re.search(r"(\d+) şerit · (\d+) bant", html_text(at))
+    return (int(m.group(1)), int(m.group(2))) if m else None

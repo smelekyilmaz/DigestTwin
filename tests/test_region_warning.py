@@ -13,6 +13,7 @@ from digesttwin.image.labels import parse_label
 from digesttwin.image.settings import load_image_config
 from digesttwin.image.unet_bands import region_dropped_components
 from ui import examples, tab4
+from tests.nav import gel4_counts
 
 CFG = load_image_config()
 PPSU = Path(os.environ.get("DIGESTTWIN_PPSU", Path.home() / "Downloads" / "ppsu_kirpilmis.png"))
@@ -106,11 +107,11 @@ def test_module_04_screen_shows_no_region_warning_on_pbad24() -> None:
         pytest.skip("pBAD24 görüntüsü yok")
     at = _module_04_with(examples.PBAD_GEL)
     assert not any("jel kenarının dışında" in w.value for w in at.warning)
-    assert {m.label: m.value for m in at.metric}["Bant sayısı"] == "21"
+    assert gel4_counts(at)[1] == 21  # arayuz-siyah: band count in the panel header
 
 
 @pytest.mark.skipif(not PICTURE5.is_file(), reason="GelGenie external_gels/Picture5.jpg bu bilgisayarda yok")
 def test_module_04_screen_shows_the_region_warning_on_picture5() -> None:
     at = _module_04_with(PICTURE5)
     assert any(w.value.startswith("Modelin bulduğu 7 parça jel kenarının dışında kaldığı") for w in at.warning)
-    assert {m.label: m.value for m in at.metric}["Bant sayısı"] == "100"  # counting unchanged
+    assert gel4_counts(at)[1] == 100  # counting unchanged (arayuz-siyah: panel header)

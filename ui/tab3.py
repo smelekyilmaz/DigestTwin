@@ -27,7 +27,7 @@ from digesttwin.gel.virtual_gel import (
 from digesttwin.optimize.fitness import load_fitness_config
 from ui.gel_lanes import (GEL_LANES_PERSIST, GEL_LANES_WIDGET, MAX_LANES, LaneCandidate, build_candidates,
                           with_new_primaries)
-from ui.session import GEL, current_result, gel_fingerprint, invalidate_result, remember_widget, restore_widget, store_result
+from ui.session import GEL, GEL_RESULT, current_result, gel_fingerprint, invalidate_result, remember_widget, restore_widget, store_result
 from ui.sidebar import MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_REALGEL, nav_button, set_forward, step_header
 
 NO_LADDER = "Merdiven yok"
@@ -86,7 +86,7 @@ def _select_lanes(candidates: dict[str, LaneCandidate], limit: int) -> list[str]
         st.session_state[GEL_LANES_WIDGET] = [i for i in st.session_state[GEL_LANES_WIDGET] if i in candidates][:limit]
     chosen = st.multiselect(
         f"Şeritler (en fazla {limit})", list(candidates), key=GEL_LANES_WIDGET, max_selections=limit,
-        format_func=lambda i: f"{candidates[i].lane.name} — {candidates[i].lane.source}", placeholder="Şerit seçin",
+        format_func=lambda i: candidates[i].lane.name, placeholder="Şerit seçin",
     )
     st.session_state[GEL_LANES_PERSIST] = chosen
     return chosen
@@ -157,6 +157,50 @@ def _bands_table(result: GelResult) -> str:
     return f'<table class="dt-t"><tr><th>Şerit</th><th>Bant (bp)</th></tr>{body}</table>'
 
 
+GEL_HEIGHT_PX = 430   # screen gel: height of the migration area (d = 0 … 1)
+GEL_TOP_PX = 52       # lane names above the wells
+RERUN_KEY = "p_gel_run"  # "Jeli yeniden çalıştır": counter in the gel's HTML, a new value replays the animation
+
+
+def _band_label(members: tuple[int, ...], ladder: bool) -> str:
+    return " + ".join(str(m) for m in members) + ("" if ladder else " bp")
+
+
+def gel_html(result: GelResult, run: int = 0) -> str:
+    """The virtual gel as HTML: every band at the distance d the migration model gave it (d = a − b·log10(bp),
+    result.layouts), drawn at GEL_TOP_PX + d × GEL_HEIGHT_PX, the same place as in the PNG download. The bands
+    slide down from the wells (CSS animation; drawing only). Lane names come from the user: escaped."""
+    n = max(1, len(result.layouts))
+    slot = 100 / n
+    lane_w = f"min(110px, {slot * 0.55:.2f}%)"
+    lanes = []
+    for i, lay in enumerate(result.layouts):
+        ladder = lay.lane.source == SOURCE_LADDER
+        name = result.ladder.gel_label if (ladder and result.ladder is not None) else lay.lane.name
+        bands = "".join(
+            f'<span class="dt-gb{" dt-gb-lad" if ladder else ""}" style="top:{GEL_TOP_PX + band.d * GEL_HEIGHT_PX:.1f}px;'
+            f'animation-delay:{0.05 * j:.2f}s"><s>{html.escape(_band_label(band.members, ladder))}</s></span>'
+            for j, band in enumerate(lay.bands))
+        marks = ""
+        if lay.above:
+            marks += (f'<em class="dt-gm" style="top:{GEL_TOP_PX + result.scale.d_top * GEL_HEIGHT_PX - 24:.0f}px">'
+                      f'▲ {len(lay.above)} ölçek dışı</em>')
+        if lay.below:
+            marks += (f'<em class="dt-gm" style="top:{GEL_TOP_PX + result.scale.d_bottom * GEL_HEIGHT_PX + 10:.0f}px">'
+                      f'▼ {len(lay.below)} ölçek dışı</em>')
+        if lay.lane.note:
+            marks += f'<em class="dt-gm" style="top:{GEL_TOP_PX + 0.45 * GEL_HEIGHT_PX:.0f}px">{html.escape(lay.lane.note)}</em>'
+        lanes.append(f'<div class="dt-gl" style="left:calc({slot * (i + 0.5):.3f}% - {lane_w} / 2);width:{lane_w}">'
+                     f'<b>{html.escape(name)}</b>{bands}{marks}</div>')
+    height = GEL_TOP_PX + GEL_HEIGHT_PX + 40
+    return (f'<div class="dt-gel" data-run="{run}" style="height:{height}px;--well:{GEL_TOP_PX}px">{"".join(lanes)}'
+            '<span class="dt-sim">SİMÜLASYON</span></div>')
+
+
+def _rerun() -> None:
+    st.session_state[RERUN_KEY] = st.session_state.get(RERUN_KEY, 0) + 1
+
+
 def _downloads(result: GelResult, visual: GelVisual) -> None:
     table = result.table()
     params = {**result.params, "visual_only (hesabı etkilemez)": {
@@ -182,50 +226,49 @@ def render() -> None:
     visible_range = (base_fit.min_bp, base_fit.max_bp)
 
     # Layout first (top to bottom), filled in computation order: ladder and lane choices are read before the gel.
-    gel_col, side_col = st.columns([3, 2], gap="medium")
-    gel_card = gel_col.container(key="dt_card_gel3")
-    side_card = side_col.container(key="dt_card_gel3_side")
-    bands_box, choice_box = side_card.container(), side_card.container()
+    gel_box = st.container(key="dt_hl_gel")
+    note_box = st.container()
+    choice_box = st.container(key="dt_opt_gel", horizontal=True, vertical_alignment="bottom", gap="medium")
     # Simplified screen (2026-12-30): lane order/names, view settings, detailed tables, other downloads and the
     # method note are not shown (the functions stay; tables and method notes are in the report).
 
     with choice_box:
-        st.markdown("**Merdiven ve şeritler**")
         if not ladders.ladders:
-            st.info("Merdiven verisi bekleniyor (ekip). Jel merdivensiz çizilir; ölçek görünür aralık varsayımından gelir.")
             ladder_name = NO_LADDER
         else:
             options = [NO_LADDER, *(lad.name for lad in ladders.ladders)]
             restore_widget(st.session_state, "gel_ladder", options)
-            ladder_name = st.selectbox("Merdiven", options, key="gel_ladder")
+            if "gel_ladder" not in st.session_state and GEL_RESULT not in st.session_state:
+                # first visit with no gel yet: a ladder is chosen by default (an existing gel, e.g. a ready example
+                # computed without a ladder, keeps its own setting)
+                st.session_state["gel_ladder"] = ladders.ladders[0].name
+            ladder_name = st.selectbox("Merdiven", options, key="gel_ladder", width=300)
             remember_widget(st.session_state, "gel_ladder", ladder_name)
-        if ladders.skipped:
-            st.caption("Seçilemeyen merdiven kayıtları: " + "; ".join(f"{n} ({why})" for n, why in ladders.skipped))
         ladder = ladders.get(ladder_name) if ladder_name != NO_LADDER else None
-
         candidates = build_candidates(st.session_state)
         limit = MAX_LANES - (1 if ladder else 0)
+        with st.container(width="stretch"):
+            chosen = _select_lanes(candidates, limit) if candidates else []
+        rerun_slot, download_slot = st.container(width="content"), st.container(width="content")
+    with note_box:
+        if not ladders.ladders:
+            st.info("Merdiven verisi bekleniyor (ekip). Jel merdivensiz çizilir; ölçek görünür aralık varsayımından gelir.")
+        if ladders.skipped:
+            st.caption("Seçilemeyen merdiven kayıtları: " + "; ".join(f"{n} ({why})" for n, why in ladders.skipped))
         if not candidates:
-            st.markdown("_Şerit yok: önce 01'de kesim yapın veya 02'de optimizasyon çalıştırın._")
-            b1, b2 = st.columns(2)
-            with b1:
+            st.markdown("_Şerit yok: önce DNA ve enzimler sayfasında kesim yapın veya enzim kombinasyonu arayın._")
+            with st.container(horizontal=True):
                 nav_button(MODULE_DNA, "goto_dna_tab3")
-            with b2:
                 nav_button(MODULE_GA, "goto_ga_tab3")
-        chosen = _select_lanes(candidates, limit) if candidates else []
-        if ladder:
-            st.caption("Merdiven her zaman ilk şerittir ve 10 şerit sınırına dahildir.")
     ordered = [(i, candidates[i].lane.name) for i in chosen]  # selection order, default lane names
 
     lanes, fp = gel_inputs(ordered, candidates, ladder, gel_cfg, visible_range)
     invalidate_result(st.session_state, GEL, fp)
 
-    with bands_box:
-        st.subheader("Beklenen bantlar", anchor=False)
+    with note_box:
         st.warning(LIMITATION_NOTE)  # always visible (CLAUDE.md: the virtual gel is a model)
     if fp is None:
-        with gel_card:
-            st.subheader("Sanal jel", anchor=False)
+        with gel_box:
             st.markdown("_Henüz hesaplanmadı._")
         return
     result: GelResult | None = current_result(st.session_state, GEL, fp)
@@ -234,24 +277,18 @@ def render() -> None:
         store_result(st.session_state, GEL, result, fp)
 
     visual = base_visual  # config/gel.yaml view defaults (no view settings on the simplified screen)
-    fig = draw_gel(result, visual)  # download: full height, 300 dpi
+    fig = draw_gel(result, visual)  # download: full height, 300 dpi (same model and positions as the screen)
     png = png_bytes(fig, dpi=visual.dpi)
     plt.close(fig)
-    # Screen copy: shorter and as wide as the card, same model and positions (d is relative), so the whole gel fits
-    # on the screen; the PNG download above keeps the full size.
-    fig = draw_gel(result, screen_visual(result, visual))
-    screen_png = png_bytes(fig, dpi=SCREEN_DPI)
-    plt.close(fig)
-    with gel_card:
-        st.subheader("Sanal jel", anchor=False)
-        st.image(screen_png, width="stretch")
+    with gel_box:
+        st.html(gel_html(result, st.session_state.get(RERUN_KEY, 0)))
         if ladder:
-            st.caption("Sanal jelde merdiven de aynı modelle çizilir: boy referansıdır, ölçüm değildir "
-                       "(gerçek kalibrasyon Modül 04'te).")
-    with bands_box:
-        st.html(_bands_table(result))
-        st.download_button("Görüntüyü indir (PNG, 300 dpi)", png, "sanal_jel.png", "image/png", key="dl_gel_png",
-                           width="stretch", icon=":material/download:")
-        st.divider()
+            st.caption("Merdiven de aynı modelle çizilir: boy referansıdır, ölçüm değildir.")
+    with rerun_slot:
+        st.button("Jeli yeniden çalıştır", key="gel_rerun", on_click=_rerun,
+                  help="Bantların kuyulardan inişini yeniden gösterir (hesap değişmez).")
+    with download_slot:
+        st.download_button("Jel görüntüsünü indir", png, "sanal_jel.png", "image/png", key="dl_gel_png",
+                           help="PNG, 300 dpi; ekrandaki jelle aynı konumlar.")
 
     set_forward(lambda: nav_button(MODULE_REALGEL, "goto_realgel_tab3", "Gerçek jel analizine geç →", primary=True))

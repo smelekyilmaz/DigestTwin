@@ -6,7 +6,7 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from tests.nav import goto_index, make_synthetic
+from tests.nav import goto_index, make_synthetic, screen_table
 
 from digesttwin.image.labels import GelLabel, LabelLane
 from digesttwin.image.synthetic import TEST_LADDER_NAME, SyntheticSettings, generate
@@ -25,7 +25,11 @@ def _text(at: AppTest) -> str:
 
 
 def _result_table(at: AppTest):
-    return next((df.value for df in at.dataframe if "Kalibrasyon durumu" in df.value.columns), None)
+    """The full band table (RealGelAnalysis.table(), as in the report). arayuz-siyah: the screen shows a short HTML
+    band table ("bands"); the full one is read from the stored result when that screen table is shown."""
+    if screen_table(at, "bands") is None or "realgel_result" not in at.session_state:
+        return None
+    return at.session_state["realgel_result"].table()
 
 
 def _synthetic(seed: int = 1) -> AppTest:
@@ -93,7 +97,8 @@ def test_test_ladder_not_offered_for_real_labelled_image() -> None:
 def test_test_ladder_not_offered_for_unlabelled_image() -> None:
     at = _with_image(None)
     assert TEST_LADDER_NAME not in at.selectbox(key="gel4_ladder").options
-    assert "etiketsiz" in _text(at)
+    # arayuz-siyah: the user's own photo carries no "etiketsiz" label on screen (the report keeps it)
+    assert "etiketsiz" not in _text(at)
 
 
 def test_calibration_method_selectable_default_local() -> None:

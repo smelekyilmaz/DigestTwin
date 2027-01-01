@@ -6,7 +6,7 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from tests.nav import current_page, goto_index, open_module_01
+from tests.nav import current_page, goto_index, html_text, open_module_01
 
 from digesttwin.gel.virtual_gel import LIMITATION_NOTE
 from ui.tab3 import order_lanes
@@ -34,10 +34,15 @@ def _digest(enzyme: str = "XbaI") -> AppTest:
 
 
 def _gel_table(at: AppTest):
-    """The gel's fragment / migration table. arayuz-sade: it left the screen (it is in the report), so the tests read
-    the stored Module 03 result, which is exactly what the removed table showed (GelResult.table())."""
+    """The sample lanes of the gel's fragment / migration table (the table is in the report, so the tests read the
+    stored Module 03 result: GelResult.table()). arayuz-siyah: a ladder is chosen by default, so its rows are left
+    out here; None when no sample lane is on the gel."""
     result = at.session_state["gel_result"] if "gel_result" in at.session_state else None
-    return None if result is None else result.table()
+    if result is None:
+        return None
+    table = result.table()
+    table = table[table["Kaynak"] != "merdiven"].reset_index(drop=True)
+    return None if table.empty else table
 
 
 def test_empty_gel_screen() -> None:
@@ -48,7 +53,8 @@ def test_empty_gel_screen() -> None:
     options = at.selectbox(key="gel_ladder").options
     assert any("N0550" in o for o in options) and any("10787018" in o for o in options)
     assert "Merdiven verisi bekleniyor (ekip)" not in _text(at)
-    assert "Henüz hesaplanmadı" in _text(at)
+    assert at.selectbox(key="gel_ladder").value == options[1]  # arayuz-siyah: a ladder is chosen by default
+    assert "Şerit yok" in _text(at)
 
 
 def test_module_01_digest_appears_as_lane_with_downloads() -> None:
@@ -59,9 +65,10 @@ def test_module_01_digest_appears_as_lane_with_downloads() -> None:
     # visible range 100-10000 bp (fitness.yaml base value): both synthetic fragments are below it
     assert set(table["Aralık"]) == {"aralık dışı — küçük (alt kenar)"}
     assert table["Göç mesafesi (göreli)"].isna().all()
-    # arayuz-sade: only the gel PNG download stays (CSV/JSON and the method caption left the screen)
-    assert [b.proto.label for b in at.get("download_button")] == ["Görüntüyü indir (PNG, 300 dpi)"]
-    assert any(h.value == "Beklenen bantlar" for h in at.subheader) and not at.expander
+    # only the gel PNG download stays; arayuz-siyah: the gel is drawn as HTML (bands at the model distances)
+    assert [b.proto.label for b in at.get("download_button")] == ["Jel görüntüsünü indir"]
+    assert 'class="dt-gel"' in html_text(at) and "SİMÜLASYON" in html_text(at) and not at.expander
+    assert at.button(key="gel_rerun")
     assert any(w.value == LIMITATION_NOTE for w in at.warning)
 
 
@@ -81,7 +88,7 @@ def test_changing_dna_in_module_01_removes_lane() -> None:
     at = _goto(at, 2)
     assert not at.exception, [e.value for e in at.exception]
     assert _gel_table(at) is None
-    assert "Henüz hesaplanmadı" in _text(at)
+    assert "Şerit yok" in _text(at)
 
 
 def test_ga_send_to_gel_adds_ga_lane() -> None:

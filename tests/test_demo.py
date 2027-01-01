@@ -9,8 +9,8 @@ from streamlit.testing.v1 import AppTest
 from digesttwin.demo import load_demo
 from digesttwin.digest import digest
 from scripts.make_demo import build
-from tests.nav import (current_page, demo_text, enter_demo, fragment_lengths, goto, make_synthetic, module_menu_pages,
-                       open_module_01)
+from tests.nav import (current_page, demo_text, enter_demo, fragment_lengths, goto, html_text, make_synthetic,
+                       module_menu_pages, open_module_01)
 from ui.sidebar import MODULES
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
@@ -78,7 +78,7 @@ def test_full_demo_flow_01_to_05() -> None:
     assert current_page(at) == MODULES[2] and not at.exception
     goto(at, MODULES[3])
     make_synthetic(at)  # 03 lanes are used for the synthetic image (the removed screen generator)
-    assert not at.exception and any("Kalibrasyon" in s.value for s in at.success)
+    assert not at.exception and "✓ Kalibrasyon" in html_text(at)  # arayuz-siyah: status line beside the ladder
     at.button(key="send_compare").click().run(timeout=60)
     assert current_page(at) == MODULES[4] and not at.exception
     metrics = {m.label: m.value for m in at.metric}
