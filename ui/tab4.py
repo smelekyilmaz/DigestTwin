@@ -74,6 +74,9 @@ CHANGE_IMAGE = "Fotoğrafı değiştir"
 SETTINGS_LABEL = "Ayarlar"  # small button: "Düzeltme ve gelişmiş ayarlar" (method, preprocessing, tables, calibration)
 SETTINGS_HINT = "'Ayarlar' düğmesi → Kalibrasyon → 'Elle eşle'"
 MASK_TITLE = "Yapay zekânın gördüğü"
+IMAGE_INFO_KEY = "p_gel4_image_info"  # image size, loader notes and model-mask figures: report only (not on screen)
+GEL_CAPTION = "Mavi: şeritler · Sarı: merdiven · Kırmızı: yapay zekânın bulduğu bantlar"
+GEL_CAPTION_PLAIN = "Mavi: şeritler · Sarı: merdiven · Camgöbeği: bulunan bantlar"
 SYNTHETIC_NOTE = ("SENTETİK görüntü: Aşama 3 göç modelinden üretildi; gerçek jel verisi yerine geçmez. "
                   "Buradaki başarı ölçüleri yalnızca yazılımın regresyon kontrolüdür.")
 
@@ -788,23 +791,22 @@ def _calibration_card(analysis: RealGelAnalysis, ladder: Ladder | None, done: st
 
 
 def band_rows(analysis: RealGelAnalysis) -> list[list[str]]:
-    """Screen rows of the band table: lane, band number, size (bp from the calibration, "—" without one; a ladder
-    band shows the size it was mapped to, or "eşlenmedi"). Sample lanes first, the ladder lane's rows last; the
-    ladder lane is named once ("Şerit 1 (merdiven)")."""
+    """Screen rows of the band table, one per sample lane: lane, number of bands, sizes top to bottom
+    ("3499 · 1194 bp"; bands without a calibrated size are counted as "ölçülemedi"). The ladder lane is not listed
+    (its sizes are written on the gel); the full table stays in the report."""
     table = analysis.table()
-    # a ladder band's size is the one it was mapped to (the calibration points), not an estimate
-    mapped = {round(float(y), 1): bp for y, bp in analysis.calibration.points} if analysis.calibration else {}
-    rows, ladder_rows = [], []
-    for r in table.to_dict("records"):
-        bp = r["Tahmini bp"]
-        size = "—" if bp is None or (isinstance(bp, float) and bp != bp) else f"{int(bp)} bp"
-        if r["Merdiven şeridi"]:
-            known = mapped.get(round(float(r["y (px)"]), 1))
-            size = f"{known} bp" if known is not None else "eşlenmedi"
-            ladder_rows.append([f"{r['Şerit']} (merdiven)" if not ladder_rows else "", str(r["Bant no"]), size])
-        else:
-            rows.append([r["Şerit"], str(r["Bant no"]), size])
-    return rows + ladder_rows
+    rows = []
+    for i, lane in enumerate(analysis.lanes):
+        if i == analysis.ladder_lane:
+            continue
+        own = table[table["Şerit"] == lane.name] if not table.empty else table
+        sizes = [int(bp) for bp in own["Tahmini bp"] if bp is not None and bp == bp] if len(own) else []
+        unmeasured = len(own) - len(sizes)
+        parts = [" · ".join(str(v) for v in sizes) + " bp"] if sizes else []
+        if unmeasured:
+            parts.append(f"{unmeasured} ölçülemedi")
+        rows.append([lane.name, str(len(own)), " · ".join(parts) if parts else "—"])
+    return rows
 
 
 def header_line(n_lanes: int, n_bands: int, analysis: RealGelAnalysis) -> str:
@@ -859,7 +861,7 @@ def render() -> None:
     # every setting works as before). The original/processed images, calibration chart, downloads and method
     # note are in the report (Module 05), not on this screen.
     advanced = buttons.container(width="content").popover(SETTINGS_LABEL, icon=":material/tune:")
-    card_ladder = buttons.container(width=320)
+    card_ladder = buttons.container(width=470)  # wide enough for the longest ladder name
     card_status = buttons.container(width="stretch")
     notes = st.container()                      # model progress, fallbacks and detection warnings (always visible)
     card_cal, card_info = st.container(), st.container()
@@ -884,9 +886,7 @@ def render() -> None:
         if info and info.get("short_source"):
             st.caption(info["short_source"])
         shown_tag = "" if tag.startswith("etiketsiz") else f" · {tag}"
-        st.caption(f"{img.name} · {img.shape[1]}×{img.shape[0]} px{shown_tag}")
-        for note in img.notes:
-            st.caption(note)
+        st.caption(f"{img.name}{shown_tag}")  # pixel size and loader notes (e.g. grey conversion): in the report
         if info:
             st.caption(info_text(info))
 
@@ -905,15 +905,18 @@ def render() -> None:
 
     with notes:
         band_method, mask, prob, unet_note = _run_model(img, settings, cfg.unet, chosen)
+    image_info = {"sha": img.sha256, "size": f"{img.shape[1]}×{img.shape[0]} px", "notes": list(img.notes)}
     if mask is not None:
         model_label = BAND_METHOD_LABELS[band_method]
         rule = "≥" if band_method == METHOD_V16 else ">"
+        # the probability threshold and the band-pixel share go to the report only
+        image_info["mask"] = (f"{model_label}: olasılık {rule} " + f"{model_threshold(band_method):g}".replace(".", ",")
+                              + f", bant pikseli %{100 * mask.mean():.1f}".replace(".", ","))
         with mask_box.container(key="dt_card_gel4_mask"):
             st.subheader(MASK_TITLE, anchor=False)
-            st.image(mask.astype(np.float32), width=display_width(mask.shape), clamp=True)
-            st.caption(f"{model_label} maskesi: beyaz = bant (olasılık {rule} "
-                       f"{model_threshold(band_method):g}".replace(".", ",")
-                       + f"; bant pikseli %{100 * mask.mean():.1f}). Bantların bp boyu merdiven kalibrasyonundan gelir.")
+            st.image(mask.astype(np.float32), width="stretch", clamp=True)
+            st.caption(f"{model_label}: beyaz yerler bant.")
+    st.session_state[IMAGE_INFO_KEY] = image_info
     with advanced:
         st.caption(f"Kullanılan şerit ve bant tespit yöntemi: **{BAND_METHOD_LABELS[band_method]}**")
         st.markdown("**Şeritler**")
@@ -993,9 +996,7 @@ def render() -> None:
     with gel_slot:
         if dark_bands_hint(settings, processed.inverted):
             st.info(DARK_BANDS_HINT, icon=":material/info:")
-        st.image(shown, width=display_width(shown.shape),
-                 caption=f"Şeritler mavi, merdiven sarı; bantlar camgöbeği (elle eklenen pembe)"
-                         f"{'; kırmızı: model maskesi' if shown is not rgb else ''} · {BAND_METHOD_LABELS[band_method]}")
+        st.image(shown, width="stretch", caption=GEL_CAPTION if shown is not rgb else GEL_CAPTION_PLAIN)
 
     with card_status:
         if analysis.calibration is not None and not faint_auto_mapping(analysis, mapping, cfg.faint_ladder_band_frac):
@@ -1014,11 +1015,11 @@ def render() -> None:
         st.subheader("Bulunan bantlar", anchor=False)
         rows = band_rows(analysis)
         if not rows:
-            st.markdown("_Bant yok._")
+            st.markdown("_Merdiven dışında şerit yok._" if analysis.lanes else "_Bant yok._")
         else:
-            st.html(table_html("bands", ["Şerit", "Bant", "Boy"], rows, right=(1, 2)))
-            st.caption("—: merdiven seçilmedi ya da bant kalibrasyon aralığının dışında (bp yazılmaz). "
-                       "Tam tablo (konum, yoğunluk, durum) raporda.")
+            st.html(table_html("bands", ["Şerit", "Bant sayısı", "Boylar"], rows, right=(1,)))
+            st.caption("Ölçülemedi: merdiven seçilmedi ya da bant kalibrasyon aralığının dışında. Merdiven bantlarının "
+                       "boyları jelin üstünde; tam tablo (konum, yoğunluk, durum) raporda.")
         _metrics(analysis)
     # Calibration chart and downloads: in the report (Module 05). A calibration that could not be made is said here.
     if analysis.calibration is None and not analysis.needs_mapping and ladder is not None:

@@ -1400,3 +1400,22 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
 - Kontrol: 100 / 99,2 / 52,6 / 100 / 81,3; pBAD24 sağ Şerit 2 = 100; VDR Şerit 7 yanlış DNA 0, doğru DNA 99,8;
   BCO2 Şerit 8 0 / 74,1; GA pBAD24 0,40, pHAPE 0,90. 1366 ve 1920 genişlikte altı sayfada yatay taşma yok; dış
   istek yok.
+
+### Arayüz kusur düzeltmeleri (arayuz-siyah, 2027-01-02) — yalnız görünüm
+
+- Sayfa değişince (menü, alt bağlantılar, Geri/İleri, başlangıç düğmeleri) yeni sayfa en üstten açılır; aynı sayfada
+  ayar değişince ya da analiz bitince kaydırma yeri korunur. Logo Başlangıç'ı açar; girdi ve sonuçlar silinmez.
+- Başlangıç: DNA görselinin sol kenarı koyu zemine yumuşak geçer (maske); "DIGESTTWIN" (marka adına Türkçe büyük harf
+  uygulanmaz); "Tasarla" ön izlemesinde küçük parçaların boyu altta yazılır (180 · 432 bp).
+- DNA ve enzimler: enzim listesi iç kaydırmasız; seçili enzim etiketleri koyu yazılı; tek ana düğme "Enzim
+  kombinasyonuna geç", "Sanal jele geç" ikincil.
+- Sanal jel: merdiven seçim kutusu genişledi (ad kesilmez); yakın bant etiketleri aralanır (bantlar yerinde kalır).
+- Gerçek jel: işaretli jel ve maske kutu genişliğinde, oran korunur, ekrana sığar ve ortalanır. Bant tablosu şerit
+  başına tek satır (Şerit | Bant sayısı | Boylar; ölçülemeyen bant sayılır); merdiven satırları, olasılık eşiği, piksel
+  oranı, gri ton notu ve piksel boyutu yalnız raporda ("Teknik ayrıntılar"). Kısa jel ve maske açıklamaları.
+- Karşılaştırma: beklenen ve gerçek şerit aynı boyda; beklenen bantlar beyaz-mor; bp yazıları büyük; yakın etiketler
+  aralanıp ince çizgiyle bandına bağlanır (bant yerleri değişmez); eşleşen/eksik/fazla sayıları büyüdü.
+- Testler: `tests/test_ui_tab4.py` bant tablosu yardımcı fonksiyonu yeni tek satırlık tabloya göre güncellendi (merdiven
+  satırı ekrandan kalktı); yeni test: şerit başına tek satır. Hesap testleri değişmedi. 566 test geçti.
+- Kontrol: 100 / 99,2 / 52,6 / 100 / 81,3; pBAD24 sağ Şerit 2 = 100; VDR Şerit 7 0 / 99,8; BCO2 Şerit 8 0 / 74,1;
+  GA 0,40 / 0,90. Altı sergi jeliyle 1366 ve 1920 genişlikte tarayıcıda bakıldı: yatay taşma yok, dış istek yok.

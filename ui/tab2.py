@@ -86,6 +86,7 @@ SINGLE_FRAGMENT_NOTE = ("En yüksek puanı tek parça veren bu seçim aldı. Tek
                         "DNA ve enzimler sayfasında başka enzimler deneyebilirsiniz.")
 BAR_COLORS = ("#7d5ce6", "#3f6df0", "#6a4fd0", "#5f45c4")
 OUTSIDE_COLOR = "#4a4263"  # fragment outside the visible range
+SMALL_SEGMENT = 0.08  # share of the bar below which a segment is too narrow for its number (named under the bar)
 
 SCALE_NOTE = (
     "Bu ölçekte tam arama ucuzdur: bütün kombinasyonlar milisaniyeler içinde denenir ve gerçek optimum bulunur. "
@@ -242,7 +243,11 @@ def fragment_bar(fragments: tuple[int, ...] | list[int], visible: tuple[int, ...
         color = BAR_COLORS[i % len(BAR_COLORS)] if bp in shown else OUTSIDE_COLOR
         parts.append(f'<div class="dt-seg" style="flex:{bp / total:.6f} 1 0;background:{color}" title="{bp} bp">'
                      f'<span class="dt-l">{bp} bp</span><span class="dt-n">{bp}</span></div>')
-    return f'<div class="dt-bar">{"".join(parts)}</div>'
+    # segments under SMALL_SEGMENT of the bar are too narrow for their number: they are named under the bar
+    small = [bp for bp in fragments if bp / total < SMALL_SEGMENT]
+    legend = (f'<div class="dt-bar-small">Küçük parçalar: {" · ".join(str(bp) for bp in sorted(small))} bp</div>'
+              if small else "")
+    return f'<div class="dt-bar">{"".join(parts)}</div>{legend}'
 
 
 def _show_result(res: ComparisonResult, cfg: FitnessConfig) -> None:

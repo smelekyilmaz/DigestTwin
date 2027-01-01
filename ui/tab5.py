@@ -245,10 +245,41 @@ def _lane_crop_png(analysis: RealGelAnalysis, lane_index: int) -> bytes | None:
     return _png(img[:, x0:x1])
 
 
+LABEL_GAP_PX = 17  # smallest distance between two band labels (14 px text)
+
+
+def spread_labels(ys: list[float], gap: float = LABEL_GAP_PX, lo: float = 8.0, hi: float = LANE_PX - 8.0) -> list[float]:
+    """Label rows for bands at rows ``ys`` (same order), at least ``gap`` apart and inside [lo, hi]. Only the labels
+    move; a moved label is joined to its band by a thin line. The bands themselves stay where they are."""
+    order = sorted(range(len(ys)), key=lambda i: ys[i])
+    out = [0.0] * len(ys)
+    prev = None
+    for i in order:  # push down
+        y = max(ys[i], lo) if prev is None else max(ys[i], prev + gap)
+        out[i] = prev = y
+    over = (out[order[-1]] - hi) if order else 0.0
+    if over > 0:  # the last label ran past the bottom: pull the chain back up
+        nxt = None
+        for i in reversed(order):
+            y = out[i] - over if nxt is None else min(out[i], nxt - gap)
+            out[i] = nxt = max(y, lo)
+    return out
+
+
+def _leaders(pairs: list[tuple[float, float]], x0: float, x1: float) -> str:
+    """Thin lines from each band row to its moved label row (x in a 0–100 box); unmoved labels need none."""
+    paths = "".join(f'<path d="M{x0} {yb:.1f}L{x1} {yl:.1f}" stroke="#8d86a8" stroke-width="1" fill="none" '
+                    'vector-effect="non-scaling-stroke"/>' for yb, yl in pairs if abs(yb - yl) > 1.5)
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 {LANE_PX}" preserveAspectRatio="none">'
+           f"{paths}</svg>")
+    return f'<img class="dt-lead-lines" alt="" src="{data_uri("image/svg+xml", svg.encode())}">'
+
+
 def side_by_side_html(outcome: Outcome, analysis: RealGelAnalysis, lane_index: int) -> str:
-    """Expected lane and the lane cut from the photo, side by side. Observed bands sit at their measured row; an
-    expected band sits where the calibration puts its bp (expected_y). Matched pairs are joined by a line; missing
-    (expected, not found) and extra (found, not expected) bands are marked and named, never joined."""
+    """Expected lane and the lane cut from the photo, side by side and the same size. Observed bands sit at their
+    measured row; an expected band sits where the calibration puts its bp (expected_y). Matched pairs are joined by a
+    line; missing (expected, not found) and extra (found, not expected) bands are marked and named, never joined.
+    Labels that would overlap are spread apart (spread_labels) and joined to their band by a thin line."""
     m = outcome.match
     height = analysis.processed.image.shape[0]
 
@@ -256,35 +287,48 @@ def side_by_side_html(outcome: Outcome, analysis: RealGelAnalysis, lane_index: i
         return max(0.0, min(LANE_PX, y / height * LANE_PX))
 
     cal = analysis.calibration
-    exp_marks, obs_marks, lines = [], [], []
+    exp_bands: list[tuple[float, str, str]] = []  # (row, css class, label)
+    obs_bands: list[tuple[float, str, str]] = []
+    lines, note = [], ""
     if m is not None:
         for pair in m.pairs:
             ye, yo = expected_y(cal, pair.expected.bp), pair.observed.y
             if ye is not None:
-                exp_marks.append(f'<span class="dt-cb" style="top:{top(ye):.1f}px"><s>{pair.expected.bp:.0f}</s></span>')
+                exp_bands.append((top(ye), "dt-cb", f"{pair.expected.bp:.0f}"))
                 lines.append(f"M0 {top(ye):.1f}L100 {top(yo):.1f}")
-            obs_marks.append(f'<span class="dt-co dt-co-ok" style="top:{top(yo):.1f}px"><s>'
-                             f'{pair.observed.bp:.0f}</s></span>')
+            obs_bands.append((top(yo), "dt-co dt-co-ok", f"{pair.observed.bp:.0f}"))
         for band in m.missing:
             ye = expected_y(cal, band.bp)
             if ye is not None:
-                exp_marks.append(f'<span class="dt-cb dt-cb-miss" style="top:{top(ye):.1f}px"><s>{band.bp:.0f} · eksik'
-                                 "</s></span>")
+                exp_bands.append((top(ye), "dt-cb dt-cb-miss", f"{band.bp:.0f} · eksik"))
         if m.excluded_expected:  # outside the calibrated range: named, not placed
             sizes = ", ".join(f"{b.bp:.0f}" for b in m.excluded_expected)
-            exp_marks.append(f'<span class="dt-cmp-out">{sizes} bp: kalibrasyon aralığı dışında</span>')
+            note = f'<span class="dt-cmp-out">{sizes} bp: kalibrasyon aralığı dışında</span>'
         for band in m.extra:
-            obs_marks.append(f'<span class="dt-co dt-co-extra" style="top:{top(band.y):.1f}px"><s>fazla · '
-                             f'{band.bp:.0f}</s></span>')
+            obs_bands.append((top(band.y), "dt-co dt-co-extra", f"fazla · {band.bp:.0f}"))
+
+    def draw(bands: list[tuple[float, str, str]], label_cls: str) -> tuple[str, str, list[tuple[float, float]]]:
+        rows = spread_labels([b[0] for b in bands])
+        marks = "".join(f'<span class="{cls}" style="top:{y:.1f}px"></span>' for y, cls, _ in bands)
+        labels = "".join(f'<span class="{label_cls}{" dt-lab-miss" if "miss" in cls else ""}'
+                         f'{" dt-lab-extra" if "extra" in cls else ""}" style="top:{yl:.1f}px">{text}</span>'
+                         for (_, cls, text), yl in zip(bands, rows))
+        return marks, labels, [(b[0], yl) for b, yl in zip(bands, rows)]
+
+    exp_marks, exp_labels, exp_pairs = draw(exp_bands, "dt-lab dt-lab-exp")
+    obs_marks, obs_labels, obs_pairs = draw(obs_bands, "dt-lab dt-lab-obs")
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 {LANE_PX}" preserveAspectRatio="none">'
            + "".join(f'<path d="{d}" stroke="#8fe3bd" stroke-width="2" stroke-dasharray="5 4" fill="none" '
                      'vector-effect="non-scaling-stroke"/>' for d in lines) + "</svg>")
     crop = _lane_crop_png(analysis, lane_index)
     photo = f'<img alt="Gerçek jelden şerit" src="{data_uri("image/png", crop)}">' if crop else ""
-    return ('<div class="dt-cap"><span>Beklenen</span><span></span><span>Gerçek jel</span><span></span></div>'
-            f'<div class="dt-cmp" style="height:{LANE_PX}px"><div class="dt-cmp-exp">{"".join(exp_marks)}</div>'
+    return ('<div class="dt-cap"><span></span><span>Beklenen</span><span></span><span>Gerçek jel</span><span></span></div>'
+            f'<div class="dt-cmp" style="height:{LANE_PX}px">'
+            f'<div class="dt-cmp-side">{_leaders(exp_pairs, 100, 86)}{exp_labels}</div>'
+            f'<div class="dt-cmp-exp">{exp_marks}{note}</div>'
             f'<img class="dt-cmp-lines" alt="" src="{data_uri("image/svg+xml", svg.encode())}">'
-            f'<div class="dt-cmp-obs">{photo}{"".join(obs_marks)}</div></div>')
+            f'<div class="dt-cmp-obs">{photo}{obs_marks}</div>'
+            f'<div class="dt-cmp-side">{_leaders(obs_pairs, 0, 14)}{obs_labels}</div></div>')
 
 
 def _score_card(outcome: Outcome) -> None:
@@ -472,6 +516,21 @@ def _expert_section(outcome: Outcome, circular: bool = False) -> None:
     if ex.inactive:
         st.caption(f"Pasif {len(ex.inactive)} kural (kaynak bekleniyor): " + "; ".join(f"{rid} — {why}" for rid, why in ex.inactive))
     st.caption("Uzman sistemin olası açıklamalarıdır, kesin neden değildir.")
+
+
+def _image_details(analysis: RealGelAnalysis) -> dict[str, str]:
+    """Image size, loader notes and the model-mask figures that Module 04 keeps off the screen (report only)."""
+    from ui.tab4 import IMAGE_INFO_KEY  # local import: ui.tab4 is a sibling screen module
+
+    info = st.session_state.get(IMAGE_INFO_KEY)
+    if not info or info.get("sha") != analysis.image_sha:
+        return {}
+    out = {"Görüntü boyutu": info["size"]}
+    if info.get("notes"):
+        out["Görüntü notları"] = " ".join(info["notes"])
+    if info.get("mask"):
+        out["Model maskesi"] = info["mask"]
+    return out
 
 
 def report_mask(state) -> np.ndarray | None:
@@ -734,7 +793,7 @@ def render() -> None:
                      marked_tinted=report_mask(st.session_state) is not None,
                      parameters={"Tolerans (% bp)": tol, "Birlikte göç eşiği (log10)": gel_cfg.comigration_log10_threshold},
                      technical={"fuzzy.yaml kaynağı": fuzzy_cfg.source, "expert_rules.yaml kaynağı": rules.source or "—",
-                                "Etkin uzman kuralı": len(rules.active)},
+                                "Etkin uzman kuralı": len(rules.active), **_image_details(analysis)},
                      provenance=provenance(st.session_state), notes=notes,
                      **report_extras(st.session_state, digest, analysis))
     page = to_html(report)

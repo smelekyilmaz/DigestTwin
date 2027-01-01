@@ -26,8 +26,9 @@ def _text(at: AppTest) -> str:
 
 def _result_table(at: AppTest):
     """The full band table (RealGelAnalysis.table(), as in the report). arayuz-siyah: the screen shows a short HTML
-    band table ("bands"); the full one is read from the stored result when that screen table is shown."""
-    if screen_table(at, "bands") is None or "realgel_result" not in at.session_state:
+    band table ("bands", one row per sample lane, no ladder rows); the full one is read from the stored result when
+    the band section is on screen."""
+    if not any(h.value == "Bulunan bantlar" for h in at.subheader) or "realgel_result" not in at.session_state:
         return None
     return at.session_state["realgel_result"].table()
 
@@ -134,3 +135,18 @@ def test_returning_to_module_04_restores_the_method() -> None:
     at = _goto(at, 3)
     assert not at.exception, [e.value for e in at.exception]
     assert at.radio(key="gel4_band_method").value == method
+
+
+def test_band_table_has_one_row_per_sample_lane() -> None:
+    """arayuz-siyah: Şerit | Bant sayısı | Boylar, one row per sample lane, the ladder lane not listed."""
+    at = _synthetic()
+    rows = screen_table(at, "bands")
+    analysis = at.session_state["realgel_result"]
+    names = [lane.name for i, lane in enumerate(analysis.lanes) if i != analysis.ladder_lane]
+    assert [r[0] for r in rows] == names
+    table = analysis.table()
+    for name, count, sizes in rows:
+        own = table[table["Şerit"] == name]
+        assert int(count) == len(own)
+        if len(own) and own["Tahmini bp"].notna().all():
+            assert sizes == " · ".join(str(int(v)) for v in own["Tahmini bp"]) + " bp"

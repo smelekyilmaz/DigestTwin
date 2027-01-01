@@ -113,7 +113,10 @@ def render_topbar(bar: Any, page: str) -> None:
     """Fill the top menu (created before the page) after the page, so the ✓ marks reflect this run's results."""
     done = done_steps(st.session_state)
     with bar:
-        st.html(logo_html(), width="content")
+        with st.container(key="dt_logo", width="content"):  # the logo opens the start page (nothing is deleted)
+            st.html(logo_html(), width="content")
+            st.button("Başlangıç", key="logo_home", type="tertiary", on_click=go_to, args=(MODULE_HOME,),
+                      help="Başlangıç sayfasını açar; girdiler ve sonuçlar silinmez.")
         st.space("stretch")
         for i, name in enumerate(PAGES):
             st.button(menu_label(name, done), key=f"nav_btn_{i}", type="primary" if name == page else "secondary",

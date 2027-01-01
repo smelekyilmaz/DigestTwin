@@ -307,7 +307,7 @@ def _enzyme_table(infos: dict[str, EnzymeInfo], outside: dict[str, EnzymeInfo], 
     head = st.columns(widths, vertical_alignment="center")
     for col, title in zip(head, ("Enzim", "Tanıma dizisi", "Uç", "Kesim sayısı")):
         col.html(f'<span class="dt-th">{title}</span>')
-    with st.container(key="dt_enz_table", height=min(44 * max(len(rows), 1) + 4, 330), border=False):
+    with st.container(key="dt_enz_table", border=False):  # every enzyme visible: no inner scrolling, no half row
         if not rows:
             st.caption("Aramaya uyan enzim yok.")
         for name in rows:
@@ -430,9 +430,9 @@ def render() -> None:
         lane_id = digest_lane_id(st.session_state)
 
         def forward() -> None:  # drawn in the step row at the bottom of the page
-            nav_button(MODULE_GA, "goto_ga_tab1", "Enzim kombinasyonuna geç →")
-            st.button("Sanal jele geç →", key="send_gel_tab1", type="primary", on_click=send_to_gel,
+            st.button("Sanal jele geç →", key="send_gel_tab1", on_click=send_to_gel,
                       args=(st.session_state, lane_id),
                       help="Bu kesim sonucunu 3. modülde (sanal jel) şerit olarak ekler ve sanal jele geçer.")
+            nav_button(MODULE_GA, "goto_ga_tab1", "Enzim kombinasyonuna geç →", primary=True)  # the main next step
 
         set_forward(forward)

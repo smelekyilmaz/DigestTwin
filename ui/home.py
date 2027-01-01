@@ -119,6 +119,6 @@ def render() -> None:
 
     with st.container(key="dt_closing", gap=None):
         st.html('<canvas class="dt-closing-canvas" aria-hidden="true"></canvas>')
-        st.html(f'<span class="dt-over">DigestTwin</span><h2 class="dt-h2">{CLOSING_TITLE}</h2>')
+        st.html(f'<span class="dt-over" lang="en">DigestTwin</span><h2 class="dt-h2">{CLOSING_TITLE}</h2>')
         st.button("Yeni deney başlat　→", key="home_start_end", type="primary", on_click=go_to, args=(MODULE_DNA,))
     st.html(HOME_JS, unsafe_allow_javascript=True)

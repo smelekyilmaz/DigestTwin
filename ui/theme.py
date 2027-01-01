@@ -9,6 +9,7 @@ printable style (digesttwin/compare/report.py); nothing here reaches it.
 from __future__ import annotations
 
 import base64
+import html
 from functools import lru_cache
 from pathlib import Path
 
@@ -144,6 +145,10 @@ hr {{ border-color: {LINE} !important; }}
 [data-baseweb="popover"] [role="option"]:hover, [data-baseweb="popover"] [aria-selected="true"] {{ background: #241d39 !important; }}
 [data-baseweb="tag"] {{ background: #2f2350 !important; color: #e4d8ff !important; border-radius: 7px !important; }}
 [data-baseweb="tag"] span {{ color: #e4d8ff !important; }}
+/* selected values of a multiselect (Streamlit 1.68 draws them as [data-tag]): dark text on the light purple */
+[data-testid="stMultiSelectTagsContainer"] [data-tag], [data-testid="stMultiSelectTagsContainer"] [data-tag] * {{
+    color: {BUTTON_TEXT} !important; font-weight: 600; }}
+[data-testid="stMultiSelectTagsContainer"] [data-tag] {{ background: {BUTTON} !important; }}
 [data-testid="stFileUploaderDropzone"] {{
     background: {FIELD}; border: 1.5px dashed #6a5a99; border-radius: 10px; color: {TEXT};
 }}
@@ -178,6 +183,15 @@ hr {{ border-color: {LINE} !important; }}
 .dt-logo {{ display: flex; align-items: center; gap: 9px; white-space: nowrap; font-weight: 700; font-size: 23px;
             letter-spacing: -1px; color: {TEXT}; }}
 .dt-logo img {{ width: 32px; height: auto; }}
+/* the logo is a button to the start page: an invisible button lies over the logo */
+.st-key-dt_logo {{ position: relative; }}
+.st-key-dt_logo [data-testid="stElementContainer"]:has(button) {{ position: absolute; inset: 0; width: 100% !important;
+    margin: 0 !important; z-index: 2; }}
+.st-key-dt_logo [data-testid="stElementContainer"]:has(button) > div,
+.st-key-dt_logo button {{ width: 100%; height: 100%; }}
+.st-key-dt_logo button {{ opacity: 0; cursor: pointer; }}
+.st-key-dt_logo button:focus-visible {{ opacity: 1; background: transparent; outline: 2px solid #8d6cf3; }}
+.st-key-dt_logo button:focus-visible p {{ visibility: hidden; }}
 
 /* module header: "ADIM 01", title, one sentence */
 .dt-over {{
@@ -226,6 +240,7 @@ table.dt-t tr:hover td {{ background: #ffffff05; }}
 .dt-seg .dt-n {{ display: none; }}
 @container (max-width: 70px) {{ .dt-seg .dt-l {{ display: none; }} .dt-seg .dt-n {{ display: inline; font-size: 13px; }} }}
 @container (max-width: 34px) {{ .dt-seg .dt-n {{ display: none; }} }}
+.dt-bar-small {{ color: {SOFT}; font-size: 14px; margin-top: 6px; }}
 
 /* GA result area: recommended enzymes and score in large type */
 .st-key-dt_hl_ga [data-testid="stMetricValue"], .st-key-dt_hl_ga [data-testid="stMetricValue"] > div {{
@@ -265,28 +280,29 @@ table.dt-t tr:hover td {{ background: #ffffff05; }}
     font-size: clamp(72px, 8vw, 120px); font-weight: 700; letter-spacing: -.05em; color: {BIG}; line-height: 1; }}
 .dt-scn {{ font-size: 96px; font-weight: 700; color: #8f89a8; line-height: 1.1; }}
 .dt-cat {{ font-size: 22px; font-weight: 700; color: {TEXT}; }}
-.st-key-dt_counts [data-testid="stMetricValue"] {{ font-size: 30px; color: {TEXT}; }}
+.st-key-dt_counts [data-testid="stMetricValue"] {{ font-size: 40px; color: {TEXT}; }}
 .st-key-dt_counts [data-testid="stMetricLabel"] p {{ color: {MUTED}; }}
-.dt-cap {{ display: grid; grid-template-columns: 1fr 80px 130px 1fr; font-size: 14px; color: {MUTED}; font-weight: 700;
-           text-align: center; margin-bottom: 6px; }}
-.dt-cmp {{ display: grid; grid-template-columns: 1fr 80px 130px 1fr; grid-template-rows: 100%; }}
-.dt-cmp-exp, .dt-cmp-obs {{ position: relative; background: #07060d; border: 1px solid {LINE}; border-radius: 10px; }}
-.dt-cmp-obs {{ overflow: visible; }}
-.dt-cmp-obs img {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; border-radius: 10px;
-                    opacity: .9; display: block; }}
+.dt-cap, .dt-cmp {{ display: grid; grid-template-columns: 104px minmax(0, 1fr) 64px minmax(0, 1fr) 104px; }}
+.dt-cap {{ font-size: 14px; color: {MUTED}; font-weight: 700; text-align: center; margin-bottom: 6px; }}
+.dt-cmp {{ grid-template-rows: 100%; }}
+.dt-cmp-exp, .dt-cmp-obs {{ position: relative; background: #07060d; border: 1px solid {LINE}; border-radius: 10px;
+                           overflow: hidden; }}
+.dt-cmp-obs img {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: .9; display: block; }}
 .dt-cmp-lines {{ width: 100%; height: 100%; display: block; min-height: 0; }}
-.dt-cb, .dt-co {{ position: absolute; left: 12%; right: 12%; height: 5px; margin-top: -2px; border-radius: 3px; }}
-.dt-cb {{ background: #ffb46b; left: 52%; right: 8%; }}
-.dt-cb-miss {{ background: transparent; border: 2px dashed #ff9b9b; height: 7px; }}
-.dt-co {{ left: 0; right: 0; background: transparent; border: 2px solid {OK}; height: 8px; margin-top: -4px; }}
+.dt-cmp-side {{ position: relative; }}
+.dt-lead-lines {{ position: absolute; inset: 0; width: 100%; height: 100%; }}
+.dt-cb, .dt-co {{ position: absolute; left: 14%; right: 14%; height: 5px; margin-top: -2px; border-radius: 3px; }}
+.dt-cb {{ background: #e4dcff; box-shadow: 0 0 9px #c2a5ff99; }}
+.dt-cb-miss {{ background: transparent; box-shadow: none; border: 2px dashed #ff9b9b; height: 8px; margin-top: -4px; }}
+.dt-co {{ left: 3%; right: 3%; background: transparent; border: 2px solid {OK}; height: 9px; margin-top: -4px; }}
 .dt-co-extra {{ border: 2px dashed #ffbe5c; }}
-.dt-cb s, .dt-co s {{ text-decoration: none; position: absolute; top: -9px; font-size: 12px; white-space: nowrap;
-                      color: {SOFT}; }}
-.dt-cb s {{ right: calc(100% + 8px); }}
-.dt-co s {{ left: calc(100% + 6px); }}
-.dt-cb-miss s {{ color: #ff9b9b; }}
-.dt-cmp-out {{ position: absolute; left: 8px; right: 8px; bottom: 10px; font-size: 12px; color: {SOFT}; }}
-.dt-co-extra s {{ color: #ffbe5c; }}
+.dt-lab {{ position: absolute; font-size: 14px; font-weight: 600; line-height: 1; margin-top: -7px; white-space: nowrap;
+           color: {TEXT}; font-variant-numeric: tabular-nums; }}
+.dt-lab-exp {{ right: 16px; }}
+.dt-lab-obs {{ left: 16px; }}
+.dt-lab-miss {{ color: #ff9b9b; }}
+.dt-lab-extra {{ color: #ffbe5c; }}
+.dt-cmp-out {{ position: absolute; left: 10px; right: 10px; bottom: 10px; font-size: 13px; color: {SOFT}; }}
 
 /* footer: three columns and the bottom line, full width */
 .st-key-dt_footer {{ background: {FOOTER_BG}; {_bleed(FOOTER_BG)} position: relative; padding: 64px 0 0; }}
@@ -340,7 +356,18 @@ table.dt-t tr:hover td {{ background: #ffffff05; }}
 .dt-dis {{ color: {SOFT}; }}
 .dt-chip {{ font-size: 0.9rem; padding: 6px 12px; white-space: nowrap; }}
 [class*="st-key-dt_stats_"] [data-testid="stMetricValue"] {{ color: {BIG}; font-weight: 700; }}
-.st-key-dt_card_gel4_img img {{ max-width: 100% !important; height: auto !important; }}
+/* marked gel and model mask: full box width; a narrow, tall gel keeps its shape, fits the screen and is centred */
+.st-key-dt_hl_gel4 [data-testid="stElementContainer"]:has([data-testid="stImage"]),
+.st-key-dt_card_gel4_mask [data-testid="stElementContainer"]:has([data-testid="stImage"]) {{ width: 100% !important; }}
+.st-key-dt_hl_gel4 [data-testid="stFullScreenFrame"] > div,
+.st-key-dt_card_gel4_mask [data-testid="stFullScreenFrame"] > div {{ width: 100% !important; }}
+.st-key-dt_card_gel4_mask [data-testid="stCaptionContainer"] {{ text-align: center; }}
+.st-key-dt_hl_gel4 [data-testid="stImage"], .st-key-dt_card_gel4_mask [data-testid="stImage"] {{ width: 100%; justify-content: center; }}
+.st-key-dt_hl_gel4 [data-testid="stImageContainer"], .st-key-dt_card_gel4_mask [data-testid="stImageContainer"] {{
+    width: 100%; align-items: center; }}
+.st-key-dt_hl_gel4 [data-testid="stImage"] img, .st-key-dt_card_gel4_mask [data-testid="stImage"] img {{
+    width: 100% !important; height: auto !important; max-height: min(76vh, 900px); object-fit: contain;
+    margin: 0 auto; display: block; }}
 
 /* the page-language script takes no room (its empty element would add a row gap) */
 [data-testid="stElementContainer"]:has(.dt-lang) {{ display: none; }}
@@ -382,6 +409,33 @@ PAGE_LANGUAGE = """<span class="dt-lang"></span><script>
   }
 })();
 </script>"""
+
+
+# Streamlit keeps the scroll position when the script reruns, so a page opened from the bottom of another page would
+# open half-way down. This script carries the page id: its text changes only when the page changes, and it scrolls
+# to the top only then (a setting changed or an analysis finished on the same page keeps the scroll position).
+SCROLL_TOP = """<span class="dt-lang" data-page="%s"></span><script>
+(function () {
+  var W = window, page = %s;
+  if (W.__dtPage === page) return;
+  var first = W.__dtPage === undefined;
+  W.__dtPage = page;
+  if (first) return;
+  function top() {
+    var m = document.querySelector('[data-testid="stMain"]');
+    if (m) m.scrollTo(0, 0);
+    W.scrollTo(0, 0);
+  }
+  top(); [60, 200, 450].forEach(function (t) { setTimeout(top, t); });
+})();
+</script>"""
+
+
+def scroll_to_top_on_page_change(page: str) -> None:
+    """Open a newly chosen page at its top (see SCROLL_TOP); call once per run with the page being drawn."""
+    import json
+
+    st.html(SCROLL_TOP % (html.escape(page), json.dumps(page)), unsafe_allow_javascript=True)
 
 
 def apply_theme() -> None:
@@ -495,7 +549,11 @@ def home_css() -> str:
 }}
 .st-key-dt_hero::before, .st-key-dt_hero::after {{ content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }}
 .st-key-dt_hero::before {{
-    inset: -3%; background: url({hero}) right center / auto 100% no-repeat;
+    /* the layer is the picture's own size (3:2, right-aligned, a little larger than the hero), so its left edge can
+       be faded into the background: no straight cut, also while it sways or follows the mouse */
+    inset: -5% -4% -5% auto; aspect-ratio: 3 / 2; background: url({hero}) center / cover no-repeat;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #0006 14%, #000 40%);
+    mask-image: linear-gradient(90deg, transparent 0%, #0006 14%, #000 40%);
     animation: dt-sway 16s ease-in-out infinite alternate; translate: var(--mx, 0) var(--my, 0);
     transition: translate .7s ease-out;
 }}

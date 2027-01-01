@@ -29,6 +29,7 @@ from ui.gel_lanes import (GEL_LANES_PERSIST, GEL_LANES_WIDGET, MAX_LANES, LaneCa
                           with_new_primaries)
 from ui.session import GEL, GEL_RESULT, current_result, gel_fingerprint, invalidate_result, remember_widget, restore_widget, store_result
 from ui.sidebar import MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_REALGEL, nav_button, set_forward, step_header
+from ui.tab5 import spread_labels
 
 NO_LADDER = "Merdiven yok"
 META_KEY = "p_gel_meta"  # {lane id: {"Sıra": int, "Şerit adı": str}}
@@ -159,6 +160,7 @@ def _bands_table(result: GelResult) -> str:
 
 GEL_HEIGHT_PX = 430   # screen gel: height of the migration area (d = 0 … 1)
 GEL_TOP_PX = 52       # lane names above the wells
+LABEL_GAP_PX = 13     # band labels (12 px text) at least this far apart
 RERUN_KEY = "p_gel_run"  # "Jeli yeniden çalıştır": counter in the gel's HTML, a new value replays the animation
 
 
@@ -177,10 +179,14 @@ def gel_html(result: GelResult, run: int = 0) -> str:
     for i, lay in enumerate(result.layouts):
         ladder = lay.lane.source == SOURCE_LADDER
         name = result.ladder.gel_label if (ladder and result.ladder is not None) else lay.lane.name
+        tops = [GEL_TOP_PX + band.d * GEL_HEIGHT_PX for band in lay.bands]
+        # close bands (e.g. 1000 / 900 / 800 of a ladder): only the labels move apart; the bands stay put
+        rows = spread_labels(tops, LABEL_GAP_PX, lo=0.0, hi=GEL_TOP_PX + GEL_HEIGHT_PX + 30)
         bands = "".join(
-            f'<span class="dt-gb{" dt-gb-lad" if ladder else ""}" style="top:{GEL_TOP_PX + band.d * GEL_HEIGHT_PX:.1f}px;'
-            f'animation-delay:{0.05 * j:.2f}s"><s>{html.escape(_band_label(band.members, ladder))}</s></span>'
-            for j, band in enumerate(lay.bands))
+            f'<span class="dt-gb{" dt-gb-lad" if ladder else ""}" style="top:{top:.1f}px;'
+            f'animation-delay:{0.05 * j:.2f}s"><s style="top:{row - top - 8:.1f}px">'
+            f'{html.escape(_band_label(band.members, ladder))}</s></span>'
+            for j, (band, top, row) in enumerate(zip(lay.bands, tops, rows)))
         marks = ""
         if lay.above:
             marks += (f'<em class="dt-gm" style="top:{GEL_TOP_PX + result.scale.d_top * GEL_HEIGHT_PX - 24:.0f}px">'
@@ -242,7 +248,7 @@ def render() -> None:
                 # first visit with no gel yet: a ladder is chosen by default (an existing gel, e.g. a ready example
                 # computed without a ladder, keeps its own setting)
                 st.session_state["gel_ladder"] = ladders.ladders[0].name
-            ladder_name = st.selectbox("Merdiven", options, key="gel_ladder", width=300)
+            ladder_name = st.selectbox("Merdiven", options, key="gel_ladder", width=470)  # full ladder name, not cut
             remember_widget(st.session_state, "gel_ladder", ladder_name)
         ladder = ladders.get(ladder_name) if ladder_name != NO_LADDER else None
         candidates = build_candidates(st.session_state)
