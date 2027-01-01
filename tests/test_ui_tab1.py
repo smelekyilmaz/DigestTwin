@@ -6,12 +6,12 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from tests.nav import goto, open_module_01
+from tests.nav import goto, html_text, open_module_01, screen_table
 from ui.sidebar import MODULES
 
 from digesttwin.models import CutSite
 from ui.restriction_map import assign_label_levels, draw_linear_map
-from ui.tab1 import COL_CUT_BETWEEN, COL_CUT_POSITION, CUT_DEFINITION, preview
+from ui.tab1 import COL_CUT_BETWEEN, COL_CUT_POSITION, CUT_DEFINITION, POSITION_NOTE, preview
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 # Synthetic: XbaI T^CTAGA at bases 5-10 -> cut after base 5 -> 5 + 9 = 14 bp.
@@ -33,13 +33,10 @@ def _markdown(at: AppTest) -> str:
 def test_text_input_digest_shows_tables() -> None:
     at = _run_digest()
     assert not at.exception, [e.value for e in at.exception]
-    assert "kullanıcı girdisi" in _markdown(at)  # source label visible
-    cuts, frags = at.dataframe[0].value, at.dataframe[1].value
-    assert list(cuts[COL_CUT_POSITION]) == [5]
-    assert list(cuts[COL_CUT_BETWEEN]) == ["5 | 6"]
-    assert list(cuts["Enzim(ler)"]) == ["XbaI"]
-    assert list(frags["Uzunluk (bp)"]) == [5, 9]
-    assert any("GEÇTİ" in s.value for s in at.success)
+    # arayuz-siyah: screen tables are HTML (enzyme, position i); the user's own input carries no data label
+    assert screen_table(at, "cuts") == [["XbaI", "5"]]
+    assert screen_table(at, "fragments") == [["1 → 5", "5 bp"], ["6 → 14", "9 bp"]]
+    assert "toplam tutuyor" in html_text(at)  # total check passed
     assert "Henüz hesaplanmadı" not in _markdown(at)
 
 
@@ -51,12 +48,15 @@ def test_cut_column_is_last_base_before_cut_not_search_value() -> None:
     at.multiselect(key="enzymes").select("XbaI").run(timeout=30)
     at.button(key="run_digest").click().run(timeout=30)
     assert not at.exception
-    cuts = at.dataframe[0].value
+    assert screen_table(at, "cuts") == [["XbaI", "3"]]  # i = 3, not search()'s 4
+    assert screen_table(at, "fragments") == [["1 → 3", "3 bp"], ["4 → 12", "9 bp"]]
+    assert any(c.value == POSITION_NOTE for c in at.caption)  # short definition under the table
+    from digesttwin.digest import digest
+    from ui.tab1 import _cut_table
+
+    cuts = _cut_table(digest("aaTCTAGAaaaa".upper(), ["XbaI"], circular=False))  # report / CSV table
     assert list(cuts.columns) == ["No", "Kesimden önceki son baz (1 tabanlı)", "Kesim (bazlar arası)", "Enzim(ler)"]
-    assert list(cuts[COL_CUT_POSITION]) == [3]
     assert list(cuts[COL_CUT_BETWEEN]) == ["3 | 4"]
-    assert list(at.dataframe[1].value["Uzunluk (bp)"]) == [3, 9]
-    assert any(c.value == CUT_DEFINITION for c in at.caption)  # definition under the table
     assert "Kesim, üst iplikte i. ve i+1. baz arasındadır" in CUT_DEFINITION
 
 
@@ -81,10 +81,10 @@ def test_circular_origin_junction_shown_as_n_to_1() -> None:
 
 def test_changing_dna_removes_old_result() -> None:
     at = _run_digest()
-    assert len(at.dataframe) == 2
+    assert screen_table(at, "cuts") is not None
     at.text_area(key="dna_text").input("AAAATCTAGAAAAATCTAGA").run(timeout=30)
     assert not at.exception
-    assert len(at.dataframe) == 0
+    assert screen_table(at, "cuts") is None
     assert "Henüz hesaplanmadı" in _markdown(at)
     assert any("geçersiz" in i.value for i in at.info)
 
@@ -92,10 +92,10 @@ def test_changing_dna_removes_old_result() -> None:
 def test_changing_topology_and_enzymes_removes_old_result() -> None:
     at = _run_digest()
     at.radio(key="topology").set_value("Halkasal").run(timeout=30)
-    assert len(at.dataframe) == 0
+    assert screen_table(at, "cuts") is None
     at = _run_digest()
     at.multiselect(key="enzymes").select("SmaI").run(timeout=30)
-    assert len(at.dataframe) == 0
+    assert screen_table(at, "cuts") is None
 
 
 def test_invalid_dna_shows_turkish_error_and_disables_button() -> None:
@@ -123,7 +123,7 @@ def test_inputs_and_result_survive_navigation() -> None:
     assert at.text_area(key="dna_text").value == SEQ
     assert at.radio(key="topology").value == "Halkasal"
     assert at.multiselect(key="enzymes").value == ["XbaI"]
-    assert len(at.dataframe) == 2  # result still valid, not invalidated
+    assert screen_table(at, "cuts") is not None  # result still valid, not invalidated
     assert not any("geçersiz" in i.value for i in at.info)
 
 
@@ -131,7 +131,7 @@ def test_reset_session_clears_result() -> None:
     at = _run_digest()
     at.button(key="reset_session").click().run(timeout=30)
     at = goto(at, MODULES[0], timeout=30)  # reset returns to the start page
-    assert len(at.dataframe) == 0
+    assert screen_table(at, "cuts") is None
     assert at.text_area(key="dna_text").value == ""
 
 

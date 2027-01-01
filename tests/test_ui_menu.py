@@ -6,7 +6,7 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from tests.nav import current_page, enter_demo, goto, make_synthetic, open_module_01
+from tests.nav import current_page, enter_demo, goto, html_text, make_synthetic, open_module_01, screen_table
 from ui.home import HERO_LINES, HERO_TITLE, NOTE, PREVIEW_LABEL, STEPS
 from ui.sidebar import MENU_LABELS, STEP_HEADINGS, MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_HOME, MODULES, PAGES
 
@@ -78,7 +78,7 @@ def test_start_button_keeps_existing_inputs_and_result() -> None:
     at.button(key="home_start").click().run(timeout=T)
     assert at.text_area(key="dna_text").value == SEQ
     assert at.multiselect(key="enzymes").value == ["XbaI"]
-    assert len(at.dataframe) == 2
+    assert screen_table(at, "cuts") is not None
     assert _labels(at)[1].startswith("✓ ")
 
 
@@ -120,8 +120,9 @@ def test_redirect_button_opens_module_01() -> None:
 def test_module_01_result_buttons() -> None:
     at = _digest()
     assert at.multiselect(key="enzymes").placeholder == "Enzim seçin"
-    metrics = {m.label: m.value for m in at.metric}
-    assert [metrics[k] for k in ("DNA uzunluğu", "Kesim noktası", "Parça sayısı")] == [f"{len(SEQ)} bp", "1", "2"]
+    # arayuz-siyah: the metric row became the result area and the DNA summary
+    assert screen_table(at, "cuts") == [["XbaI", "5"]] and len(screen_table(at, "fragments")) == 2
+    assert f"<b>{len(SEQ)} bp</b><small>uzunluk</small>" in html_text(at)
     at.button(key="goto_ga_tab1").click().run(timeout=T)
     assert current_page(at) == MODULE_GA
     at = goto(at, MODULE_DNA, timeout=T)
@@ -136,11 +137,10 @@ def test_module_02_turkish_score_and_details_section() -> None:
     at.button(key="run_ga").click().run(timeout=T)
     labels = [m.label for m in at.metric]
     assert "Uygunluk puanı (0–1)" in labels and "Fitness" not in labels
-    comp = next(df.value for df in at.dataframe if "Bileşen" in df.value.columns)
-    assert list(comp["Bileşen"]) == ["Parça sayısı", "Bant ayrımı", "Enzim sayısı", "Boy aralığı", "Toplam"]
-    # arayuz-sade: the closed "Ayrıntılı sonuçlar" box became two cards; the method comparison and the generation
-    # chart moved to the report
-    assert {"Puan karnesi", "Alternatif en iyi 5 kombinasyon"} <= {h.value for h in at.subheader}
+    card = screen_table(at, "ga_card")  # arayuz-siyah: HTML score card
+    assert [r[0] for r in card] == ["Parça sayısı", "Bant ayrımı", "Enzim sayısı", "Boy aralığı", "Toplam"]
+    # the method comparison and the generation chart are in the report
+    assert {"Puan karnesi", "En iyi 5 seçenek"} <= {h.value for h in at.subheader}
     assert not any(e.label.startswith("Ayrıntılı sonuçlar") for e in at.expander)
 
 

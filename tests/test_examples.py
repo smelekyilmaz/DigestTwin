@@ -11,7 +11,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from digesttwin.compare.report import NO_DIFFERENCE, TECHNICAL, collect, section_titles, to_html, to_markdown
-from tests.nav import current_page, goto, open_example
+from tests.nav import current_page, goto, html_text, open_example
 from ui import examples
 from ui.examples import EXAMPLE_MATCH, EXAMPLE_PARTIAL, EXAMPLE_REAL, PARTIAL_EXTRA_BP
 from ui.session import (COMPARISON_FINGERPRINT, DIGEST_FINGERPRINT, GA_FINGERPRINT, GEL_FINGERPRINT, REALGEL_FINGERPRINT,
@@ -318,11 +318,12 @@ def test_pbad24_report_and_screens_name_the_literature_sources() -> None:
     assert not any("etiketsiz" in c.value for c in at.caption)
     goto(at, MODULE_DNA, timeout=T)  # Module 01
     assert at.session_state["p_input_mode"] == INPUT_TEXT
-    assert any(md.value.startswith("**pBAD24 (X81837.1)** · kaynak etiketi: `" + LITERATURE_LABEL) for md in at.markdown)
-    goto(at, MODULE_GA, timeout=T)  # Module 02
-    # DNA chips (name) and the caption under them (source label) in the "Arama ayarları" card
-    assert any('<span class="dt-cip">pBAD24 (X81837.1)</span>' in h.proto.body for h in at.get("html"))
-    assert any(f"kaynak etiketi: `{LITERATURE_LABEL}`" in c.value for c in at.caption)
+    # arayuz-siyah: the DNA summary shows the name and the data label as a tag
+    shown = html_text(at)
+    assert "<b>pBAD24 (X81837.1)</b><small>dizi adı</small>" in shown
+    assert f'<span class="dt-tag">{LITERATURE_LABEL}</span>' in shown
+    goto(at, MODULE_GA, timeout=T)  # Module 02: the DNA line above the search settings
+    assert "DNA: <b>pBAD24 (X81837.1)</b>" in html_text(at)
 
 
 def test_provenance_only_while_the_example_data_is_in_use() -> None:

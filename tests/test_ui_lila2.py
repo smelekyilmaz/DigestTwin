@@ -16,7 +16,7 @@ from streamlit.testing.v1 import AppTest  # noqa: E402
 from digesttwin.digest import digest  # noqa: E402
 from digesttwin.gel.virtual_gel import (SOURCE_DIGEST, GelVisual, Lane, compute_gel, draw_gel,  # noqa: E402
                                         load_gel_settings, scale_ticks)
-from tests.nav import goto, open_example, open_module_01  # noqa: E402
+from tests.nav import goto, html_text, open_example, open_module_01  # noqa: E402
 from ui.sidebar import MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_HOME  # noqa: E402
 from ui.tab1 import PICK_PREFIX, SEARCH_KEY, cut_counts  # noqa: E402
 from ui.tab2 import fragment_bar  # noqa: E402
@@ -68,8 +68,7 @@ def test_outside_catalog_enzyme_from_example_is_in_the_table() -> None:
     vspi = at.checkbox(key=PICK_PREFIX + "VspI")
     assert vspi.value is True and vspi.label == "VspI"
     assert not any("katalog dışı" in c.value for c in at.caption)
-    boxes = " ".join(h.proto.body for h in at.get("html") if "dt-sayi" in h.proto.body)
-    assert "3406 bp" in boxes and "1136 bp" in boxes  # fragments under the enzyme card
+    assert "3406 + 1136 bp" in html_text(at)  # arayuz-siyah: fragment sizes in the result area
 
 
 def test_selections_survive_navigation_between_modules() -> None:
@@ -91,7 +90,7 @@ def test_fragment_bar_is_proportional_and_lists_every_fragment() -> None:
     bar = fragment_bar((3000, 1000, 40), (3000, 1000))
     assert bar.count('class="dt-seg"') == 3
     assert "flex:0.742574 " in bar and "flex:0.247525 " in bar  # 3000/4040, 1000/4040
-    assert 'title="40 bp"' in bar and "#c9c2e3" in bar  # out-of-range fragment kept, shown pale
+    assert 'title="40 bp"' in bar and "#4a4263" in bar  # out-of-range fragment kept, shown dim (dark theme colour)
 
 
 def test_band_rows_follow_the_computed_bands() -> None:

@@ -5,7 +5,8 @@ from __future__ import annotations
 import html
 from pathlib import Path
 
-import matplotlib.pyplot as plt
+from collections import Counter
+
 import pandas as pd
 import streamlit as st
 
@@ -23,7 +24,6 @@ from digesttwin.exceptions import DigestTwinError
 from digesttwin.models import DigestResult, EnzymeInfo, SequenceRecord
 from digesttwin.sequence_io import load_registered, load_sequence_registry, parse_input, sequence_stats
 from ui.gel_lanes import digest_lane_id, send_to_gel
-from ui.restriction_map import draw_linear_map
 from ui.session import (
     DNA_CIRCULAR,
     DNA_SOURCE,
@@ -38,7 +38,7 @@ from ui.session import (
     store_digest,
 )
 from ui.sidebar import MODULE_DNA, MODULE_GA, nav_button, set_forward, step_header
-from ui.theme import CHART_PRIMARY
+from ui.tab2 import fragment_bar
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "data" / "sequences" / "sequences.yaml"
@@ -49,12 +49,13 @@ INPUT_FILE = "FASTA dosyası yükle"
 INPUT_REFERENCE = "Kayıtlı referans dizi"
 INPUT_DEMO = "Demo verisi (sentetik)"
 ABOUT = ("**Bu modül ne yapar:** DNA dizisini doğrular, seçilen restriksiyon enzimlerinin kesim noktalarını bulur, "
-         "parça uzunluklarını hesaplar ve restriksiyon haritasını çizer.")
+         "parça uzunluklarını hesaplar. Restriksiyon haritası raporda yer alır.")
 TOPOLOGIES = ["Doğrusal", "Halkasal"]
 TOPOLOGY_HINT = "Plazmitler halkasal, PCR ürünleri doğrusaldır."
 SEARCH_KEY = "enz_search"
 PICK_PREFIX = "enz_pick_"  # row checkboxes of the enzyme table (mirror of the "enzymes" selection)
-MAX_FRAGMENT_BOXES = 12  # more fragments: the rest are listed in the table below
+MAX_SUMMARY_GROUPS = 6  # result line: at most this many fragment sizes, the rest are counted ("+ 4 parça")
+POSITION_NOTE = "Konum: kesimden önceki son baz (1 tabanlı); kesim bu baz ile sonraki baz arasındadır."
 
 # Persistent (non-widget) copies of Module 01 inputs; see _restore().
 PERSIST = {
@@ -134,14 +135,10 @@ def _on_upload_change() -> None:
         st.session_state.pop(UPLOAD_RECORD, None)
 
 
-def _read_input() -> SequenceRecord | None:
-    """Draw the input widgets and return a validated record (or None)."""
+def _read_input(mode: str) -> SequenceRecord | None:
+    """Draw the text box or the uploader of ``mode`` and return a validated record (or None)."""
     # Simplified screen (2026-12-30): only pasted text and FASTA upload. The registered references and the
     # synthetic demo stay in the code (experiments, example functions) but are not offered here.
-    options = [INPUT_TEXT, INPUT_FILE]
-    _restore("input_mode", options)
-    mode = st.radio("Girdi yöntemi", options, horizontal=True, key="input_mode")
-    _remember("input_mode", mode)
     try:
         if mode == INPUT_TEXT:
             _restore("dna_text")
@@ -157,7 +154,8 @@ def _read_input() -> SequenceRecord | None:
             if upload is None:
                 stored = st.session_state.get(UPLOAD_RECORD)
                 if stored is not None:
-                    st.caption(f"Yüklü dizi: {stored.name} ({len(stored)} bp). Değiştirmek için yeni dosya yükleyin.")
+                    st.html(f'<div class="dt-up"><b>{html.escape(stored.name)}</b><span>{len(stored)} bp yüklendi. '
+                            'Değiştirmek için yeni dosya yükleyin.</span></div>')
                 return stored
             try:
                 text = upload.getvalue().decode("utf-8")
@@ -187,18 +185,29 @@ def _load_demo() -> None:
         _remember(key, value)
 
 
+def tr_number(value: float, digits: int = 1) -> str:
+    """Decimal comma (51,2)."""
+    return f"{value:.{digits}f}".replace(".", ",")
+
+
+def dna_summary_html(name: str, length: int, gc: float, at: float, label: str | None = None) -> str:
+    """"DNA özeti": name, length, GC and AT ratio (the name comes from the user: escaped)."""
+    cells = [(html.escape(name), "dizi adı"), (f"{length} bp", "uzunluk"), (f"%{tr_number(gc)}", "GC oranı"),
+             (f"%{tr_number(at)}", "AT oranı")]
+    tag = f'<span class="dt-tag">{html.escape(label)}</span>' if label else ""
+    return ('<div class="dt-nt">' + "".join(f"<div><b>{v}</b><small>{k}</small></div>" for v, k in cells)
+            + f"</div>{tag}")
+
+
 def _show_dna(record: SequenceRecord) -> None:
     stats = sequence_stats(record.sequence)
     from ui.examples import dna_label, dna_name  # local import: ui.examples imports tab1 lazily too
-    st.markdown(f"**{dna_name(st.session_state, record)}** · kaynak etiketi: `{dna_label(st.session_state, record)}`")
-    st.code(preview(record.sequence), language=None)
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Uzunluk", f"{stats.length} bp")
-    c2.metric("GC oranı", f"%{stats.gc_percent:.1f}")
-    c3.metric("AT oranı", f"%{stats.at_percent:.1f}")
-    counts = pd.DataFrame({"Sayı": stats.counts}).rename_axis("Nükleotid")
-    st.caption("Nükleotid dağılımı")
-    st.bar_chart(counts, height=180, color=CHART_PRIMARY)
+    label = dna_label(st.session_state, record)
+    # the data label is shown only when it says something (synthetic / reference / literature data), not for the
+    # user's own input
+    shown = label if any(w in label.lower() for w in ("sentetik", "referans", "gerçek", "literatür")) else None
+    st.html(dna_summary_html(dna_name(st.session_state, record), stats.length, stats.gc_percent, stats.at_percent,
+                             shown))
 
 
 def _cut_table(result: DigestResult) -> pd.DataFrame:
@@ -219,6 +228,43 @@ def _fragment_table(result: DigestResult) -> pd.DataFrame:
         for i, f in enumerate(result.fragments, start=1)
     ]
     return pd.DataFrame(rows, columns=["No", "Başlangıç", "Bitiş", "Uzunluk (bp)", "Başa sarar"])
+
+
+def table_html(name: str, headers: list[str], rows: list[list[str]], right: tuple[int, ...] = ()) -> str:
+    """Plain screen table (thin row lines). ``rows`` hold text that is escaped here; ``right``: right-aligned
+    columns. ``data-t`` names the table (tests read it)."""
+    def cls(i: int) -> str:
+        return ' class="r"' if i in right else ""
+    head = "".join(f"<th{cls(i)}>{html.escape(h)}</th>" for i, h in enumerate(headers))
+    body = "".join("<tr>" + "".join(f"<td{cls(i)}>{html.escape(str(v))}</td>" for i, v in enumerate(row)) + "</tr>"
+                   for row in rows)
+    return f'<div class="dt-scroll"><table class="dt-t" data-t="{name}"><tr>{head}</tr>{body}</table></div>'
+
+
+def cut_rows(result: DigestResult) -> list[list[str]]:
+    """Screen rows of the cut sites: enzyme(s) and position i (last base before the cut, 1-based)."""
+    return [[", ".join(s.enzymes), str(s.position)] for s in result.cut_sites]
+
+
+def fragment_rows(result: DigestResult) -> list[list[str]]:
+    """Screen rows of the fragments: start → end and length."""
+    return [[f"{f.start} → {f.end}", f"{f.length} bp"] for f in result.fragments]
+
+
+def fragment_summary(lengths: list[int] | tuple[int, ...], limit: int = MAX_SUMMARY_GROUPS) -> str:
+    """Fragment sizes for the result line, largest first; equal sizes grouped ("500 bp × 5"). Without repeats:
+    "3406 + 1136 bp". More than ``limit`` sizes: the rest are counted."""
+    if not lengths:
+        return "Parça yok"
+    groups = sorted(Counter(lengths).items(), key=lambda kv: -kv[0])
+    shown, rest = groups[:limit], groups[limit:]
+    if all(n == 1 for _, n in shown):
+        text = " + ".join(str(bp) for bp, _ in shown) + " bp"
+    else:
+        text = " + ".join(f"{bp} bp × {n}" if n > 1 else f"{bp} bp" for bp, n in shown)
+    if rest:
+        text += f" + {sum(n for _, n in rest)} parça daha"
+    return text
 
 
 @st.cache_data(max_entries=16, show_spinner=False)
@@ -261,7 +307,7 @@ def _enzyme_table(infos: dict[str, EnzymeInfo], outside: dict[str, EnzymeInfo], 
     head = st.columns(widths, vertical_alignment="center")
     for col, title in zip(head, ("Enzim", "Tanıma dizisi", "Uç", "Kesim sayısı")):
         col.html(f'<span class="dt-th">{title}</span>')
-    with st.container(key="dt_enz_table", height=min(28 * max(len(rows), 1) + 8, 236), border=False):
+    with st.container(key="dt_enz_table", height=min(44 * max(len(rows), 1) + 4, 330), border=False):
         if not rows:
             st.caption("Aramaya uyan enzim yok.")
         for name in rows:
@@ -276,129 +322,109 @@ def _enzyme_table(infos: dict[str, EnzymeInfo], outside: dict[str, EnzymeInfo], 
             c4.html(f'<span class="dt-td">{"—" if n is None else n}</span>')
 
 
-def _fragment_boxes(result: DigestResult) -> None:
-    lengths = result.fragment_lengths
-    st.markdown("**Hesaplanan parçalar**")
-    if not lengths:
-        st.caption("Parça yok (halkasal DNA kesilmedi).")
-        return
-    boxes = "".join(f'<div>{i}. parça<strong>{bp} bp</strong></div>'
-                    for i, bp in enumerate(lengths[:MAX_FRAGMENT_BOXES], start=1))
-    st.html(f'<div class="dt-sayi">{boxes}</div>')
-    more = len(lengths) - MAX_FRAGMENT_BOXES
-    st.caption(f"Kesim noktası: {len(result.cut_sites)} · parça: {len(lengths)}"
-               + (f" · {more} parça daha aşağıdaki tabloda." if more > 0 else ""))
+def result_line(result: DigestResult, topology: str) -> str:
+    """Small line under the fragment sizes: length, topology, number of cuts and the total check."""
+    if result.total_ok is None:
+        check = "kesilmedi, parça yok"
+    elif result.total_ok:
+        check = "toplam tutuyor ✓"
+    else:
+        check = "toplam tutmuyor ✗"
+    return f"{result.sequence_length} bp · {topology} · {len(result.cut_sites)} kesim · {check}"
 
 
-def _show_result(result: DigestResult) -> None:
-    """Under the cards: total check (always visible) and closed boxes with the map and the tables."""
+def _show_result(result: DigestResult, topology: str) -> None:
+    """The highlighted result area (fragment sizes and the proportional bar), then the cut-site and fragment tables.
+    The restriction map, the CSV downloads and the method note are in the report."""
     lengths = result.fragment_lengths
     total = sum(lengths)
-    if result.total_ok is None:
-        st.info("Toplam kontrolü: UYGULANAMAZ — halkasal DNA kesilmedi, parça yok.")
-    elif result.total_ok:
-        st.success(f"Toplam kontrolü: GEÇTİ ✓ — parçaların toplamı {total} bp = DNA uzunluğu {result.sequence_length} bp.")
-    else:
-        st.error(f"Toplam kontrolü: BAŞARISIZ ✗ — parçaların toplamı {total} bp ≠ DNA uzunluğu {result.sequence_length} bp.")
+    with st.container(key="dt_hl_digest"):
+        left, right = st.columns([1, 1.35], gap="large", vertical_alignment="center")
+        left.html(f'<span class="dt-small">Parçalar</span><div class="dt-big">{fragment_summary(lengths)}</div>'
+                  f'<span class="dt-small">{html.escape(result_line(result, topology))}</span>')
+        if lengths:
+            right.html(fragment_bar(sorted(lengths, reverse=True), lengths))
+        else:
+            right.html('<span class="dt-small">Halkasal DNA kesilmedi: jelde kesilmemiş plazmit görülür.</span>')
+    if result.total_ok is False:
+        st.error(f"Toplam kontrolü başarısız: parçaların toplamı {total} bp, DNA {result.sequence_length} bp.")
     for warning in result.warnings:
         st.warning(warning)
-
-    # Simplified screen: the restriction map and the CSV downloads are in the report (Module 05), not here.
-    with st.container(key="dt_card_digest_tables"):
-        st.subheader("Kesim noktaları ve parçalar", anchor=False)
-        with st.container(key="dt_stats_digest"):
-            c1, c2, c3 = st.columns(3)
-            c1.metric("DNA uzunluğu", f"{result.sequence_length} bp")
-            c2.metric("Kesim noktası", len(result.cut_sites))
-            c3.metric("Parça sayısı", len(lengths))
-        c1, c2 = st.columns(2)
-        c1.metric("En büyük parça", f"{max(lengths)} bp" if lengths else "—")
-        c2.metric("En küçük parça", f"{min(lengths)} bp" if lengths else "—")
-        cuts, frags = _cut_table(result), _fragment_table(result)
-        left, right = st.columns(2)
-        with left:
-            st.markdown("**Kesim noktaları**")
-            st.dataframe(cuts, hide_index=True, width="stretch")
-            st.caption(CUT_DEFINITION)
-        with right:
-            st.markdown("**Parçalar**")
-            st.dataframe(frags, hide_index=True, width="stretch")
+    left, right = st.columns(2, gap="large")
+    with left:
+        st.subheader("Kesim noktaları", anchor=False)
+        st.html(table_html("cuts", ["Enzim", "Konum"], cut_rows(result), right=(1,)))
+        st.caption(POSITION_NOTE)
+    with right:
+        st.subheader("Parçalar", anchor=False)
+        st.html(table_html("fragments", ["Başlangıç ve bitiş", "Boy"], fragment_rows(result), right=(1,)))
 
 
 def render() -> None:
     step_header(MODULE_DNA)
-    left, right = st.columns(2, gap="medium")
-    with left.container(key="dt_card_dna"):
-        st.subheader("DNA dizisi", anchor=False)
+    with st.container(key="dt_opt_dna", horizontal=True, vertical_alignment="bottom", gap="large"):
         _restore("topology", TOPOLOGIES)
-        topology = st.radio("DNA yapısı", TOPOLOGIES, horizontal=True, key="topology")
+        topology = st.radio("DNA yapısı", TOPOLOGIES, horizontal=True, key="topology", width="content")
         _remember("topology", topology)
-        st.caption(TOPOLOGY_HINT)
-        circular = topology == "Halkasal"
-        if "demo_error" in st.session_state:
-            st.error(st.session_state.pop("demo_error"))
-        record = _read_input()
-        if record is not None:
-            from ui.examples import dna_name  # local import: ui.examples imports tab1 lazily too
-            st.html(f'<span class="dt-cip">{html.escape(dna_name(st.session_state, record))}</span>'
-                    f'<span class="dt-cip">{len(record)} bp</span><span class="dt-cip">{topology}</span>')
-        dna_source = DNA_SOURCE_UNKNOWN  # simplified screen: no DNA source choice (the expert system gets "bilinmiyor")
+        options = [INPUT_TEXT, INPUT_FILE]
+        _restore("input_mode", options)
+        mode = st.radio("Girdi yöntemi", options, horizontal=True, key="input_mode", width="content")
+        _remember("input_mode", mode)
+        st.caption(TOPOLOGY_HINT, width="content")
+    circular = topology == "Halkasal"
+    if "demo_error" in st.session_state:
+        st.error(st.session_state.pop("demo_error"))
+    record = _read_input(mode)
+    dna_source = DNA_SOURCE_UNKNOWN  # simplified screen: no DNA source choice (the expert system gets "bilinmiyor")
     # Published for other modules (02 reads DNA and topology from here; 05 reads the DNA source).
     st.session_state[DNA_RECORD] = record
     st.session_state[DNA_CIRCULAR] = circular
     st.session_state[DNA_SOURCE] = dna_source
     invalidate_dna_dependents(st.session_state)  # a GA result for another DNA is no longer valid
 
-    with right.container(key="dt_card_props"):
-        st.subheader("Restriksiyon enzimleri", anchor=False)
+    st.subheader("Enzimler", anchor=False)
+    try:
+        catalog = load_catalog()
+    except DigestTwinError as exc:
+        st.error(f"Enzim kataloğu yüklenemedi: {exc}")
+        return
+    by_name = {e.name: e for e in catalog.enzymes}
+    manual = {e.name: e for e in catalog.manual}  # selectable by hand only; not used by Module 02
+    outside = {**manual, **outside_catalog(st.session_state.get(TAB1_ENZYMES) or [], {**by_name, **manual})}
+    options = [*by_name, *outside]
+    _restore("enzymes", options)
+    infos = {**by_name, **outside}
+    counts = cut_counts(record.sequence, circular, tuple(options)) if record is not None else None
+    _enzyme_table(infos, outside, list(st.session_state.get("enzymes") or []), counts)
+    selected = st.multiselect(
+        "Seçili enzimler", options, key="enzymes", placeholder="Enzim seçin",
+        help="Tablodaki işaretlerle aynı seçimdir; buradan da eklenip çıkarılabilir.",
+    )
+    _remember("enzymes", selected)
+    if catalog.missing_entries:
+        st.caption(f"Katalogda {len(catalog.missing_entries)} kayıt eksik veri: TODO: ekip kaynaktan dolduracak.")
+    if record is None:
+        st.caption("Kesim sayısı DNA girilince hesaplanır.")
+
+    fingerprint = digest_fingerprint(record.sequence if record else None, circular, selected)
+    if invalidate_if_changed(st.session_state, fingerprint):
+        st.info("Girdiler değişti; önceki kesim sonucu geçersiz sayıldı ve silindi.")
+    if st.button("Kesim analizi yap", type="primary", disabled=fingerprint is None, key="run_digest"):
         try:
-            catalog = load_catalog()
+            store_digest(st.session_state, digest(record.sequence, selected, circular), fingerprint)  # type: ignore[union-attr]
         except DigestTwinError as exc:
-            st.error(f"Enzim kataloğu yüklenemedi: {exc}")
-            return
-        by_name = {e.name: e for e in catalog.enzymes}
-        manual = {e.name: e for e in catalog.manual}  # selectable by hand only; not used by Module 02
-        outside = {**manual, **outside_catalog(st.session_state.get(TAB1_ENZYMES) or [], {**by_name, **manual})}
-        options = [*by_name, *outside]
-        _restore("enzymes", options)
-        infos = {**by_name, **outside}
-        counts = cut_counts(record.sequence, circular, tuple(options)) if record is not None else None
-        _enzyme_table(infos, outside, list(st.session_state.get("enzymes") or []), counts)
-        selected = st.multiselect(
-            "Seçili enzimler", options,
-            format_func=lambda n: _enzyme_label(by_name[n]) if n in by_name else _enzyme_label(outside[n]),
-            key="enzymes", placeholder="Enzim seçin",
-            help="Tablodaki işaretlerle aynı seçimdir; buradan da eklenip çıkarılabilir.",
-        )
-        _remember("enzymes", selected)
-        if catalog.missing_entries:
-            st.caption(f"Katalogda {len(catalog.missing_entries)} kayıt eksik veri: TODO: ekip kaynaktan dolduracak.")
-        if record is None:
-            st.caption("Kesim sayısı DNA girilince hesaplanır (—: DNA yok).")
-
-        fingerprint = digest_fingerprint(record.sequence if record else None, circular, selected)
-        if invalidate_if_changed(st.session_state, fingerprint):
-            st.info("Girdiler değişti; önceki kesim sonucu geçersiz sayıldı ve silindi.")
-        if st.button("Kesim analizi yap", type="primary", disabled=fingerprint is None, key="run_digest", width="stretch"):
-            try:
-                store_digest(st.session_state, digest(record.sequence, selected, circular), fingerprint)  # type: ignore[union-attr]
-            except DigestTwinError as exc:
-                st.error(str(exc))
-        if fingerprint is None:
-            st.caption("Analiz için geçerli bir DNA dizisi ve en az bir enzim gerekir.")
-        result = current_digest(st.session_state, fingerprint)
-        if result is None:
-            st.markdown("_Henüz hesaplanmadı._")
-        else:
-            _fragment_boxes(result)
-
-    if result is not None:
-        _show_result(result)
+            st.error(str(exc))
+    if fingerprint is None:
+        st.caption("Analiz için geçerli bir DNA dizisi ve en az bir enzim gerekir.")
+    result = current_digest(st.session_state, fingerprint)
+    if result is None:
+        st.markdown("_Henüz hesaplanmadı._")
+    else:
+        _show_result(result, topology)
     if record is not None:
-        with st.container(key="dt_card_dna_summary"):
-            st.subheader("DNA özeti", anchor=False)
-            _show_dna(record)
-    # The method note and limitations (METHOD_NOTE) are in the report.
+        st.subheader("DNA özeti", anchor=False)
+        _show_dna(record)
+    # The method note and limitations (METHOD_NOTE), the nucleotide counts and the map are in the report.
 
     if result is not None:
         lane_id = digest_lane_id(st.session_state)

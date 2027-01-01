@@ -157,3 +157,9 @@ def screen_table(at: AppTest, name: str) -> list[list[str]] | None:
         if cells:
             rows.append([_html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in cells])
     return rows
+
+
+def fragment_lengths(at: AppTest) -> list[int]:
+    """Fragment lengths (bp) of the Module 01 fragment table on screen, in table order."""
+    rows = screen_table(at, "fragments") or []
+    return [int(r[1].removesuffix(" bp")) for r in rows]

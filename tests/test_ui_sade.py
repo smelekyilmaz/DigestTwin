@@ -13,7 +13,7 @@ from digesttwin.compare.report import AUTHORS, MISSING, NO_NOTES, collect, secti
 from digesttwin.digest import digest
 from digesttwin.models import SequenceRecord
 from digesttwin.sequence_io import parse_input
-from tests.nav import open_module_01
+from tests.nav import fragment_lengths, open_module_01
 from ui import pdf_export
 from ui.sidebar import FOOTER_COPYRIGHT, FOOTER_NOTE
 from ui.tab1 import INPUT_FILE, INPUT_TEXT, TOPOLOGY_HINT, UPLOAD_RECORD
@@ -59,9 +59,9 @@ def test_pbad24_fasta_upload_hindiii_vspi_gives_3406_and_1136() -> None:
     at.multiselect(key="enzymes").select("HindIII").select("VspI").run(timeout=T)
     at.button(key="run_digest").click().run(timeout=T)
     assert not at.exception, [e.value for e in at.exception]
-    frags = at.dataframe[1].value
-    assert sorted(frags["Uzunluk (bp)"], reverse=True) == [3406, 1136]
-    assert sum(frags["Uzunluk (bp)"]) == len(record.sequence) == 4542
+    frags = fragment_lengths(at)  # arayuz-siyah: HTML fragment table
+    assert sorted(frags, reverse=True) == [3406, 1136]
+    assert sum(frags) == len(record.sequence) == 4542
     assert not at.expander  # restriction map and downloads moved to the report
 
 

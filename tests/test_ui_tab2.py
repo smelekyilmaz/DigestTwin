@@ -10,7 +10,7 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from tests.nav import goto_index, open_module_01
+from tests.nav import goto_index, open_module_01, screen_table
 
 from ui.tab2 import block_reason
 
@@ -49,20 +49,22 @@ def test_optimisation_end_to_end_and_setting_change_removes_result() -> None:
     assert not at.exception, [e.value for e in at.exception]
     # arayuz-sade: the method comparison left the screen (report); the score card and one search line stay
     assert not any("Yöntem" in df.value.columns for df in at.dataframe)
-    assert any("Bileşen" in df.value.columns for df in at.dataframe)
+    assert screen_table(at, "ga_card")  # arayuz-siyah: score card and top 5 are HTML tables
+    assert screen_table(at, "ga_top5")
     assert any("kombinasyonun" in c.value and "denenerek bulundu" in c.value for c in at.caption)
     assert "Henüz hesaplanmadı" not in _text(at)
 
     at.number_input(key="ga_seed").set_value(7).run(timeout=60)
-    assert not any("Bileşen" in df.value.columns for df in at.dataframe)
+    assert screen_table(at, "ga_card") is None
     assert "geçersiz sayıldı" in _text(at)
 
 
 def test_k_change_also_invalidates() -> None:
     at = _with_dna()
     at.button(key="run_ga").click().run(timeout=60)
+    assert screen_table(at, "ga_card") is not None
     at.number_input(key="ga_k").set_value(1).run(timeout=60)
-    assert len(at.dataframe) == 0
+    assert screen_table(at, "ga_card") is None
 
 
 def test_apply_updates_module_01_selection_and_invalidates_its_result() -> None:
@@ -70,7 +72,7 @@ def test_apply_updates_module_01_selection_and_invalidates_its_result() -> None:
     at.text_area(key="dna_text").input(SEQ).run(timeout=60)
     at.multiselect(key="enzymes").select("SmaI").run(timeout=60)
     at.button(key="run_digest").click().run(timeout=60)
-    assert len(at.dataframe) == 2
+    assert screen_table(at, "cuts") is not None
 
     at = _goto(at, 1)
     at.button(key="run_ga").click().run(timeout=60)
@@ -91,7 +93,7 @@ def test_result_survives_navigation() -> None:
     at.button(key="run_ga").click().run(timeout=60)
     at = _goto(_goto(at, 0), 1)
     assert at.number_input(key="ga_seed").value == 3
-    assert any("Bileşen" in df.value.columns for df in at.dataframe)  # arayuz-sade: score card
+    assert screen_table(at, "ga_card")  # score card still shown
 
 
 def test_invalid_range_shows_error() -> None:

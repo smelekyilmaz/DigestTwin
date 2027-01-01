@@ -9,7 +9,8 @@ from streamlit.testing.v1 import AppTest
 from digesttwin.demo import load_demo
 from digesttwin.digest import digest
 from scripts.make_demo import build
-from tests.nav import current_page, demo_text, enter_demo, goto, make_synthetic, module_menu_pages, open_module_01
+from tests.nav import (current_page, demo_text, enter_demo, fragment_lengths, goto, make_synthetic, module_menu_pages,
+                       open_module_01)
 from ui.sidebar import MODULES
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
@@ -64,7 +65,7 @@ def test_demo_dna_pasted_in_module_01_gives_the_hand_computed_fragments() -> Non
     assert not at.exception, [e.value for e in at.exception]
     assert at.multiselect(key="enzymes").value == ["XbaI", "SmaI"]
     at.button(key="run_digest").click().run(timeout=30)
-    assert list(at.dataframe[1].value["Uzunluk (bp)"]) == [250, 452, 698, 600]
+    assert fragment_lengths(at) == [250, 452, 698, 600]  # arayuz-siyah: HTML fragment table
     assert demo_text().startswith(">")
 
 
@@ -94,7 +95,7 @@ def test_demo_ga_steps_with_ten_enzyme_catalog() -> None:
     at.button(key="run_ga").click().run(timeout=120)
     assert not at.exception, [e.value for e in at.exception]
     metrics = {m.label: m.value for m in at.metric}
-    assert metrics["Önerilen kombinasyon (GA)"] == "XbaI + EcoRI" and metrics["Uygunluk puanı (0–1)"] == "0.95"
+    assert metrics["Önerilen enzimler"] == "XbaI + EcoRI" and metrics["Uygunluk puanı (0–1)"] == "0,95"
     goto(at, MODULES[2])  # 01 and GA lanes selected by default
     goto(at, MODULES[3])
     make_synthetic(at)

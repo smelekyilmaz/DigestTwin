@@ -227,6 +227,65 @@ table.dt-t tr:hover td {{ background: #ffffff05; }}
 @container (max-width: 70px) {{ .dt-seg .dt-l {{ display: none; }} .dt-seg .dt-n {{ display: inline; font-size: 13px; }} }}
 @container (max-width: 34px) {{ .dt-seg .dt-n {{ display: none; }} }}
 
+/* GA result area: recommended enzymes and score in large type */
+.st-key-dt_hl_ga [data-testid="stMetricValue"], .st-key-dt_hl_ga [data-testid="stMetricValue"] > div {{
+    font-size: clamp(32px, 3.4vw, 54px); font-weight: 700; letter-spacing: -.04em; color: {BIG}; line-height: 1.1;
+    white-space: normal; overflow-wrap: anywhere; }}
+
+/* DNA summary, uploaded file, panel header */
+.dt-nt {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin: 6px 0 4px; }}
+.dt-nt b {{ display: block; font-size: 27px; color: {TEXT}; letter-spacing: -.02em; white-space: nowrap; }}
+.dt-nt small {{ color: {MUTED}; font-size: 14px; }}
+.dt-up {{ border: 1px solid {PANEL_BORDER}; border-radius: 12px; padding: 12px 16px; background: {FIELD}; }}
+.dt-up b {{ display: block; color: {TEXT}; overflow-wrap: anywhere; }}
+.dt-up span {{ color: {MUTED}; font-size: 14px; }}
+.dt-head {{ display: flex; justify-content: space-between; align-items: baseline; gap: 8px 20px; flex-wrap: wrap; }}
+.dt-head b {{ font-size: 22px; color: {TEXT}; }}
+
+/* virtual gel (HTML; bands slide down from the wells) */
+.dt-gel {{ position: relative; background: #07060d; border: 1px solid {LINE}; border-radius: 14px; overflow: hidden; }}
+.dt-gl {{ position: absolute; top: 0; bottom: 0; }}
+.dt-gl > b {{ position: absolute; top: 12px; left: -40%; right: -40%; text-align: center; font-size: 13px;
+              color: {MUTED}; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.dt-gl::before {{ content: ""; position: absolute; left: 0; right: 0; top: calc(var(--well) - 12px); height: 10px;
+                  border: 1px solid #4a4263; border-radius: 3px; }}
+.dt-gb {{ position: absolute; left: 0; right: 0; height: 5px; border-radius: 3px; background: #ffb46b;
+          box-shadow: 0 0 10px #ff9d4a99; animation: dt-run 1.1s cubic-bezier(.2,.7,.3,1) both; }}
+.dt-gb-lad {{ background: #d9cff7; box-shadow: 0 0 8px #c2a5ff77; }}
+.dt-gb s {{ text-decoration: none; position: absolute; left: calc(100% + 6px); top: -8px; font-size: 12px;
+            color: {SOFT}; white-space: nowrap; }}
+.dt-gm {{ position: absolute; left: -30%; right: -30%; text-align: center; font-size: 12px; font-style: normal;
+          color: #ffbe5c; }}
+.dt-sim {{ position: absolute; right: 14px; bottom: 10px; font-size: 12px; letter-spacing: .14em; color: {MUTED};
+           font-weight: 700; }}
+@keyframes dt-run {{ from {{ top: var(--well); opacity: .5; }} }}
+
+/* comparison: big score and the two lanes side by side */
+.st-key-dt_score [data-testid="stMetricValue"], .st-key-dt_score [data-testid="stMetricValue"] > div {{
+    font-size: clamp(72px, 8vw, 120px); font-weight: 700; letter-spacing: -.05em; color: {BIG}; line-height: 1; }}
+.dt-scn {{ font-size: 96px; font-weight: 700; color: #8f89a8; line-height: 1.1; }}
+.dt-cat {{ font-size: 22px; font-weight: 700; color: {TEXT}; }}
+.st-key-dt_counts [data-testid="stMetricValue"] {{ font-size: 30px; color: {TEXT}; }}
+.st-key-dt_counts [data-testid="stMetricLabel"] p {{ color: {MUTED}; }}
+.dt-cap {{ display: grid; grid-template-columns: 1fr 80px 130px 1fr; font-size: 14px; color: {MUTED}; font-weight: 700;
+           text-align: center; margin-bottom: 6px; }}
+.dt-cmp {{ display: grid; grid-template-columns: 1fr 80px 130px 1fr; }}
+.dt-cmp-exp, .dt-cmp-obs {{ position: relative; background: #07060d; border: 1px solid {LINE}; border-radius: 10px; }}
+.dt-cmp-obs {{ overflow: visible; }}
+.dt-cmp-obs img {{ width: 100%; height: 100%; object-fit: fill; border-radius: 10px; opacity: .9; display: block; }}
+.dt-cmp-lines {{ width: 100%; height: 100%; }}
+.dt-cb, .dt-co {{ position: absolute; left: 12%; right: 12%; height: 5px; margin-top: -2px; border-radius: 3px; }}
+.dt-cb {{ background: #ffb46b; left: 52%; right: 8%; }}
+.dt-cb-miss {{ background: transparent; border: 2px dashed #ff9b9b; height: 7px; }}
+.dt-co {{ left: 0; right: 0; background: transparent; border: 2px solid {OK}; height: 8px; margin-top: -4px; }}
+.dt-co-extra {{ border: 2px dashed #ffbe5c; }}
+.dt-cb s, .dt-co s {{ text-decoration: none; position: absolute; top: -9px; font-size: 12px; white-space: nowrap;
+                      color: {SOFT}; }}
+.dt-cb s {{ right: calc(100% + 8px); }}
+.dt-co s {{ left: calc(100% + 6px); }}
+.dt-cb-miss s {{ color: #ff9b9b; }}
+.dt-co-extra s {{ color: #ffbe5c; }}
+
 /* footer: three columns and the bottom line, full width */
 .st-key-dt_footer {{ background: {FOOTER_BG}; {_bleed(FOOTER_BG)} position: relative; padding: 64px 0 0; }}
 .st-key-dt_footer::before {{
@@ -254,9 +313,6 @@ table.dt-t tr:hover td {{ background: #ffffff05; }}
 /* LEGACY: classes of screens not yet redrawn (removed as each page moves to the new layout) */
 .dt-cip {{ display: inline-block; background: #2f2350; color: #e4d8ff; border-radius: 7px; padding: 4px 11px;
            font-size: 0.85rem; font-weight: 600; margin: 0 6px 6px 0; }}
-.dt-sayi {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin: 0.3rem 0; }}
-.dt-sayi div {{ border: 1px solid {PANEL_BORDER}; border-radius: 12px; padding: 10px 14px; font-size: 0.85rem; color: {SOFT}; }}
-.dt-sayi strong {{ display: block; font-size: 1.4rem; color: {BIG}; white-space: nowrap; }}
 .dt-bilgi {{ border: 1px solid {PANEL_BORDER}; border-radius: 12px; padding: 12px 16px; color: {MUTED}; font-size: 0.95rem; }}
 .dt-th {{ color: #c6bcdf; font-weight: 700; font-size: 0.85rem; }}
 .dt-td {{ font-size: 0.92rem; color: {TEXT}; white-space: nowrap; }}
