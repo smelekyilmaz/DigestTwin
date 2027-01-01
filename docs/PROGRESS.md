@@ -1419,3 +1419,24 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   satırı ekrandan kalktı); yeni test: şerit başına tek satır. Hesap testleri değişmedi. 566 test geçti.
 - Kontrol: 100 / 99,2 / 52,6 / 100 / 81,3; pBAD24 sağ Şerit 2 = 100; VDR Şerit 7 0 / 99,8; BCO2 Şerit 8 0 / 74,1;
   GA 0,40 / 0,90. Altı sergi jeliyle 1366 ve 1920 genişlikte tarayıcıda bakıldı: yatay taşma yok, dış istek yok.
+
+### Son arayüz düzeltmeleri (arayuz-siyah, 2027-01-02) — yalnız görünüm ve metin
+
+- DNA ve enzimler: 6'dan fazla parçada büyük yazı "N parça", altında aynı boylar gruplu liste ("500 × 5"); çubuğun
+  "Küçük parçalar" satırı bu durumda gösterilmez.
+- Enzim kombinasyonu: "4 parça, hepsi görünür" / "N parça, M tanesi görünür".
+- Sanal jel: bantlar beyaz-mor (turuncu kalktı), merdiven soluk mor; aynı boydaki parçalar "500 bp × 5"; şerit adları
+  "Seçimin: …" ve "Öneri: …" (seçim kutusunda da; anahtarlar aynı); kayan etiketler ince çizgiyle bandına bağlanır,
+  bant yerleri değişmez; kısa sarı not, uzun sınırlılık metni raporda.
+- Gerçek jel: doygun bant uyarısı kısa ("N bant fotoğrafta çok parlak; …", sayı analizden); 'Doygun' sütunu ifadesi
+  yalnız raporda. Kayıtlı eşleme ve bulunan merdiven bantları tek kutuda.
+- Karşılaştırma: kural çıkmadığında metin duruma göre (en az bir eşleşme: "Kalan fark için bilinen bir neden
+  bulunamadı. …"; hiç eşleşme yok: "Bilinen bir neden bulunamadı. …"); bu iki durumda kutu nötr, yeşil yalnız fark
+  yokken. Ekran ve rapor aynı metni kullanır (`report.expert_message`). K8a ekranda kısa, kural kodu/sınırlılık/kaynak
+  raporda.
+- Belgeler: README adım adları ekranla aynı; DEMO.md yeni ekrana göre (düğme ve bölüm adları).
+- Testler: `tests/test_ui_tab3.py` kısa sarı notu, `tests/test_exhibit_gels.py` tek birleşik kutuyu denetler (arayüz
+  metni değiştiği için). Hesap testleri değişmedi. 566 test geçti.
+- Kontrol: 100 / 99,2 / 52,6 / 100 / 81,3; pBAD24 sağ Şerit 2 = 100; VDR Şerit 7 0 / 99,8; BCO2 Şerit 8 0 / 74,1;
+  GA 0,40 / 0,90. pBAD24, pHAPE HindIII ve pHAPE BamHI ile 5 sekme 1366 ve 1920'de açıldı; yatay taşma yok, dış istek
+  yok; üç PDF rapor indirilip kontrol edildi.

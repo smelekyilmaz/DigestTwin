@@ -13,7 +13,6 @@ import streamlit as st
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.gel.ladders import load_ladders
 from digesttwin.gel.virtual_gel import (
-    LIMITATION_NOTE,
     SOURCE_LADDER,
     screen_visual,
     GelResult,
@@ -164,8 +163,27 @@ LABEL_GAP_PX = 13     # band labels (12 px text) at least this far apart
 RERUN_KEY = "p_gel_run"  # "Jeli yeniden çalıştır": counter in the gel's HTML, a new value replays the animation
 
 
+SCREEN_NOTE = "Bu teorik bir çizimdir; voltaj, süre, agaroz ve DNA miktarı hesaba katılmaz."  # long note: report
+LEADER_PX = 14  # room between a band and its label for the thin line to a moved label
+
+
 def _band_label(members: tuple[int, ...], ladder: bool) -> str:
-    return " + ".join(str(m) for m in members) + ("" if ladder else " bp")
+    """"500 bp × 5" for equal co-migrating fragments, "979 + 943 bp" for different ones; ladder: the number only."""
+    if ladder:
+        return " + ".join(str(m) for m in members)
+    if len(members) > 1 and len(set(members)) == 1:
+        return f"{members[0]} bp × {len(members)}"
+    return " + ".join(str(m) for m in members) + " bp"
+
+
+def _leader(shift: float) -> str:
+    """Thin line from the band's right end to its moved label (``shift`` px below the band; negative = above)."""
+    if abs(shift) <= 1.5:
+        return ""
+    top, h = min(0.0, shift), abs(shift)
+    y0, y1 = (h, 0.0) if shift < 0 else (0.0, h)
+    return (f'<svg class="dt-gld" style="top:{top + 2.5:.1f}px;height:{h + 1:.1f}px" width="{LEADER_PX}" '
+            f'viewBox="0 0 {LEADER_PX} {h + 1:.1f}"><path d="M0 {y0 + 0.5:.1f}L{LEADER_PX} {y1 + 0.5:.1f}"/></svg>')
 
 
 def gel_html(result: GelResult, run: int = 0) -> str:
@@ -184,7 +202,7 @@ def gel_html(result: GelResult, run: int = 0) -> str:
         rows = spread_labels(tops, LABEL_GAP_PX, lo=0.0, hi=GEL_TOP_PX + GEL_HEIGHT_PX + 30)
         bands = "".join(
             f'<span class="dt-gb{" dt-gb-lad" if ladder else ""}" style="top:{top:.1f}px;'
-            f'animation-delay:{0.05 * j:.2f}s"><s style="top:{row - top - 8:.1f}px">'
+            f'animation-delay:{0.05 * j:.2f}s">{_leader(row - top)}<s style="top:{row - top - 8:.1f}px">'
             f'{html.escape(_band_label(band.members, ladder))}</s></span>'
             for j, (band, top, row) in enumerate(zip(lay.bands, tops, rows)))
         marks = ""
@@ -226,7 +244,7 @@ def render() -> None:
         ladders = load_ladders()
         base_fit = load_fitness_config()  # base value only; Module 02 temporary settings do not apply
     except DigestTwinError as exc:
-        st.warning(LIMITATION_NOTE)
+        st.warning(SCREEN_NOTE)
         st.error(str(exc))
         return
     visible_range = (base_fit.min_bp, base_fit.max_bp)
@@ -272,7 +290,7 @@ def render() -> None:
     invalidate_result(st.session_state, GEL, fp)
 
     with note_box:
-        st.warning(LIMITATION_NOTE)  # always visible (CLAUDE.md: the virtual gel is a model)
+        st.warning(SCREEN_NOTE)  # always visible (CLAUDE.md: the virtual gel is a model)
     if fp is None:
         with gel_box:
             st.markdown("_Henüz hesaplanmadı._")

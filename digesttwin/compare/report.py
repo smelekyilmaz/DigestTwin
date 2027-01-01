@@ -39,6 +39,9 @@ EXPERT_NOTE = "Olası açıklamalardır; kesin tanı değildir."
 NO_DIFFERENCE = "Belirgin bir fark bulunmadı; açıklama gerekmiyor."
 # shown instead of the rule engine's NONE_FIRED (a difference exists, but no rule explains it); wording only
 NO_KNOWN_CAUSE = "Bilinen bir neden bulunamadı. DNA'yı ve enzimi kontrol edin."
+# the same, when at least one band matched (only the rest differs); wording only
+NO_KNOWN_CAUSE_PARTIAL = ("Kalan fark için bilinen bir neden bulunamadı. Bant soluk kalmış olabilir; jeli gözle "
+                          "kontrol edin.")
 TECHNICAL = "Teknik ayrıntılar"
 LIMITATIONS = (
     "Kesim simülasyonu: metilasyon, yıldız aktivitesi, kısmi kesim ve tampon uyumu modellenmez.",
@@ -67,13 +70,16 @@ CONFIG_NOTE = ("Ayarlar: config/fitness.yaml, config/gel.yaml, config/image.yaml
 
 def expert_message(outcome: Outcome) -> str | None:
     """Message above the expert explanations: no rule fired and no missing or extra band -> NO_DIFFERENCE; no rule
-    fired although bands differ -> NO_KNOWN_CAUSE (plain wording of the rule engine's NONE_FIRED)."""
+    fired although bands differ -> NO_KNOWN_CAUSE_PARTIAL when at least one band matched, otherwise NO_KNOWN_CAUSE
+    (plain wording of the rule engine's NONE_FIRED). Screen and report use this same text."""
     ex, m = outcome.expert, outcome.match
     if ex is None:
         return None
     if not ex.explanations and m is not None and not m.missing and not m.extra:
         return NO_DIFFERENCE
-    return NO_KNOWN_CAUSE if ex.message == NONE_FIRED else ex.message
+    if ex.message == NONE_FIRED:
+        return NO_KNOWN_CAUSE_PARTIAL if m is not None and m.pairs else NO_KNOWN_CAUSE
+    return ex.message
 
 
 LITERATURE_LABEL = "literatür (yayımlanmış makale)"

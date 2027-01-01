@@ -232,7 +232,13 @@ def _apply_combo(combo: tuple[str, ...]) -> None:
     st.session_state["ga_applied"] = list(combo)
 
 
-def fragment_bar(fragments: tuple[int, ...] | list[int], visible: tuple[int, ...] | list[int]) -> str:
+def visible_line(total: int, visible: int) -> str:
+    """"4 parça, hepsi görünür" or "5 parça, 3 tanesi görünür"."""
+    return f"{total} parça, hepsi görünür" if visible == total else f"{total} parça, {visible} tanesi görünür"
+
+
+def fragment_bar(fragments: tuple[int, ...] | list[int], visible: tuple[int, ...] | list[int],
+                 legend: bool = True) -> str:
     """Bar with one segment per fragment, widths proportional to the length. A narrow segment shows the number
     without "bp"; a still narrower one shows nothing (CSS container queries), so text never spills; the full list is
     in the title and in the caption under the bar."""
@@ -246,7 +252,7 @@ def fragment_bar(fragments: tuple[int, ...] | list[int], visible: tuple[int, ...
     # segments under SMALL_SEGMENT of the bar are too narrow for their number: they are named under the bar
     small = [bp for bp in fragments if bp / total < SMALL_SEGMENT]
     legend = (f'<div class="dt-bar-small">Küçük parçalar: {" · ".join(str(bp) for bp in sorted(small))} bp</div>'
-              if small else "")
+              if small and legend else "")
     return f'<div class="dt-bar">{"".join(parts)}</div>{legend}'
 
 
@@ -260,7 +266,7 @@ def _show_result(res: ComparisonResult, cfg: FitnessConfig) -> None:
             st.caption(search_summary(res))
         with right:
             with st.container(horizontal=True, vertical_alignment="bottom"):
-                st.html(f'<span class="dt-small">{len(best.fragments)} parça · görünür {len(best.visible)}</span>',
+                st.html(f'<span class="dt-small">{visible_line(len(best.fragments), len(best.visible))}</span>',
                         width="content")
                 st.space("stretch")
                 st.metric(SCORE_LABEL, score(best.total), width="content",

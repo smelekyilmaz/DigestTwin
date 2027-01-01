@@ -59,6 +59,11 @@ def _note(no_cut: bool, circular: bool) -> str | None:
     return NOTE_UNCUT_CIRCULAR if (no_cut and circular) else None
 
 
+# lane names on the virtual gel and in its lane picker (the lane ids/keys do not change)
+DIGEST_LANE_PREFIX = "Seçimin: "
+GA_LANE_PREFIX = "Öneri: "
+
+
 def build_candidates(state: MutableMapping[str, Any]) -> dict[str, LaneCandidate]:
     """Lanes available for the gel, from valid results only."""
     invalidate_dna_dependents(state)
@@ -71,7 +76,7 @@ def build_candidates(state: MutableMapping[str, Any]) -> dict[str, LaneCandidate
         enz = tuple(digest.enzymes)
         out[f"digest:{fp[:12]}"] = LaneCandidate(
             f"digest:{fp[:12]}",
-            Lane(f"01: {' + '.join(enz)}", tuple(digest.fragment_lengths), SOURCE_DIGEST, enz,
+            Lane(f"{DIGEST_LANE_PREFIX}{' + '.join(enz)}", tuple(digest.fragment_lengths), SOURCE_DIGEST, enz,
                  _note(not digest.cut_sites, digest.circular)),
             True,
         )
@@ -81,7 +86,7 @@ def build_candidates(state: MutableMapping[str, Any]) -> dict[str, LaneCandidate
         best = res.ga.best
         out[f"ga:{ga_fp[:12]}:best"] = LaneCandidate(
             f"ga:{ga_fp[:12]}:best",
-            Lane(f"GA: {' + '.join(best.combo)}", tuple(best.fragments), SOURCE_GA, best.combo, _note(best.no_cut, circular)),
+            Lane(f"{GA_LANE_PREFIX}{' + '.join(best.combo)}", tuple(best.fragments), SOURCE_GA, best.combo, _note(best.no_cut, circular)),
             True,
         )
         for i, alt in enumerate(getattr(res, "alternative_results", []) or [], start=1):

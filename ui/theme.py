@@ -241,6 +241,9 @@ table.dt-t tr:hover td {{ background: #ffffff05; }}
 @container (max-width: 70px) {{ .dt-seg .dt-l {{ display: none; }} .dt-seg .dt-n {{ display: inline; font-size: 13px; }} }}
 @container (max-width: 34px) {{ .dt-seg .dt-n {{ display: none; }} }}
 .dt-bar-small {{ color: {SOFT}; font-size: 14px; margin-top: 6px; }}
+.dt-neutral {{ background: #1b1829; border: 1px solid {LINE}; border-radius: 10px; padding: 14px 16px;
+               color: {TEXT}; font-size: 1rem; line-height: 1.5; }}
+.dt-mid {{ font-size: 20px; font-weight: 600; color: {TEXT}; line-height: 1.45; margin: 4px 0 8px; }}
 
 /* GA result area: recommended enzymes and score in large type */
 .st-key-dt_hl_ga [data-testid="stMetricValue"], .st-key-dt_hl_ga [data-testid="stMetricValue"] > div {{
@@ -264,11 +267,13 @@ table.dt-t tr:hover td {{ background: #ffffff05; }}
               color: {MUTED}; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .dt-gl::before {{ content: ""; position: absolute; left: 0; right: 0; top: calc(var(--well) - 12px); height: 10px;
                   border: 1px solid #4a4263; border-radius: 3px; }}
-.dt-gb {{ position: absolute; left: 0; right: 0; height: 5px; border-radius: 3px; background: #ffb46b;
-          box-shadow: 0 0 10px #ff9d4a99; animation: dt-run 1.1s cubic-bezier(.2,.7,.3,1) both; }}
-.dt-gb-lad {{ background: #d9cff7; box-shadow: 0 0 8px #c2a5ff77; }}
-.dt-gb s {{ text-decoration: none; position: absolute; left: calc(100% + 6px); top: -8px; font-size: 12px;
+.dt-gb {{ position: absolute; left: 0; right: 0; height: 5px; border-radius: 3px; background: #e4dcff;
+          box-shadow: 0 0 10px #b89cff99, 0 0 2px #ffffff; animation: dt-run 1.1s cubic-bezier(.2,.7,.3,1) both; }}
+.dt-gb-lad {{ background: #a59cc4; box-shadow: 0 0 6px #8f7fc455; }}
+.dt-gb s {{ text-decoration: none; position: absolute; left: calc(100% + 16px); top: -8px; font-size: 12px;
             color: {SOFT}; white-space: nowrap; }}
+.dt-gld {{ position: absolute; left: 100%; overflow: visible; }}
+.dt-gld path {{ stroke: #8d86a8; stroke-width: 1; fill: none; }}
 .dt-gm {{ position: absolute; left: -30%; right: -30%; text-align: center; font-size: 12px; font-style: normal;
           color: #ffbe5c; }}
 .dt-sim {{ position: absolute; right: 14px; bottom: 10px; font-size: 12px; letter-spacing: .14em; color: {MUTED};

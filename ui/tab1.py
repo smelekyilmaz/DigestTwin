@@ -55,6 +55,7 @@ TOPOLOGY_HINT = "Plazmitler halkasal, PCR ürünleri doğrusaldır."
 SEARCH_KEY = "enz_search"
 PICK_PREFIX = "enz_pick_"  # row checkboxes of the enzyme table (mirror of the "enzymes" selection)
 MAX_SUMMARY_GROUPS = 6  # result line: at most this many fragment sizes, the rest are counted ("+ 4 parça")
+MAX_LISTED_FRAGMENTS = 6  # more fragments than this: big "22 parça" and the grouped sizes in a smaller line
 POSITION_NOTE = "Konum: kesimden önceki son baz (1 tabanlı); kesim bu baz ile sonraki baz arasındadır."
 
 # Persistent (non-widget) copies of Module 01 inputs; see _restore().
@@ -251,6 +252,13 @@ def fragment_rows(result: DigestResult) -> list[list[str]]:
     return [[f"{f.start} → {f.end}", f"{f.length} bp"] for f in result.fragments]
 
 
+def grouped_sizes(lengths: list[int] | tuple[int, ...]) -> str:
+    """All fragment sizes, largest first, equal sizes grouped: "1151 · 1004 · 500 × 5 · 100 × 5 bp"."""
+    groups = sorted(Counter(lengths).items(), key=lambda kv: -kv[0])
+    # no-break spaces: "500 × 5" and the closing "bp" never split across lines
+    return " · ".join(f"{bp}\u00a0×\u00a0{n}" if n > 1 else str(bp) for bp, n in groups) + "\u00a0bp"
+
+
 def fragment_summary(lengths: list[int] | tuple[int, ...], limit: int = MAX_SUMMARY_GROUPS) -> str:
     """Fragment sizes for the result line, largest first; equal sizes grouped ("500 bp × 5"). Without repeats:
     "3406 + 1136 bp". More than ``limit`` sizes: the rest are counted."""
@@ -340,10 +348,14 @@ def _show_result(result: DigestResult, topology: str) -> None:
     total = sum(lengths)
     with st.container(key="dt_hl_digest"):
         left, right = st.columns([1, 1.35], gap="large", vertical_alignment="center")
-        left.html(f'<span class="dt-small">Parçalar</span><div class="dt-big">{fragment_summary(lengths)}</div>'
+        many = len(lengths) > MAX_LISTED_FRAGMENTS  # many fragments: count big, grouped sizes below
+        big = f"{len(lengths)} parça" if many else fragment_summary(lengths)
+        sizes = f'<div class="dt-mid">{grouped_sizes(lengths)}</div>' if many else ""
+        left.html(f'<span class="dt-small">Parçalar</span><div class="dt-big">{big}</div>{sizes}'
                   f'<span class="dt-small">{html.escape(result_line(result, topology))}</span>')
         if lengths:
-            right.html(fragment_bar(sorted(lengths, reverse=True), lengths))
+            # grouped sizes are already listed on the left: the bar does not repeat them
+            right.html(fragment_bar(sorted(lengths, reverse=True), lengths, legend=not many))
         else:
             right.html('<span class="dt-small">Halkasal DNA kesilmedi: jelde kesilmemiş plazmit görülür.</span>')
     if result.total_ok is False:

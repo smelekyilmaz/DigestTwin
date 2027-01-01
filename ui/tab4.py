@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 import math
+import re
 from dataclasses import asdict, replace
 
 import cv2
@@ -60,7 +61,10 @@ INVERT_KEY = "gel4_invert"
 DARK_BANDS_KEY = "gel4_dark_bands"  # checkbox under the gel: same value as INVERT_KEY == "on"
 DARK_BANDS_LABEL = "Bantlar koyu renkli (beyaz zemin)"
 EXHIBIT_APPLIED = "gel4_exhibit_applied"  # SHA-256 of the image whose saved ladder settings were filled in
-EXHIBIT_NOTE = "Bu jel için kayıtlı merdiven eşlemesi kullanıldı. Bantlar ve puan şimdi hesaplandı."
+EXHIBIT_LEAD = "Bu jel için kayıtlı merdiven eşlemesi kullanıldı"
+EXHIBIT_NOTE = f"{EXHIBIT_LEAD}. Bantlar ve puan şimdi hesaplandı."
+# screen wording of the analysis' saturation warning (the full text, with the table column, stays in the report)
+SATURATED_RE = re.compile(r"^(\d+) bant doygun ")
 FAINT_NOTE = "Merdiven otomatik eşlendi ama bir bant çok silik, eşlemeyi kontrol et."
 DARK_BANDS_HINT = "Bu fotoğrafta bantlar koyu, zemin açık mı? Öyleyse 'Bantlar koyu renkli' kutusunu işaretle."
 MODULE_NOTE = (
@@ -619,6 +623,24 @@ def mapping_done_note(ladder: Ladder, mapping: list[tuple[float, int | None]] | 
     return note
 
 
+def exhibit_done_note(ladder: Ladder, mapping: list[tuple[float, int | None]]) -> str:
+    """One box for the saved exhibition mapping and the ladder bands it mapped (instead of two boxes)."""
+    bps = [bp for _, bp in mapping if bp is not None]
+    note = (f"{EXHIBIT_LEAD}: model, merdivenin {len(ladder.bands_bp)} bandından {accusative(len(bps))} buldu "
+            f"({max(bps)}–{min(bps)} bp). Bantlar ve puan şimdi hesaplandı.")
+    unmapped = len(mapping) - len(bps)
+    if unmapped:
+        note += f" {unmapped} leke merdiven bandı sayılmadı (kayıtlı eşlemede 'eşleme yok')."
+    return note
+
+
+def screen_warning(warning: str) -> str:
+    """Short screen text for an analysis warning: the saturation warning becomes "1 bant fotoğrafta çok parlak; ..."
+    (the count comes from the analysis); every other warning is shown as it is."""
+    m = SATURATED_RE.match(warning)
+    return f"{m.group(1)} bant fotoğrafta çok parlak; boyu tam güvenilir olmayabilir." if m else warning
+
+
 def _mapping_editor(ladder: Ladder, ladder_ys: list[float], base: str,
                     initial: list[dict] | None = None) -> list[tuple[float, int | None]]:
     auto_rows = initial if initial is not None else [{"y (px)": round(y, 2), "bp": NO_MAP} for y in sorted(ladder_ys)]
@@ -778,7 +800,7 @@ def _calibration_card(analysis: RealGelAnalysis, ladder: Ladder | None, done: st
         if faint:
             st.warning(f"{FAINT_NOTE} Kalibrasyon {lo}–{hi} bp; eşlemeyi {SETTINGS_HINT} ile kontrol edin.")
         if done:
-            st.info(done)
+            st.info(done, icon=":material/bookmark:" if done.startswith(EXHIBIT_LEAD) else None)
         if analysis.calibration.loo_failed:
             st.warning(f"LOO: {analysis.calibration.loo_failed} iç merdiven bandında Southern uyumu kararsız; "
                        "ortalamaya katılmadı.")
@@ -821,11 +843,12 @@ def saved_in_use(saved_rows: list[dict], mapping: list[tuple[float, int | None]]
     return [(float(r["y (px)"]), None if r["bp"] == NO_MAP else int(r["bp"])) for r in saved_rows] == mapping
 
 
-def _exhibit_note(notes, in_use: bool, skipped: list[tuple[float, int | None]]) -> None:
-    """Say that the saved mapping is in use (or was changed by hand) and list the saved values that were skipped."""
+def _exhibit_note(notes, in_use: bool, skipped: list[tuple[float, int | None]], changed: bool = False) -> None:
+    """Say that the saved mapping is in use (or was changed by hand) and list the saved values that were skipped.
+    ``in_use`` False and ``changed`` False: the combined box (exhibit_done_note) already says it."""
     if in_use:
         notes.info(EXHIBIT_NOTE, icon=":material/bookmark:")
-    else:
+    elif changed:
         notes.caption("Kayıtlı merdiven eşlemesi bu jel için elle değiştirildi.")
     if skipped:
         text = ", ".join(f"y {y:.2f} px → {'yok' if bp is None else f'{bp} bp'}" for y, bp in skipped)
@@ -958,14 +981,16 @@ def render() -> None:
                                           saved_rows)
                 analysis = analyse(mapping=mapping, **common)
                 saved = saved_rows is not None and saved_in_use(saved_rows, mapping)
-                if saved_rows is not None:
-                    _exhibit_note(notes, saved, skipped)
                 if needs:  # counts differ: red until the mapping is complete and the calibration is made
                     done = mapping_done_note(ladder, mapping, analysis, saved)
                     if not done:
                         notes.error(count_note + f" Eşlemeyi {SETTINGS_HINT} ile yapın.")
+                    elif saved:  # saved mapping + ladder bands found: one box instead of two
+                        done = exhibit_done_note(ladder, mapping)
+                if saved_rows is not None:
+                    _exhibit_note(notes, saved and not done, skipped, changed=not saved)
     for warning in analysis.warnings:
-        notes.warning(warning)
+        notes.warning(screen_warning(warning))
 
     fp = payload_fingerprint([img.sha256, asdict(settings), [asdict(lane) for lane in lanes],
                               [(b.lane, round(b.y, 2), b.manual) for b in bands], ladder.name if ladder else None,

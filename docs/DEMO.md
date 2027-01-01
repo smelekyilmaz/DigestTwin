@@ -14,12 +14,16 @@ Başlangıç sayfasında **Yeni deney başlat →**.
 1. Girdi yöntemi **FASTA dosyası** → `pBAD24_X81837.1.fasta` yükleyin (4 542 bp).
 2. DNA yapısı **Halkasal**; enzimler **HindIII + VspI**.
 3. **Kesim analizi yap** → 2 kesim, 2 parça: **3 406 + 1 136 bp** (toplam 4 542 bp). Restriksiyon haritası ekranda değil, 5. adımdaki raporda yer alır.
+   Parça sayısı 6'dan fazlaysa ekranda büyük yazıyla yalnız parça sayısı ("22 parça") ve altında aynı boylar
+   gruplanmış liste çıkar (ör. "500 × 5").
+4. Alttaki ana düğme **Enzim kombinasyonuna geç →**; **Sanal jele geç →** ikincildir.
    - Anlatım: "Halkasal DNA'da n kesim n parça verir; parçaların toplamı her zaman DNA uzunluğuna eşittir."
 
 ## 2 · Enzim kombinasyonu
 
-4. **Kombinasyonu ara** → genetik algoritma önerisi **EcoRI, fitness 0,40**; ekranda "175 kombinasyonun 66'sı
-   denenerek bulundu; tam aramayla doğrulandı."
+5. **Kombinasyonu ara** → genetik algoritma önerisi **EcoRI, uygunluk puanı 0,40**; ekranda kaç kombinasyon
+   denendiği ("175 kombinasyonun … denenerek bulundu; tam aramayla doğrulandı.") ve parça satırı ("1 parça, hepsi
+   görünür" ya da "N parça, M tanesi görünür") yazar.
    - Anlatım: "10 enzim / en fazla 3 seçim = 175 kombinasyon; bu ölçekte tam arama da kesin cevabı verir. GA'nın
      her durumda üstün olduğunu iddia etmiyoruz; değeri büyük kataloglarda (40 enzim / ≤5 = 760 098 kombinasyon)."
    - **"Önerilen kombinasyonu uygula" düğmesine basmayın**: 1. adımın enzim seçimini değiştirir ve 1. adımın sonucu
@@ -27,25 +31,32 @@ Başlangıç sayfasında **Yeni deney başlat →**.
 
 ## 3 · Sanal jel
 
-5. Jel kendiliğinden çizilir. Ekrandaki model sınırlılığı notunu gösterin: agaroz %, voltaj, süre, DNA miktarı,
-   süper sarmal form ve bant yoğunluğu modellenmez.
-   - Anlatım: "Bant konumu d = a − b·log10(bp) göç modelinden gelir." (Formül ekranda yazmaz; raporda ve
-     **Parametreler JSON** indirmesinde yer alır.)
+6. Jel kendiliğinden çizilir. Şeritler: merdiven, **Seçimin: HindIII + VspI** (1. adım) ve **Öneri: EcoRI**
+   (2. adım); aynı adlar **Şeritler** seçim kutusunda da görünür. Bantlar beyaz-mor; aynı boydaki parçalar
+   "500 bp × 5" diye yazılır, yakın etiketler aralanıp ince çizgiyle bandına bağlanır. Sarı kısa notu gösterin:
+   "Bu teorik bir çizimdir; voltaj, süre, agaroz ve DNA miktarı hesaba katılmaz." (Uzun sınırlılık metni raporda.)
+   - Anlatım: "Bant konumu d = a − b·log10(bp) göç modelinden gelir." (Formül ekranda yazmaz; raporda yer alır.
+     Ekrandaki indirme: **Jel görüntüsünü indir**.)
 
 ## 4 · Gerçek jel analizi
 
-6. `pbad24_sol_kirpilmis.png` yükleyin. Bant tespiti **DigestTwin V16.1 (U-Net++)** ile yapılır (model dosyası
-   yoksa ekranda kullanılan yedek yöntem yazar). Bu jel için kayıtlı merdiven eşlemesi kendiliğinden gelir:
-   merdiven **SM0311**, merdiven şeridi **Şerit 6**, kalibrasyon aralığı **750–10 000 bp**.
+7. **Gerçek jel analizine geç →** ile gelin ve `pbad24_sol_kirpilmis.png` yükleyin. Bant tespiti
+   **DigestTwin V16.1 (U-Net++)** ile yapılır (model dosyası yoksa ekranda kullanılan yedek yöntem yazar). Bu jel
+   için kayıtlı merdiven eşlemesi kendiliğinden gelir: merdiven **SM0311**, merdiven şeridi **Şerit 6**,
+   kalibrasyon aralığı **750–10 000 bp**. Kayıtlı eşleme ve bulunan merdiven bantları tek kutuda yazar.
+   **Bulunan bantlar** tablosunda her şerit tek satırdır (Şerit | Bant sayısı | Boylar); merdiven satırları,
+   olasılık eşiği ve piksel ayrıntıları raporda. Sonra **Karşılaştırmaya gönder →**.
    - Anlatım: "Bu jelde merdiven bantlarının bp eşlemesi elle yapılıp kaydedildi; aralık dışındaki tahminleri
      güvenilir ölçüm saymıyoruz."
 
 ## 5 · Karşılaştırma
 
-7. Beklenen kaynak: **HindIII + VspI**; gözlenen şerit **Şerit 2** → **2 eşleşen, 0 eksik, 0 fazla,
-   uyum puanı 100,0**. Eşleştirme tablosunu, **Puan ayrıntıları ve puan nasıl hesaplandı?** bölümünü (bulanık
-   mantık) ve **Olası nedenler** bölümünü (uzman sistem) gösterin.
-8. İsteğe bağlı **Notlar** kutusuna bir not yazın; **Raporu indir (PDF)** (Microsoft Edge gerekir) veya
+8. **Beklenen**: **HindIII + VspI**; **Jeldeki şerit**: **Şerit 2** → **2 eşleşen, 0 eksik, 0 fazla,
+   uyum puanı 100**. Beklenen ve gerçek şeridi yan yana, eşleştirme tablosunu ve **Olası nedenler** bölümünü
+   (uzman sistem) gösterin. Fark yoksa kutu yeşildir; fark olup bilinen bir neden yoksa kutu nötrdür (bir bant
+   eşleştiyse "Kalan fark için bilinen bir neden bulunamadı…", hiç eşleşme yoksa "Bilinen bir neden bulunamadı.
+   DNA'yı ve enzimi kontrol edin."). Puanın nasıl hesaplandığı (bulanık mantık) raporda.
+9. İsteğe bağlı **Notlar** kutusuna bir not yazın; **Raporu indir (PDF)** (Microsoft Edge gerekir) veya
    **Raporu indir (HTML)**. Not raporun "Notlar" bölümünde görünür; restriksiyon haritası da raporda.
 
 ## Kanıt: aynı şerit, iki farklı DNA (VDR Şerit 7)

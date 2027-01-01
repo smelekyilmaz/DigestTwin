@@ -24,10 +24,16 @@ from digesttwin.image.lanes import LaneBox
 from digesttwin.image.settings import load_image_config
 from tests.nav import goto_index
 from ui.session import REALGEL
-from ui.tab4 import EXHIBIT_NOTE, FAINT_NOTE, IMAGE_KEY, INVERT_KEY
+from ui.tab4 import EXHIBIT_LEAD, FAINT_NOTE, IMAGE_KEY, INVERT_KEY
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 T = 300  # the model run in AppTest can be slow
+
+
+def _exhibit_box(at) -> bool:
+    """2027-01-02: the saved-mapping note and the "ladder bands found" note are one box on screen (it starts
+    with EXHIBIT_LEAD); exactly one such box."""
+    return sum(i.value.startswith(EXHIBIT_LEAD) for i in at.info) == 1
 
 
 def _band(y: float, area: float, lane: int = 0) -> DetectedBand:
@@ -157,7 +163,7 @@ def test_bco2_saved_mapping_applied_and_auto_mapping_warns() -> None:
     analysis = at.session_state[f"{REALGEL}_result"]
     assert at.selectbox(key="gel4_ladder").value == "Takara DL2000 (2000-100 arası)"
     assert analysis.lanes[analysis.ladder_lane].name == "Şerit 1"
-    assert EXHIBIT_NOTE in [i.value for i in at.info]
+    assert _exhibit_box(at)
     assert [bp for _, bp in analysis.calibration.points] == [2000, 1000, 750, 500, 250]  # the faint spot is unmapped
     assert not any(FAINT_NOTE in w.value for w in at.warning)
     at.checkbox(key="gel4_manual_map").uncheck().run(timeout=T)  # the user goes back to the automatic mapping
@@ -172,7 +178,7 @@ def test_phape_hindiii_saved_mapping_ticks_dark_bands() -> None:
     analysis = at.session_state[f"{REALGEL}_result"]
     assert at.session_state[INVERT_KEY] == "on"
     assert [bp for _, bp in analysis.calibration.points] == [1500, 1000, 900, 800, 700, 600, 500, 400, 300, 200]
-    assert EXHIBIT_NOTE in [i.value for i in at.info]
+    assert _exhibit_box(at)
 
 
 def test_akr1c3_saved_mapping_applied_without_the_1000_bp_band() -> None:
@@ -180,7 +186,7 @@ def test_akr1c3_saved_mapping_applied_without_the_1000_bp_band() -> None:
     analysis = at.session_state[f"{REALGEL}_result"]
     assert at.selectbox(key="gel4_ladder").value == "100 bp merdiven, markası yazılmamış (1000-100 arası)"
     assert analysis.lanes[analysis.ladder_lane].name == "Şerit 1"
-    assert EXHIBIT_NOTE in [i.value for i in at.info]
+    assert _exhibit_box(at)
     assert [bp for _, bp in analysis.calibration.points] == [900, 800, 700, 600, 500, 400, 300, 200, 100]
     assert len(analysis.lane_bands(analysis.ladder_lane)) == 9  # no band added
 
@@ -201,7 +207,7 @@ def test_lambda_saved_mapping_applied_without_added_bands() -> None:
     assert analysis.lanes[analysis.ladder_lane].name == "Şerit 10"
     assert [bp for _, bp in analysis.calibration.points] == LAMBDA_BPS
     assert len(analysis.lane_bands(analysis.ladder_lane)) == 16  # no band added
-    assert EXHIBIT_NOTE in [i.value for i in at.info] and not at.error
+    assert _exhibit_box(at) and not at.error
 
 
 PBAD_RIGHT_BPS = [10000, 8000, 6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1000, 750]
@@ -226,4 +232,4 @@ def test_pbad24_right_half_uploaded_gets_the_saved_mapping() -> None:
     assert at.selectbox(key="gel4_ladder").value == "Thermo Scientific GeneRuler 1 kb DNA Ladder (SM0311)"
     assert analysis.lanes[analysis.ladder_lane].name == "Şerit 1"
     assert [bp for _, bp in analysis.calibration.points] == PBAD_RIGHT_BPS
-    assert EXHIBIT_NOTE in [i.value for i in at.info] and not at.error
+    assert _exhibit_box(at) and not at.error

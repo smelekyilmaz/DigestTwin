@@ -9,7 +9,7 @@ from streamlit.testing.v1 import AppTest
 from tests.nav import current_page, goto_index, html_text, open_module_01
 
 from digesttwin.gel.virtual_gel import LIMITATION_NOTE
-from ui.tab3 import order_lanes
+from ui.tab3 import SCREEN_NOTE, order_lanes
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 # Synthetic 40 bp: XbaI site (TCTAGA) at 5-10 and SmaI site (CCCGGG) at 25-30.
@@ -48,7 +48,8 @@ def _gel_table(at: AppTest):
 def test_empty_gel_screen() -> None:
     at = _goto(AppTest.from_file(APP).run(timeout=T), 2)
     assert not at.exception, [e.value for e in at.exception]
-    assert any(w.value == LIMITATION_NOTE for w in at.warning)
+    # 2027-01-02: the screen shows the short model note; the long LIMITATION_NOTE stays in the report
+    assert any(w.value == SCREEN_NOTE for w in at.warning)
     # config/ladders.yaml holds two sourced ladders (NEB N0550, Thermo 10787018; 2026-12-08)
     options = at.selectbox(key="gel_ladder").options
     assert any("N0550" in o for o in options) and any("10787018" in o for o in options)
@@ -69,7 +70,8 @@ def test_module_01_digest_appears_as_lane_with_downloads() -> None:
     assert [b.proto.label for b in at.get("download_button")] == ["Jel görüntüsünü indir"]
     assert 'class="dt-gel"' in html_text(at) and "SİMÜLASYON" in html_text(at) and not at.expander
     assert at.button(key="gel_rerun")
-    assert any(w.value == LIMITATION_NOTE for w in at.warning)
+    # 2027-01-02: the screen shows the short model note; the long LIMITATION_NOTE stays in the report
+    assert any(w.value == SCREEN_NOTE for w in at.warning)
 
 
 def test_module_01_button_sends_lane_and_switches_to_gel() -> None:

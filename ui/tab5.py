@@ -16,7 +16,8 @@ from digesttwin.models import DNA_SOURCE_LABELS, DNA_SOURCE_UNKNOWN
 from digesttwin.compare.report import URL_RE
 from digesttwin.enzymes import load_catalog
 from digesttwin.compare.fuzzy import INPUT_LABELS, INPUT_NAMES, SCALE_FORMULA, SCORE_NOTE, FuzzyConfig, describe_rules, load_fuzzy_config, membership_curves
-from digesttwin.compare.report import NO_DIFFERENCE, collect, expert_message, to_html
+from digesttwin.compare.report import (NO_DIFFERENCE, NO_KNOWN_CAUSE, NO_KNOWN_CAUSE_PARTIAL, collect, expert_message,
+                                       to_html)
 from digesttwin.exceptions import DigestTwinError
 from digesttwin.gel.virtual_gel import (SOURCE_DIGEST, SOURCE_GA, SOURCE_LADDER, GelResult, GelVisual, draw_gel,
                                         load_gel_settings, png_bytes)
@@ -490,6 +491,24 @@ def circular_single_cut_note(outcome: Outcome, circular: bool) -> str | None:
     return None
 
 
+MERGED_BAND_RULE = "K8a"  # information note: expected bands made of several fragments
+
+
+def merged_band_note(outcome: Outcome) -> str:
+    """Short screen text of the K8a note, from the expected bands of this result: "500, 400 ve 100 bp'lik
+    parçalardan birden fazla var; jelde tek bant görünürler." (different sizes merged: "979 ve 943 bp'lik ...")."""
+    def joined(values: list[int]) -> str:
+        return str(values[0]) if len(values) == 1 else ", ".join(map(str, values[:-1])) + f" ve {values[-1]}"
+    merged = [b for b in outcome.expected if b.comigrating]
+    same = sorted({b.members[0] for b in merged if len(set(b.members)) == 1}, reverse=True)
+    mixed = [sorted(set(b.members), reverse=True) for b in merged if len(set(b.members)) > 1]
+    parts = []
+    if same:
+        parts.append(f"{joined(same)} bp'lik parçalardan birden fazla var")
+    parts += [f"{joined(sizes)} bp'lik parçalar çok yakın" for sizes in mixed]
+    return "; ".join(parts) + "; jelde tek bant görünürler." if parts else ""
+
+
 def _expert_section(outcome: Outcome, circular: bool = False) -> None:
     st.subheader("Olası nedenler", anchor=False)
     ex = outcome.expert
@@ -497,8 +516,12 @@ def _expert_section(outcome: Outcome, circular: bool = False) -> None:
         st.markdown("_Uzman sistem çalıştırılmadı: veri yetersiz._")
         return
     message = expert_message(outcome)  # no rule fired and no missing/extra band: "no clear difference"
-    if message:
-        (st.success if not ex.explanations and message != ex.message else st.info)(message)
+    if message == NO_DIFFERENCE:  # green only when there is no difference
+        st.success(message)
+    elif message in (NO_KNOWN_CAUSE, NO_KNOWN_CAUSE_PARTIAL):  # a difference without a known cause: neutral box
+        st.html(f'<div class="dt-neutral">{html.escape(message)}</div>')
+    elif message:
+        st.info(message)
     note = circular_single_cut_note(outcome, circular)
     if note:
         st.caption(note)
@@ -511,6 +534,10 @@ def _expert_section(outcome: Outcome, circular: bool = False) -> None:
     for finding in ex.notes:
         st.caption(f"Not ({finding.rule.id}, düşük öncelik): {finding.note} Kaynak: {source_markdown(finding.rule.source)}")
     for finding in ex.info:
+        short = merged_band_note(outcome) if finding.rule.id == MERGED_BAND_RULE else ""
+        if short:  # short on screen; rule code, limitation and source stay in the report
+            st.caption(short)
+            continue
         st.caption(f"Bilgi notu ({finding.rule.id}, {finding.rule.name}): {finding.evidence} "
                    f"Sınırlılık: {finding.rule.limitation} Kaynak: {source_markdown(finding.rule.source)}")
     if ex.inactive:

@@ -14,8 +14,8 @@ sergi akışı: [docs/DEMO.md](docs/DEMO.md).
 
 | Adım | Ne yapar | Yöntem |
 |---|---|---|
-| 1. DNA ve enzim | Dizi yapıştırılır veya FASTA yüklenir; doğrusal/halkasal seçilir; kesim yerleri ve parça boyları çıkar (restriksiyon haritası raporda) | Kesim hesabı (Bio.Restriction). Doğrusal DNA: n kesim → n+1 parça; halkasal: n kesim → n parça; parça toplamı = DNA uzunluğu |
-| 2. Enzim optimizasyonu | En ayırt edici bant deseni veren enzim kombinasyonunu önerir | Genetik algoritma (DEAP); rastgele arama ve tam aramayla karşılaştırılır. 10 enzim / en fazla 3 seçim = 175 kombinasyon |
+| 1. DNA ve enzimler | Dizi yapıştırılır veya FASTA yüklenir; doğrusal/halkasal seçilir; kesim yerleri ve parça boyları çıkar (restriksiyon haritası raporda) | Kesim hesabı (Bio.Restriction). Doğrusal DNA: n kesim → n+1 parça; halkasal: n kesim → n parça; parça toplamı = DNA uzunluğu |
+| 2. Enzim kombinasyonu | En ayırt edici bant deseni veren enzim kombinasyonunu önerir | Genetik algoritma (DEAP); rastgele arama ve tam aramayla karşılaştırılır. 10 enzim / en fazla 3 seçim = 175 kombinasyon |
 | 3. Sanal jel | Beklenen parçaları jelde çizer, DNA merdiveniyle birlikte | Göç modeli d = a − b·log10(bp) |
 | 4. Gerçek jel analizi | Jel fotoğrafında şerit ve bantları bulur, merdivenle bp tahmini yapar | Derin öğrenme: DigestTwin V16.1 (U-Net++), ekibin eğittiği bant bölütleme modeli; merdivenle kalibrasyon (yerel interpolasyon, doğrusal, 2. derece veya Southern) |
 | 5. Karşılaştırma | Beklenen ve gözlenen bantları eşleştirir, uyum puanı ve olası açıklamalar verir | Macar algoritmasıyla bant eşleştirme; bulanık mantık (`config/fuzzy.yaml`, 8 kural); kural tabanlı uzman sistem (`config/expert_rules.yaml`, 11 kural) |
@@ -183,7 +183,7 @@ alanlarındadır.
 `ui/assets/Manrope-Regular.ttf`, `ui/assets/Manrope-Bold.ttf`; sürüm 4.505). Kaynak: The Manrope Project
 Authors, [github.com/googlefonts/manrope](https://github.com/googlefonts/manrope). Lisans: SIL Open Font
 License 1.1 (lisans metni `ui/assets/OFL.txt`). Dosyalar ekibin onayladığı arayüz örneğinden alındı ve
-uygulamaya gömülüdür; internetten yüklenmez. Başlangıç sayfasındaki DNA görseli (`ui/assets/dna_hero.webp`)
+uygulamaya gömülüdür; internetten yüklenmez (`.streamlit/config.toml` ve `ui/theme.py` içindeki `@font-face`). Başlangıç sayfasındaki DNA görseli (`ui/assets/dna_hero.webp`)
 aynı arayüz örneğinden alınıp WebP'ye küçültüldü.
 
 ## Ekip
