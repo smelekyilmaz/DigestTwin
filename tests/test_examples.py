@@ -58,7 +58,7 @@ def test_match_example_computes_every_step_and_opens_module_05() -> None:
     for key in FPS:  # every step has a result of its own in the session
         assert at.session_state[key], key
     m = _metrics(at)
-    assert [m["Eşleşen (yeşil)"], m["Eksik (kırmızı)"], m["Fazla (turuncu)"]] == ["4", "0", "0"]
+    assert [m["eşleşen"], m["eksik"], m["fazla"]] == ["4", "0", "0"]
     assert NO_DIFFERENCE in [s.value for s in at.success]  # no rule fired, no missing or extra band
     # opening every module afterwards recomputes nothing different: the example used the screens' defaults
     before = {k: at.session_state[k] for k in FPS}
@@ -72,11 +72,11 @@ def test_partial_example_shows_the_extra_band_and_whatever_score_results() -> No
     at = _run_example(EXAMPLE_PARTIAL)
     assert current_page(at) == MODULE_COMPARE
     m = _metrics(at)
-    assert [m["Eşleşen (yeşil)"], m["Eksik (kırmızı)"], m["Fazla (turuncu)"]] == ["4", "0", "1"]
+    assert [m["eşleşen"], m["eksik"], m["fazla"]] == ["4", "0", "1"]
     outcome = at.session_state["comparison_result"]
     extra = [o.bp for o in outcome.match.extra]
     assert len(extra) == 1 and abs(extra[0] - PARTIAL_EXTRA_BP) / PARTIAL_EXTRA_BP < 0.1
-    assert float(m["Uyum puanı (0–100)"]) == pytest.approx(outcome.fuzzy.score, abs=0.05)  # shown as computed
+    assert float(m["Uyum puanı (0–100)"].replace(",", ".")) == pytest.approx(outcome.fuzzy.score, abs=0.05)  # shown as computed
     assert NO_DIFFERENCE not in [s.value for s in at.success]  # an extra band: the expert section keeps its text
     assert any("kısmi kesim" in i.value for i in at.info)
     assert at.session_state[REALGEL_MASK]["fp"] == at.session_state[REALGEL_FINGERPRINT]  # report draws the mask
@@ -128,7 +128,7 @@ def test_score_ring_fill_and_no_delta_arrow() -> None:
     at = _run_example(EXAMPLE_MATCH)
     score = next(m for m in at.metric if m.label == "Uyum puanı (0–100)")
     assert not score.proto.delta  # category is plain text, no metric arrow
-    assert any(md.value.startswith("**Değerlendirme:**") for md in at.markdown)
+    assert 'class="dt-cat"' in html_text(at)  # arayuz-siyah: category under the big score
 
 
 def test_report_summary_turkish_names_and_technical_section_last() -> None:
@@ -198,7 +198,7 @@ def test_partial_example_matching_table_on_screen() -> None:
     """arayuz-sade: the full matching table (closed box) left the screen; the short table on the result card stays
     (status, expected, found, difference) and the full table is in the report."""
     at = _run_example(EXAMPLE_PARTIAL)
-    shown = next(h.proto.body for h in at.get("html") if '<table class="dt-t">' in h.proto.body and "Durum" in h.proto.body)
+    shown = next(h.proto.body for h in at.get("html") if '<table class="dt-t" data-t="match">' in h.proto.body)
     assert "<td>None</td>" not in shown and "<td>nan</td>" not in shown and "698.00" not in shown
     assert '<span class="dt-durum dt-fazla">fazla</span></td><td>—</td><td>1301</td><td>—</td>' in shown
     assert "<td>698</td>" in shown
@@ -296,8 +296,9 @@ def test_pbad24_report_and_screens_name_the_literature_sources() -> None:
     outcome = at.session_state["comparison_result"]
     m = _metrics(at)
     assert outcome.fuzzy.score == pytest.approx(100.0)
-    assert [m["Eşleşen (yeşil)"], m["Eksik (kırmızı)"], m["Fazla (turuncu)"]] == ["2", "0", "0"]
-    assert any(LITERATURE_LABEL in c.value and "DNA: pBAD24 (X81837.1) (4542 bp" in c.value for c in at.caption)
+    assert [m["eşleşen"], m["eksik"], m["fazla"]] == ["2", "0", "0"]
+    # arayuz-siyah: one short line above the result names the DNA, its length and the data label of the gel
+    assert any(LITERATURE_LABEL in c.value and "DNA: pBAD24 (X81837.1) · 4542 bp" in c.value for c in at.caption)
     assert at.session_state["dna_record"].name == "X81837.1"  # stored record unchanged; only the shown name differs
     assert not at.expander  # arayuz-sade: no closed boxes on Module 05
     prov = examples.provenance(at.session_state)

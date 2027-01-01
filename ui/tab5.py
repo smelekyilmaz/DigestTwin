@@ -47,6 +47,9 @@ from ui.session import (
     store_result,
 )
 from ui.sidebar import MODULE_COMPARE, MODULE_DNA, MODULE_GA, MODULE_REALGEL, nav_button, step_header
+from ui.theme import data_uri
+
+SCREEN_SCORE_NOTE = "Uyum puanı deneyin doğruluk olasılığı değildir."
 
 COLORS = {STATUS_MATCHED: "#2ca02c", STATUS_MISSING: "#d62728", STATUS_EXTRA: "#ff7f0e", STATUS_EXCLUDED: "#888888"}
 RGB = {k: tuple(int(v[i:i + 2], 16) for i in (1, 3, 5)) for k, v in COLORS.items()}
@@ -67,13 +70,13 @@ def expected_sources(state) -> dict[str, dict]:
                             state.get(TAB1_ENZYMES) or [])
     digest = current_digest(state, fp)
     if digest is not None:
-        out[f"Modül 01 sonucu: {' + '.join(digest.enzymes)}"] = {
+        out[" + ".join(digest.enzymes)] = {
             "fragments": list(digest.fragment_lengths), "enzymes": list(digest.enzymes), "fp": fp, "source": SOURCE_DIGEST,
             "digest": digest}
     ga = state.get(GA_RESULT)
     if ga is not None and state.get(GA_FINGERPRINT):
         best = ga.ga.best
-        out[f"GA önerisi: {' + '.join(best.combo)}"] = {
+        out[f"{' + '.join(best.combo)} (öneri)"] = {
             "fragments": list(best.fragments), "enzymes": list(best.combo), "fp": state[GA_FINGERPRINT], "source": SOURCE_GA}
     return out
 
@@ -195,31 +198,96 @@ def score_ring(score: float | None) -> str:
             '<div class="dt-ring-in"><b></b><span>uyum puanı (0–100)</span></div></div>')
 
 
+def score_text(score: float) -> str:
+    """Score as shown: "100" when it is a whole number (to one decimal), else "99,2"."""
+    value = round(score, 1)
+    return f"{value:.0f}" if value == int(value) else f"{value:.1f}".replace(".", ",")
+
+
+LANE_PX = 400  # height of the side-by-side lanes
+
+
+def expected_y(cal, bp: float) -> float | None:
+    """Image row (px) at which the current calibration puts ``bp``: the same model the band sizes come from
+    (Calibration.bp_at), solved for y by bisection inside the calibration range. None outside the range."""
+    if cal is None or not cal.bp_range[0] <= bp <= cal.bp_range[1]:
+        return None
+    lo, hi = cal.y_range  # bp falls as y grows
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        value = cal.bp_at(mid)
+        if value != value:  # a Southern window that cannot be fitted
+            return None
+        lo, hi = (mid, hi) if value > bp else (lo, mid)
+    return (lo + hi) / 2
+
+
+def _lane_crop_png(analysis: RealGelAnalysis, lane_index: int) -> bytes | None:
+    lane = analysis.lanes[lane_index]
+    img = np.clip(analysis.processed.image * 255, 0, 255).astype(np.uint8)
+    x0, x1 = max(0, lane.x0 - 4), min(img.shape[1], lane.x1 + 4)
+    return _png(img[:, x0:x1])
+
+
+def side_by_side_html(outcome: Outcome, analysis: RealGelAnalysis, lane_index: int) -> str:
+    """Expected lane and the lane cut from the photo, side by side. Observed bands sit at their measured row; an
+    expected band sits where the calibration puts its bp (expected_y). Matched pairs are joined by a line; missing
+    (expected, not found) and extra (found, not expected) bands are marked and named, never joined."""
+    m = outcome.match
+    height = analysis.processed.image.shape[0]
+
+    def top(y: float) -> float:
+        return max(0.0, min(LANE_PX, y / height * LANE_PX))
+
+    cal = analysis.calibration
+    exp_marks, obs_marks, lines = [], [], []
+    if m is not None:
+        for pair in m.pairs:
+            ye, yo = expected_y(cal, pair.expected.bp), pair.observed.y
+            if ye is not None:
+                exp_marks.append(f'<span class="dt-cb" style="top:{top(ye):.1f}px"><s>{pair.expected.bp:.0f}</s></span>')
+                lines.append(f"M0 {top(ye):.1f}L100 {top(yo):.1f}")
+            obs_marks.append(f'<span class="dt-co dt-co-ok" style="top:{top(yo):.1f}px"><s>'
+                             f'{pair.observed.bp:.0f}</s></span>')
+        for band in m.missing:
+            ye = expected_y(cal, band.bp)
+            if ye is not None:
+                exp_marks.append(f'<span class="dt-cb dt-cb-miss" style="top:{top(ye):.1f}px"><s>{band.bp:.0f} · eksik'
+                                 "</s></span>")
+        for band in m.extra:
+            obs_marks.append(f'<span class="dt-co dt-co-extra" style="top:{top(band.y):.1f}px"><s>fazla · '
+                             f'{band.bp:.0f}</s></span>')
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 {LANE_PX}" preserveAspectRatio="none">'
+           + "".join(f'<path d="{d}" stroke="#8fe3bd" stroke-width="2" stroke-dasharray="5 4" fill="none" '
+                     'vector-effect="non-scaling-stroke"/>' for d in lines) + "</svg>")
+    crop = _lane_crop_png(analysis, lane_index)
+    photo = f'<img alt="Gerçek jelden şerit" src="{data_uri("image/png", crop)}">' if crop else ""
+    return ('<div class="dt-cap"><span>Beklenen</span><span></span><span>Gerçek jel</span><span></span></div>'
+            f'<div class="dt-cmp" style="height:{LANE_PX}px"><div class="dt-cmp-exp">{"".join(exp_marks)}</div>'
+            f'<img class="dt-cmp-lines" alt="" src="{data_uri("image/svg+xml", svg.encode())}">'
+            f'<div class="dt-cmp-obs">{photo}{"".join(obs_marks)}</div></div>')
+
+
 def _score_card(outcome: Outcome) -> None:
     """Score card: ring filled by the score, the app's own category and note, matched/missing/extra counts."""
     f = outcome.fuzzy
     m = outcome.match
-    with st.container(key="dt_ring"):
-        st.html(score_ring(f.score))
-        if f.score is not None:
-            st.metric("Uyum puanı (0–100)", f"{f.score:.1f}", label_visibility="collapsed")
-    with st.container(key="dt_ring_text"):
+    st.html(f'<span class="dt-small">Uyum puanı · {html.escape(" + ".join(outcome.enzymes))} · '
+            f'{html.escape(outcome.lane_name)}</span>')
+    with st.container(key="dt_score"):
         if f.score is None:
-            st.markdown("**Puan hesaplanmadı.**")
+            st.html('<div class="dt-scn">—</div>')
             st.error(f.reason or "Puan hesaplanamadı.")
         else:
-            st.markdown(f"**Değerlendirme:** {f.category}")
-        st.caption(SCORE_NOTE)
+            st.metric("Uyum puanı (0–100)", score_text(f.score), label_visibility="collapsed")
+            st.html(f'<div class="dt-cat">{html.escape(f.category[:1].upper() + f.category[1:])}</div>')
     if m is None:
         st.markdown("_Eşleştirme yapılamadı._")
     else:
-        with st.container(key="dt_stats_cmp"):
-            k1, k2, k3 = st.columns(3)
-            k1.metric("Eşleşen (yeşil)", len(m.pairs))
-            k2.metric("Eksik (kırmızı)", len(m.missing))
-            k3.metric("Fazla (turuncu)", len(m.extra))
-    if outcome.coverage_warning:
-        st.warning(outcome.coverage_warning)
+        with st.container(key="dt_counts", horizontal=True, gap="large"):
+            st.metric("eşleşen", len(m.pairs), width="content")
+            st.metric("eksik", len(m.missing), width="content")
+            st.metric("fazla", len(m.extra), width="content")
 
 
 def _coverage(outcome: Outcome) -> None:
@@ -310,19 +378,17 @@ def compact_matching_html(table: pd.DataFrame) -> str:
         rows.append(f'<tr><td><span class="dt-durum {STATUS_CLASS.get(status, "dt-dis")}">{html.escape(status)}</span></td>'
                     f'<td>{html.escape(row["Beklenen bp"])}</td><td>{html.escape(row["Gözlenen bp"])}</td>'
                     f'<td>{html.escape(_pct(raw["% hata"]))}</td></tr>')
-    return ('<table class="dt-t"><tr><th>Durum</th><th>Beklenen (bp)</th><th>Bulunan (bp)</th><th>Fark</th></tr>'
-            + "".join(rows) + "</table>")
+    return ('<table class="dt-t" data-t="match"><tr><th>Durum</th><th>Beklenen (bp)</th><th>Bulunan (bp)</th>'
+            '<th>Fark</th></tr>' + "".join(rows) + "</table>")
 
 
 def _compact_matching(outcome: Outcome) -> None:
-    st.subheader("Eşleştirme tablosu", anchor=False)
     table = outcome.table()
     if table.empty:
         st.markdown("_Eşleştirilecek bant yok._")
         return
     st.html(compact_matching_html(table))
-    st.caption("Durum: eşleşti (yeşil), eksik (kırmızı: beklenen bant jelde yok), fazla (turuncu: beklenmeyen bant), "
-               "karşılaştırma dışı (gri). Fark: (bulunan − beklenen) / beklenen.")
+    st.caption("Eksik: beklenen bant jelde yok. Fazla: beklenmeyen bant. Fark: (bulunan − beklenen) / beklenen.")
 
 
 def _matching_table(outcome: Outcome) -> None:
@@ -363,13 +429,10 @@ def circular_single_cut_note(outcome: Outcome, circular: bool) -> str | None:
 
 def _expert_section(outcome: Outcome, circular: bool = False) -> None:
     st.subheader("Olası nedenler", anchor=False)
-    st.caption("Uzman sistemin (kural tabanı) önerdiği olası açıklamalar; kesin tanı değildir. Her kartta gözlem, "
-               "sınırlılık ve kaynak yazar.")
     ex = outcome.expert
     if ex is None:
         st.markdown("_Uzman sistem çalıştırılmadı: veri yetersiz._")
         return
-    st.caption(f"DNA kaynağı (01): {outcome.dna_source_label}. Metilasyon kuralları bu seçime göre gösterilir.")
     message = expert_message(outcome)  # no rule fired and no missing/extra band: "no clear difference"
     if message:
         (st.success if not ex.explanations and message != ex.message else st.info)(message)
@@ -389,7 +452,7 @@ def _expert_section(outcome: Outcome, circular: bool = False) -> None:
                    f"Sınırlılık: {finding.rule.limitation} Kaynak: {source_markdown(finding.rule.source)}")
     if ex.inactive:
         st.caption(f"Pasif {len(ex.inactive)} kural (kaynak bekleniyor): " + "; ".join(f"{rid} — {why}" for rid, why in ex.inactive))
-    st.caption("Açıklamalar olası açıklamalardır, kesin neden değildir.")
+    st.caption("Uzman sistemin olası açıklamalarıdır, kesin neden değildir.")
 
 
 def report_mask(state) -> np.ndarray | None:
@@ -560,52 +623,51 @@ def render() -> None:
     analysis: RealGelAnalysis | None = st.session_state.get(REALGEL_RESULT)
     if not sources or analysis is None:  # no score: the ring says "hesaplanmadı" and why (never a 0)
         invalidate_result(st.session_state, COMPARISON, None)
-        left, right = st.columns([2, 3], gap="medium")
-        with left.container(key="dt_card_score"):
-            with st.container(key="dt_ring"):
-                st.html(score_ring(None))
-            with st.container(key="dt_ring_text"):
-                st.markdown("**Puan hesaplanmadı.**")
-                st.caption(SCORE_NOTE)
-        with right.container(key="dt_card_match"):
+        with st.container(key="dt_hl_cmp_empty"):
+            st.html('<span class="dt-small">Uyum puanı</span><div class="dt-scn">—</div>')
+            st.markdown("**Puan hesaplanmadı.**")
+            st.caption(SCORE_NOTE)
             st.subheader("Neden hesaplanmadı?", anchor=False)
             if not sources:
-                st.info("Beklenen sonuç yok: önce 01'de kesim yapın veya 02'de optimizasyon çalıştırın.")
+                st.info("Beklenen sonuç yok: önce DNA ve enzimler sayfasında kesim yapın veya enzim kombinasyonu "
+                        "arayın.")
                 b1, b2 = st.columns(2)
                 with b1:
                     nav_button(MODULE_DNA, "goto_dna_tab5")
                 with b2:
                     nav_button(MODULE_GA, "goto_ga_tab5")
             if analysis is None:
-                st.info("Gözlenen sonuç yok: önce 04'te bir jel görüntüsü analiz edin.")
+                st.info("Gözlenen sonuç yok: önce Gerçek jel analizi sayfasında bir jel fotoğrafı yükleyin.")
                 nav_button(MODULE_REALGEL, "goto_realgel_tab5")
             st.markdown("_Henüz hesaplanmadı._")
         return
 
     from ui.examples import dna_name, image_label, provenance  # ui.examples imports this module
     shown_label = image_label(st.session_state, analysis.data_label)
-    with st.container(key="dt_cmp_bar"):
-        c1, c2, c4 = st.columns([4.3, 2.3, 2.1], vertical_alignment="bottom")
+    opt = st.container(key="dt_opt_cmp", horizontal=True, vertical_alignment="bottom", gap="large")
     labels = list(sources)
     _widget("cmp_source", labels[0], labels)
-    choice = c1.radio("Beklenen kaynak", labels, key="cmp_source", horizontal=True)
+    with opt:
+        choice = st.radio("Beklenen", labels, key="cmp_source", horizontal=True, width="content")
     remember_widget(st.session_state, "cmp_source", choice)
     lanes = [i for i in range(len(analysis.lanes)) if i != analysis.ladder_lane]
     if not lanes:
-        st.error("Modül 04'te merdiven dışında şerit yok.")
+        st.error("Gerçek jel analizinde merdiven dışında şerit yok.")
         return
     names = [analysis.lanes[i].name for i in lanes]
     _widget("cmp_lane", names[0], names)
-    lane_name = c2.selectbox("Gözlenen şerit (Modül 04)", names, key="cmp_lane")
+    with opt:
+        lane_name = st.selectbox("Jeldeki şerit", names, key="cmp_lane", width=220)
     remember_widget(st.session_state, "cmp_lane", lane_name)
     tol = float(fuzzy_cfg.tolerance_pct)  # fixed (config/fuzzy.yaml, ±10 %); no screen setting
     src = sources[choice]
     record = st.session_state.get(DNA_RECORD)
-    c4.html(data_chip(analysis.data_label, shown_label))
-    st.caption(f"DNA: {dna_name(st.session_state, record) if record else '—'} ({len(record.sequence) if record else '—'} bp, "
-               f"{'halkasal' if st.session_state.get(DNA_CIRCULAR) else 'doğrusal'}; kaynak: "
-               f"{DNA_SOURCE_LABELS.get(st.session_state.get(DNA_SOURCE) or DNA_SOURCE_UNKNOWN)}) · enzimler: {', '.join(src['enzymes'])} · "
-               f"görüntü: {analysis.image_name} · veri etiketi: **{shown_label}**")
+    if record is not None:
+        # the data label is named when it says something (synthetic / reference / literature data)
+        says = any(w in shown_label.lower() for w in ("sentetik", "referans", "gerçek", "literatür"))
+        tag = f" ({shown_label})" if says else ""
+        st.caption(f"DNA: {dna_name(st.session_state, record)} · {len(record.sequence)} bp · "
+                   f"{'halkasal' if st.session_state.get(DNA_CIRCULAR) else 'doğrusal'} · jel: {analysis.image_name}{tag}")
     if analysis.data_label == "sentetik":
         st.warning("**Sentetik örnek, gerçek deney değildir.** Gözlenen veri SENTETİK: sonuç yazılım testidir, "
                    "gerçek deney sonucu değildir.")
@@ -613,19 +675,26 @@ def render() -> None:
     lane_index = lanes[names.index(lane_name)]
     fp, outcome = run_comparison(st.session_state, src, analysis, lane_index, float(tol), fuzzy_cfg, rules, gel_cfg)
 
-    left, right = st.columns([2, 3], gap="medium")
-    with left.container(key="dt_card_score"):
-        _score_card(outcome)
-    right_card = right.container(key="dt_card_match")
-    with right_card:
-        _compact_matching(outcome)
+    with st.container(key="dt_hl_cmp"):
+        left, right = st.columns([1, 1.35], gap="large", vertical_alignment="center")
+        with left:
+            _score_card(outcome)
+        with right:
+            st.html(side_by_side_html(outcome, analysis, lane_index))
+        st.caption(SCREEN_SCORE_NOTE)
+    if outcome.coverage_warning:
+        st.warning(outcome.coverage_warning)
+    _compact_matching(outcome)
+    causes, notes_col = st.columns(2, gap="large")
+    with causes:
         _expert_section(outcome, bool(st.session_state.get(DNA_CIRCULAR)))
-        report_slot = st.container()
+    report_slot = notes_col.container()
 
     with report_slot:
+        st.subheader("Notlar", anchor=False)
         _widget("cmp_notes", "")
-        notes = st.text_area("Notlar", key="cmp_notes", height=90, placeholder="Rapora eklenecek notlar (isteğe bağlı)",
-                             help="Raporun 'Notlar' bölümünde aynen görünür.")
+        notes = st.text_area("Notlar", key="cmp_notes", height=110, placeholder="Rapora eklenecek notlar",
+                             label_visibility="collapsed", help="Raporun 'Notlar' bölümünde aynen görünür.")
         remember_widget(st.session_state, "cmp_notes", notes)
 
     # the Module 01 result is reported even when the GA recommendation is the expected source
@@ -642,16 +711,17 @@ def render() -> None:
                      **report_extras(st.session_state, digest, analysis))
     page = to_html(report)
     with report_slot:
-        b1, b2 = st.columns(2)
+        b1, b2 = st.container(horizontal=True, gap="small"), None
+        b2 = b1
         if pdf_export.find_edge() is not None:
             b1.download_button("Raporu indir (PDF)", lambda: pdf_export.pdf_for(page), f"digesttwin_rapor_{fp[:8]}.pdf",
-                               "application/pdf", key="dl_report_pdf", type="primary", width="stretch",
-                               icon=":material/picture_as_pdf:", on_click="ignore",
+                               "application/pdf", key="dl_report_pdf", type="primary",
+                               on_click="ignore",
                                help="Bilgisayardaki Microsoft Edge ile internetsiz üretilir (birkaç saniye sürebilir).")
         else:
-            b1.caption(pdf_export.NO_EDGE)
+            st.caption(pdf_export.NO_EDGE)
         b2.download_button("Raporu indir (HTML)", page.encode("utf-8"), f"digesttwin_rapor_{fp[:8]}.html",
-                           "text/html", key="dl_report_html", width="stretch", icon=":material/download:",
+                           "text/html", key="dl_report_html",
                            on_click="ignore", help="Tek HTML dosyası; internetsiz açılır, tarayıcıdan yazdırılabilir.")
         failed = pdf_export.failure(page)
         if failed:

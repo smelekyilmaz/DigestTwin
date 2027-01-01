@@ -269,11 +269,12 @@ table.dt-t tr:hover td {{ background: #ffffff05; }}
 .st-key-dt_counts [data-testid="stMetricLabel"] p {{ color: {MUTED}; }}
 .dt-cap {{ display: grid; grid-template-columns: 1fr 80px 130px 1fr; font-size: 14px; color: {MUTED}; font-weight: 700;
            text-align: center; margin-bottom: 6px; }}
-.dt-cmp {{ display: grid; grid-template-columns: 1fr 80px 130px 1fr; }}
+.dt-cmp {{ display: grid; grid-template-columns: 1fr 80px 130px 1fr; grid-template-rows: 100%; }}
 .dt-cmp-exp, .dt-cmp-obs {{ position: relative; background: #07060d; border: 1px solid {LINE}; border-radius: 10px; }}
 .dt-cmp-obs {{ overflow: visible; }}
-.dt-cmp-obs img {{ width: 100%; height: 100%; object-fit: fill; border-radius: 10px; opacity: .9; display: block; }}
-.dt-cmp-lines {{ width: 100%; height: 100%; }}
+.dt-cmp-obs img {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; border-radius: 10px;
+                    opacity: .9; display: block; }}
+.dt-cmp-lines {{ width: 100%; height: 100%; display: block; min-height: 0; }}
 .dt-cb, .dt-co {{ position: absolute; left: 12%; right: 12%; height: 5px; margin-top: -2px; border-radius: 3px; }}
 .dt-cb {{ background: #ffb46b; left: 52%; right: 8%; }}
 .dt-cb-miss {{ background: transparent; border: 2px dashed #ff9b9b; height: 7px; }}

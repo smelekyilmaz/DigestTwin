@@ -82,7 +82,7 @@ def test_full_demo_flow_01_to_05() -> None:
     at.button(key="send_compare").click().run(timeout=60)
     assert current_page(at) == MODULES[4] and not at.exception
     metrics = {m.label: m.value for m in at.metric}
-    assert metrics["Eşleşen (yeşil)"] == "4" and metrics["Eksik (kırmızı)"] == "0"
+    assert metrics["eşleşen"] == "4" and metrics["eksik"] == "0"
 
 
 def test_demo_ga_steps_with_ten_enzyme_catalog() -> None:
@@ -101,11 +101,11 @@ def test_demo_ga_steps_with_ten_enzyme_catalog() -> None:
     make_synthetic(at)
     at.button(key="send_compare").click().run(timeout=60)
     assert list(at.selectbox(key="cmp_lane").options) == ["Şerit 2", "Şerit 3"]
-    at.radio(key="cmp_source").set_value("GA önerisi: XbaI + EcoRI").run(timeout=60)
+    at.radio(key="cmp_source").set_value("XbaI + EcoRI (öneri)").run(timeout=60)  # arayuz-siyah: short source name
     metrics = {m.label: m.value for m in at.metric}
     # expected (GA) 250/157/993/600 vs observed lane 2 (01: 250/452/698/600): 2 matched, 2 missing, 2 extra
-    assert [metrics[k] for k in ("Eşleşen (yeşil)", "Eksik (kırmızı)", "Fazla (turuncu)")] == ["2", "2", "2"]
-    assert metrics["Uyum puanı (0–100)"] == "17.8"
+    assert [metrics[k] for k in ("eşleşen", "eksik", "fazla")] == ["2", "2", "2"]
+    assert metrics["Uyum puanı (0–100)"] == "17,8"  # arayuz-siyah: decimal comma
     # arayuz-sade: the simple threshold score left the screen (score details are in the report); same value
     assert at.session_state["comparison_result"].simple_score == 0
     # extra bands 452 and 698 lie between the expected 157 and 993 -> K1 (partial digest), shown with its source link
@@ -122,4 +122,4 @@ def test_demo_ga_steps_with_ten_enzyme_catalog() -> None:
     assert "[K4b]" not in page and "Pasif kurallar" not in page
     assert '<a href="https://www.neb.com/en/faqs/why-do-i-see-additional-dna-bands-on-my-gel-after-a-restriction-digest">' in page
     at.selectbox(key="cmp_lane").set_value("Şerit 3").run(timeout=60)
-    assert {m.label: m.value for m in at.metric}["Uyum puanı (0–100)"] == "100.0"
+    assert {m.label: m.value for m in at.metric}["Uyum puanı (0–100)"] == "100"  # arayuz-siyah: whole score without ",0"

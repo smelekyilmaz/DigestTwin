@@ -7,6 +7,7 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 from tests.nav import current_page, goto_index, make_synthetic, open_module_01
+from ui.tab5 import SCREEN_SCORE_NOTE, score_text
 
 from digesttwin.compare.fuzzy import SCORE_NOTE
 
@@ -52,10 +53,10 @@ def test_full_flow_and_report() -> None:
     assert not at.exception, [e.value for e in at.exception]
     assert current_page(at) == "05 Karşılaştırma ve Uzman Sistem"
     metrics = {m.label: m.value for m in at.metric}
-    assert metrics["Eşleşen (yeşil)"] == "3" and metrics["Eksik (kırmızı)"] == "0" and metrics["Fazla (turuncu)"] == "0"
-    assert float(metrics["Uyum puanı (0–100)"]) >= 85
+    assert metrics["eşleşen"] == "3" and metrics["eksik"] == "0" and metrics["fazla"] == "0"
+    assert float(metrics["Uyum puanı (0–100)"].replace(",", ".")) >= 85
     text = _text(at)
-    assert SCORE_NOTE in text and "SENTETİK" in text
+    assert SCREEN_SCORE_NOTE in text and "SENTETİK" in text  # arayuz-siyah: the short sentence asked for
     # rule base filled (DigestTwin team, 2026-12-08), K7/K8 active too: no "waiting" or "passive" note; perfect match fires no rule
     # UI part 5: no rule fired and no missing/extra band -> "Belirgin bir fark bulunmadı; açıklama gerekmiyor."
     assert "Kural tabanı bekleniyor" not in text and "Belirgin bir fark bulunmadı" in text and "Pasif" not in text
@@ -63,7 +64,7 @@ def test_full_flow_and_report() -> None:
     from ui.pdf_export import find_edge
     want = {"Raporu indir (HTML)"} | ({"Raporu indir (PDF)"} if find_edge() else set())
     assert {b.proto.label for b in at.get("download_button")} == want
-    assert float(metrics["Uyum puanı (0–100)"]) > 95  # rescaled: near-perfect synthetic match
+    assert float(metrics["Uyum puanı (0–100)"].replace(",", ".")) > 95  # rescaled: near-perfect synthetic match
     assert "Kapsama:" not in text and "Ham ağırlık merkezi" not in text and not at.expander
     assert "cmp_tol" not in {n.key for n in at.number_input}  # tolerance fixed at ±10 %
     assert at.session_state["comparison_result"].tolerance_pct == 10
@@ -73,7 +74,10 @@ def test_full_flow_and_report() -> None:
     page = to_html(collect(analysis_id="t", real=at.session_state["realgel_result"],
                            outcome=at.session_state["comparison_result"]))
     assert "Kapsama:" in page and "Ham ağırlık merkezi" in page
-    assert f"Uyum puanı: {metrics['Uyum puanı (0–100)']} / 100" in page  # same score as on screen
+    # same score as on screen (the screen writes "99,2" / "100", the report keeps its one-decimal form)
+    score = at.session_state["comparison_result"].fuzzy.score
+    assert f"Uyum puanı: {score:.1f} / 100" in page
+    assert metrics["Uyum puanı (0–100)"] == score_text(score)
 
 
 def test_changing_dna_removes_comparison() -> None:
@@ -94,7 +98,8 @@ def test_dna_source_is_fixed_unknown_and_still_part_of_the_fingerprint() -> None
 
     at = _full_flow()
     old = at.session_state["comparison_result"]
-    assert old.dna_source == "bilinmiyor" and "DNA kaynağı (01): bilinmiyor" in _text(at)
+    # arayuz-siyah: the "DNA kaynağı (01)" line left the screen (technical text); the report keeps it
+    assert old.dna_source == "bilinmiyor" and "DNA kaynağı (01)" not in _text(at)
     at = _goto(at, 0)
     assert "dna_source" not in {r.key for r in at.radio}
     src = {"fp": "x"}
