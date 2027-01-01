@@ -179,6 +179,13 @@ Uygulama internete bağlanmaz; FASTA dosyaları NCBI'dan önceden indirilir (Sen
 Merdiven bp değerleri üretici belgelerinden alınmıştır; kaynakları `config/ladders.yaml` içindeki `source`
 alanlarındadır.
 
+**Yazı tipi ve arayüz görseli:** Arayüzde Manrope yazı tipi kullanılır (Regular ve Bold,
+`ui/assets/Manrope-Regular.ttf`, `ui/assets/Manrope-Bold.ttf`; sürüm 4.505). Kaynak: The Manrope Project
+Authors, [github.com/googlefonts/manrope](https://github.com/googlefonts/manrope). Lisans: SIL Open Font
+License 1.1 (lisans metni `ui/assets/OFL.txt`). Dosyalar ekibin onayladığı arayüz örneğinden alındı ve
+uygulamaya gömülüdür; internetten yüklenmez. Başlangıç sayfasındaki DNA görseli (`ui/assets/dna_hero.webp`)
+aynı arayüz örneğinden alınıp WebP'ye küçültüldü.
+
 ## Ekip
 
 Merve Sude Kaya · Sümeyye Melek Yılmaz
@@ -189,5 +196,5 @@ Tasarım, kod, literatür, deneyler ve rapor ortak yürütülmüştür.
 
 © 2026 Merve Sude Kaya, Sümeyye Melek Yılmaz. Tüm hakları saklıdır.
 
-Üçüncü taraf görseller ve veriler (GelGenie, Ilosvai vd. 2023, DiBartolomeis 2011, NCBI dizileri) kendi
+Üçüncü taraf görseller, veriler ve yazı tipi (GelGenie, Ilosvai vd. 2023, DiBartolomeis 2011, NCBI dizileri, Manrope) kendi
 lisanslarına tabidir ve yukarıda belirtilen koşullarla kullanılır.

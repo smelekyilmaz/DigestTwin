@@ -13,8 +13,9 @@ from ui.sidebar import MENU_LABELS, STEP_HEADINGS, MODULE_DNA, MODULE_GA, MODULE
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 T = 60
 SEQ = "AAAATCTAGAAAAA"
-EXPECTED_LABELS = ["Başlangıç", "1 · DNA ve enzimler", "2 · Enzim kombinasyonu", "3 · Sanal jel",
-                   "4 · Gerçek jel analizi", "5 · Karşılaştırma"]
+# arayuz-siyah: the example site's menu names (no step numbers); a valid step gets "✓ " in front
+EXPECTED_LABELS = ["Başlangıç", "DNA ve enzimler", "Enzim kombinasyonu", "Sanal jel", "Gerçek jel analizi",
+                   "Karşılaştırma"]
 
 
 def _menu(at: AppTest) -> list:
@@ -62,7 +63,7 @@ def test_start_page_texts_and_start_button() -> None:
     at.button(key="home_start").click().run(timeout=T)
     assert not at.exception
     assert current_page(at) == MODULE_DNA
-    assert at.title[0].value == "DNA dizisini ve enzimleri seç"
+    assert at.title[0].value == "DNA ve enzimler"
 
 
 def test_start_button_keeps_existing_inputs_and_result() -> None:
@@ -72,7 +73,7 @@ def test_start_button_keeps_existing_inputs_and_result() -> None:
     assert at.text_area(key="dna_text").value == SEQ
     assert at.multiselect(key="enzymes").value == ["XbaI"]
     assert len(at.dataframe) == 2
-    assert _labels(at)[1].endswith("✓")
+    assert _labels(at)[1].startswith("✓ ")
 
 
 def test_check_marks_follow_valid_results() -> None:
@@ -80,9 +81,9 @@ def test_check_marks_follow_valid_results() -> None:
     assert not any("✓" in label for label in _labels(at))
     at = _digest()
     labels = _labels(at)
-    assert labels[1] == "1 · DNA ve enzimler  ✓" and not any("✓" in x for i, x in enumerate(labels) if i != 1)
+    assert labels[1] == "✓ DNA ve enzimler" and not any("✓" in x for i, x in enumerate(labels) if i != 1)
     at = goto(at, MODULE_GEL, timeout=T)  # the 01 lane makes a virtual gel
-    assert _labels(at)[3] == "3 · Sanal jel  ✓"
+    assert _labels(at)[3] == "✓ Sanal jel"
     at = goto(at, MODULE_DNA, timeout=T)
     at.text_area(key="dna_text").input(SEQ + "GG").run(timeout=T)  # DNA changed -> both results stale
     assert not any("✓" in label for label in _labels(at))
@@ -105,7 +106,7 @@ def test_module_titles_match_menu() -> None:
 
 def test_redirect_button_opens_module_01() -> None:
     at = goto(AppTest.from_file(APP).run(timeout=T), MODULE_GA, timeout=T)  # no DNA yet
-    assert at.button(key="goto_dna_tab2").label == "1 · DNA ve enzimler →"
+    assert at.button(key="goto_dna_tab2").label == "DNA ve enzimler →"
     at.button(key="goto_dna_tab2").click().run(timeout=T)
     assert current_page(at) == MODULE_DNA
 

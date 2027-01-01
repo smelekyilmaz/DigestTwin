@@ -1,14 +1,22 @@
 [theme]
-# Açık lila tema (arayüz lila, 1. parça). Ek stil: ui/theme.py (tek CSS dosyası; internetten font/ikon yok).
-base = "light"
-primaryColor = "#6d55e8"            # ana renk (lila-mor): seçili menü, birincil düğmeler
-backgroundColor = "#f6f5fc"         # sayfa zemini
-secondaryBackgroundColor = "#ffffff" # kart ve giriş kutusu zemini
-textColor = "#1a1633"               # yazı
-borderColor = "#e4dff5"
+# Koyu tema (arayuz-siyah; ölçü: onaylanan örnek site). Ek stil tek yerde: ui/theme.py (yazı tipi Manrope,
+# ui/assets içinden gömülü; internetten font/ikon yok).
+base = "dark"
+primaryColor = "#c2a5ff"            # vurgu (lila): seçili öğe, birincil düğme
+backgroundColor = "#0b0914"         # sayfa zemini
+secondaryBackgroundColor = "#151221" # giriş kutuları, açılır pencereler
+textColor = "#f4f1ff"               # yazı
+borderColor = "#2e293e"
+linkColor = "#c2a5ff"
+codeBackgroundColor = "#120f1d"
+dataframeBorderColor = "#2a2439"
+dataframeHeaderBackgroundColor = "#171426"
+dataframeHeaderTextColor = "#c6bcdf"
 showWidgetBorder = true
-baseRadius = "0.75rem"
-baseFontSize = 17                   # sergide uzaktan okunur (gövde ≥ 16 px)
+font = "Manrope, sans-serif"        # @font-face: ui/theme.py (ui/assets/Manrope-*.ttf, SIL OFL 1.1)
+baseRadius = "0.625rem"
+buttonRadius = "0.75rem"
+baseFontSize = 16
 
 [client]
 # Deploy düğmesi ve geliştirici menüsü gizlenir (sergi / çevrimdışı kullanım).
