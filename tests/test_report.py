@@ -72,3 +72,16 @@ def test_calibration_status_without_ladder() -> None:
                         calibration_note="Merdiven seçilmedi: kalibrasyon pasif, bp tahmini yapılmaz.")
     page = to_html(collect(analysis_id="k", real=no_ladder))
     assert "Kalibrasyon yapılmadı: Merdiven seçilmedi" in page
+
+
+def test_report_cover_page_yes_no_and_ladder_written_once() -> None:
+    """arayuz-siyah (report only, white page): cover on its own printed page, Evet/Hayır instead of True/False, the
+    ladder name once above the band table, and a figure kept with its heading."""
+    import numpy as np
+
+    from digesttwin.compare.report import _fmt
+
+    assert _fmt(True) == "Evet" and _fmt(False) == "Hayır" and _fmt(np.bool_(True)) == "Evet"
+    page = to_html(collect(analysis_id="t"))
+    assert '<div class="cover-page">' in page and "break-after:page" in page
+    assert "background:#0b0914" not in page and "#0b0914" not in page  # no dark theme in the report

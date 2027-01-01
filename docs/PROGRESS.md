@@ -1375,3 +1375,28 @@ bağlı değil, yeniden koşulmadı. Test kümesi koşuları log'da (exp2 test k
   DNA/enzim kontrolleri. Ortalamalar şerit puanlarından yeniden hesaplandı ve ekibin değerleriyle tuttu.
 - docs/DEMO.md güncel ekrana göre: Sıfırla üst menüde, harita raporda, göç formülü ekranda değil (raporda ve
   Parametreler JSON'da), 5. adım bölüm adları.
+
+## 2027-01-02 — Arayüz siyah: onaylı örnek siteye göre yeni görünüm (dal: arayuz-siyah, main efe1f0a'dan)
+
+- Yalnız arayüz değişti; hesap, model, eşikler, ±%10 tolerans, puanlama, kayıtlı merdiven eşlemeleri, oturum
+  davranışı ve geçersiz kılma kuralları aynı. Düğme ve giriş anahtarları korundu.
+- Tema: koyu (#0b0914, vurgu #c2a5ff), stil tek yerde (`ui/theme.py`), Manrope yazı tipi `ui/assets` içinde (OFL,
+  internetsiz), sabit ve opak üst menü (✓ mantığı aynı), üç sütunlu alt bölüm.
+- Başlangıç: DNA görselli giriş (yavaş salınım, fareyi izler), 5 adım + "Örnek görünüm" ön izlemeleri, altta dönen
+  DNA (canvas; ekran dışında ve "hareketi azalt"ta durur).
+- Sekmeler: her sayfada tek vurgulu sonuç alanı ve ince çizgili sade tablolar. 1: parça boyları + oranlı çubuk, kesim
+  ve parça tabloları, DNA özeti. 2: öneri + puan, puan karnesi, en iyi 5. 3: HTML sanal jel (bantlar mevcut göç
+  modelinin konumlarına kuyudan iner), varsayılan merdiven (jel henüz yoksa). 4: işaretli jel, bant tablosu
+  (merdiven satırları sonda, merdiven bandında eşlenen boy). 5: büyük puan ("100" / "99,2"), beklenen şerit ile
+  fotoğraftan kesilen şerit yan yana; beklenen bantlar mevcut kalibrasyonun tersiyle (bp_at, ikiye bölme) yerleşir,
+  eşleşenler çizgiyle bağlı, eksik/fazla ayrı işaretli.
+- Küçük düzeltmeler: "Hiçbir kural tetiklenmedi" yerine "Bilinen bir neden bulunamadı. DNA'yı ve enzimi kontrol
+  edin." (yalnız gösterim; kural motoru sabiti aynı). Yeni jel fotoğrafında notlar doluysa uyarı + "Notu temizle"
+  (kendiliğinden silinmez). Teknik metinler sadeleşti ("01'de", "Modül 01 sonucu:", "DNA kaynağı (01)").
+- Rapor (beyaz kaldı): ayrı kapak sayfası, bant tablosunda merdiven adı bir kez, Evet/Hayır, başlık ve görsel aynı
+  sayfada.
+- Testler: arayüz testleri yeni ekrana göre güncellendi (tablolar HTML: `tests/nav.py` `screen_table`,
+  `fragment_lengths`, `gel4_counts`); hesap testleri değişmedi. Yeni: not uyarısı testi, rapor kapak/Evet-Hayır testi.
+- Kontrol: 100 / 99,2 / 52,6 / 100 / 81,3; pBAD24 sağ Şerit 2 = 100; VDR Şerit 7 yanlış DNA 0, doğru DNA 99,8;
+  BCO2 Şerit 8 0 / 74,1; GA pBAD24 0,40, pHAPE 0,90. 1366 ve 1920 genişlikte altı sayfada yatay taşma yok; dış
+  istek yok.

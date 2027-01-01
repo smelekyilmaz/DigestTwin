@@ -17,9 +17,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
+import numpy as np
+
 from digesttwin import __version__
 from digesttwin.compare.comparison import STATUS_EXTRA, STATUS_MATCHED, STATUS_MISSING, Outcome
-from digesttwin.compare.expert import LEVEL_LOWER
+from digesttwin.compare.expert import LEVEL_LOWER, NONE_FIRED
 from digesttwin.image.calibration import METHOD_SOUTHERN, SOUTHERN_NOTE
 from digesttwin.compare.fuzzy import SCALE_FORMULA, SCORE_NOTE, set_label
 from digesttwin.gel.virtual_gel import GelResult
@@ -35,6 +37,8 @@ SYNTHETIC_BANNER = "Sentetik örnek, gerçek deney değildir."
 STATUS_CLASS = {STATUS_MATCHED: "st-ok", STATUS_MISSING: "st-missing", STATUS_EXTRA: "st-extra"}  # colour + text
 EXPERT_NOTE = "Olası açıklamalardır; kesin tanı değildir."
 NO_DIFFERENCE = "Belirgin bir fark bulunmadı; açıklama gerekmiyor."
+# shown instead of the rule engine's NONE_FIRED (a difference exists, but no rule explains it); wording only
+NO_KNOWN_CAUSE = "Bilinen bir neden bulunamadı. DNA'yı ve enzimi kontrol edin."
 TECHNICAL = "Teknik ayrıntılar"
 LIMITATIONS = (
     "Kesim simülasyonu: metilasyon, yıldız aktivitesi, kısmi kesim ve tampon uyumu modellenmez.",
@@ -62,13 +66,14 @@ CONFIG_NOTE = ("Ayarlar: config/fitness.yaml, config/gel.yaml, config/image.yaml
 
 
 def expert_message(outcome: Outcome) -> str | None:
-    """Message above the expert explanations: no rule fired and no missing or extra band -> NO_DIFFERENCE."""
+    """Message above the expert explanations: no rule fired and no missing or extra band -> NO_DIFFERENCE; no rule
+    fired although bands differ -> NO_KNOWN_CAUSE (plain wording of the rule engine's NONE_FIRED)."""
     ex, m = outcome.expert, outcome.match
     if ex is None:
         return None
     if not ex.explanations and m is not None and not m.missing and not m.extra:
         return NO_DIFFERENCE
-    return ex.message
+    return NO_KNOWN_CAUSE if ex.message == NONE_FIRED else ex.message
 
 
 LITERATURE_LABEL = "literatür (yayımlanmış makale)"
@@ -114,6 +119,8 @@ class Report:
 def _fmt(value: object) -> str:
     if value is None:
         return "—"
+    if isinstance(value, (bool, np.bool_)):
+        return "Evet" if value else "Hayır"
     if isinstance(value, float):
         return "—" if value != value else f"{value:.4g}"  # NaN -> dash
     return str(value)
@@ -195,9 +202,14 @@ def collect(*, analysis_id: str, created: datetime | None = None, record: Sequen
         else (f"Model maskesi yok (bant tespiti: {real.band_method}).",)),
         image=mask_png if real is not None else None, image_caption="DigestTwin U-Net bant maskesi"))
     band_table = real.table() if real is not None else None
+    ladder_line: tuple[str, ...] = ()
+    if band_table is not None and "Merdiven" in band_table.columns:  # the same name on every row: written once
+        names = [n for n in dict.fromkeys(band_table["Merdiven"]) if n]
+        ladder_line = (f"Merdiven: {', '.join(map(str, names))}",) if names else ()
+        band_table = band_table.drop(columns=["Merdiven"])
     s.append(Section("Bant tablosu", table=None if band_table is None else (
         tuple(band_table.columns), tuple(tuple(r) for r in band_table.itertuples(index=False))),
-        paragraphs=("Bant yok.",) if band_table is not None and band_table.empty else ()))
+        paragraphs=("Bant yok.",) if band_table is not None and band_table.empty else ladder_line))
     cal = real.calibration if real is not None else None
     s.append(Section("Kalibrasyon", (() if real is None else (f"Kalibrasyon yapılmadı: {real.calibration_note}",))
                      if cal is None else (
@@ -355,7 +367,10 @@ _CSS = ("body{font-family:'Segoe UI',Arial,sans-serif;max-width:980px;margin:2em
         ".technical{color:#55627a;font-size:.92em}"
         ".cover{border-bottom:3px solid #4b3bc8;padding-bottom:.6em;margin-bottom:1em}.cover h1{font-size:2.2em;margin:0}"
         ".subtitle{font-size:1.2em;margin:.1em 0 .4em}.authors{font-weight:600}"
-        "@media print{body{margin:0;max-width:none}.hint{display:none}h2,figure,table{break-inside:avoid}}")
+        ".cover-page{margin-bottom:2em}.keep{break-inside:avoid;page-break-inside:avoid}"
+        "@media print{body{margin:0;max-width:none}.hint{display:none}h2,figure,table{break-inside:avoid}"
+        ".cover-page{break-after:page;page-break-after:always;min-height:85vh;display:flex;flex-direction:column;"
+        "justify-content:center}.cover{border-bottom-width:4px}}")
 
 
 URL_RE = re.compile(r"https?://[^\s<>()\"']+[^\s<>()\"'.,;]")
@@ -370,17 +385,20 @@ def to_html(report: Report) -> str:
     e = lambda v: html.escape(_fmt(v))  # noqa: E731
     parts = ["<!DOCTYPE html>", '<html lang="tr"><head><meta charset="utf-8">', "<title>DigestTwin analiz raporu</title>",
              f"<style>{_CSS}</style></head><body>",
-             '<header class="cover"><h1>DigestTwin</h1><p class="subtitle">Analiz raporu</p>',
+             '<div class="cover-page"><header class="cover"><h1>DigestTwin</h1><p class="subtitle">Analiz raporu</p>',
              f'<p class="meta">Tarih: {e(report.created)} · Analiz kimliği {e(report.analysis_id)}</p>',
              f'<p class="authors">{" · ".join(e(a) for a in AUTHORS)}</p></header>',
              '<p class="hint">PDF için tarayıcıda Yazdır → "PDF olarak kaydet" seçin. Dosya internetsiz açılır.</p>']
     if report.synthetic:
         parts.append(f'<p class="synthetic">{e(SYNTHETIC_BANNER)}</p>')
-    parts.append(f'<p class="note">{e(SCORE_NOTE)}</p>')
+    parts.append(f'<p class="note">{e(SCORE_NOTE)}</p></div>')  # end of the cover page (print: a page of its own)
     if report.summary:
         parts.append('<div class="summary"><h2>Özet</h2><table>'
                      + "".join(f"<tr><th>{e(k)}</th><td>{e(v)}</td></tr>" for k, v in report.summary) + "</table></div>")
     for sec in report.sections:
+        keep = sec.image is not None and not sec.empty  # heading, text and figure on the same printed page
+        if keep:
+            parts.append('<div class="keep">')
         parts.append(f"<h2>{e(sec.title)}</h2>" if sec.title != TECHNICAL else f'<h2 class="technical">{e(sec.title)}</h2>')
         if sec.empty:
             parts.append(f'<p class="missing">{MISSING}</p>')
@@ -390,6 +408,8 @@ def to_html(report: Report) -> str:
             data = base64.b64encode(sec.image).decode("ascii")
             parts.append(f'<figure><img alt="{e(sec.image_caption)}" src="data:image/png;base64,{data}">'
                          f"<figcaption>{e(sec.image_caption)}</figcaption></figure>")
+        if keep:
+            parts.append("</div>")
         if sec.table is not None:
             headers, rows = sec.table
             parts.append("<table><tr>" + "".join(f"<th>{e(h)}</th>" for h in headers) + "</tr>")

@@ -42,6 +42,7 @@ from ui.session import (
     invalidate_dna_dependents,
     invalidate_result,
     payload_fingerprint,
+    persist_key,
     remember_widget,
     restore_widget,
     store_result,
@@ -50,6 +51,21 @@ from ui.sidebar import MODULE_COMPARE, MODULE_DNA, MODULE_GA, MODULE_REALGEL, na
 from ui.theme import data_uri
 
 SCREEN_SCORE_NOTE = "Uyum puanı deneyin doğruluk olasılığı değildir."
+NOTES_IMAGE_KEY = "p_cmp_notes_image"  # SHA-256 of the gel photo the notes were written for
+NOTES_STALE = ("Bu notlar önceki jel fotoğrafı için yazılmış olabilir. Rapora girmeden önce kontrol edin; gerekirse "
+               "temizleyin.")
+
+
+def _notes_written(sha: str) -> None:
+    """The user edited the notes: they now belong to the current photo."""
+    st.session_state[NOTES_IMAGE_KEY] = sha
+
+
+def _clear_notes(sha: str) -> None:
+    """'Notu temizle': empty the notes (widget and its persistent copy); nothing is deleted without this click."""
+    st.session_state["cmp_notes"] = ""
+    st.session_state[persist_key("cmp_notes")] = ""
+    st.session_state[NOTES_IMAGE_KEY] = sha
 
 COLORS = {STATUS_MATCHED: "#2ca02c", STATUS_MISSING: "#d62728", STATUS_EXTRA: "#ff7f0e", STATUS_EXCLUDED: "#888888"}
 RGB = {k: tuple(int(v[i:i + 2], 16) for i in (1, 3, 5)) for k, v in COLORS.items()}
@@ -254,6 +270,9 @@ def side_by_side_html(outcome: Outcome, analysis: RealGelAnalysis, lane_index: i
             if ye is not None:
                 exp_marks.append(f'<span class="dt-cb dt-cb-miss" style="top:{top(ye):.1f}px"><s>{band.bp:.0f} · eksik'
                                  "</s></span>")
+        if m.excluded_expected:  # outside the calibrated range: named, not placed
+            sizes = ", ".join(f"{b.bp:.0f}" for b in m.excluded_expected)
+            exp_marks.append(f'<span class="dt-cmp-out">{sizes} bp: kalibrasyon aralığı dışında</span>')
         for band in m.extra:
             obs_marks.append(f'<span class="dt-co dt-co-extra" style="top:{top(band.y):.1f}px"><s>fazla · '
                              f'{band.bp:.0f}</s></span>')
@@ -693,9 +712,18 @@ def render() -> None:
     with report_slot:
         st.subheader("Notlar", anchor=False)
         _widget("cmp_notes", "")
+        sha = analysis.image_sha
+        if st.session_state.get("cmp_notes", "").strip() and NOTES_IMAGE_KEY not in st.session_state:
+            st.session_state[NOTES_IMAGE_KEY] = sha  # notes from before this check: taken as written for this photo
+        stale = bool(st.session_state.get("cmp_notes", "").strip()) and st.session_state.get(NOTES_IMAGE_KEY) != sha
+        if stale:  # a new photo while notes are filled: warn, never delete on its own
+            st.warning(NOTES_STALE)
         notes = st.text_area("Notlar", key="cmp_notes", height=110, placeholder="Rapora eklenecek notlar",
-                             label_visibility="collapsed", help="Raporun 'Notlar' bölümünde aynen görünür.")
+                             label_visibility="collapsed", help="Raporun 'Notlar' bölümünde aynen görünür.",
+                             on_change=_notes_written, args=(sha,))
         remember_widget(st.session_state, "cmp_notes", notes)
+        if stale:
+            st.button("Notu temizle", key="cmp_notes_clear", on_click=_clear_notes, args=(sha,))
 
     # the Module 01 result is reported even when the GA recommendation is the expected source
     digest = next((v["digest"] for v in sources.values() if "digest" in v), None)

@@ -648,7 +648,7 @@ def _metric_rows(ev) -> None:
         bf = ev.band_free
         st.caption(f"Şeritten bağımsız bant ölçütü (şerit eşleşmesi hesaba girmez): precision {fmt(bf.precision)}, "
                    f"recall {fmt(bf.recall)}, F1 {fmt(bf.f1)} (TP {bf.tp}, FP {bf.fp}, FN {bf.fn}).")
-    st.caption(f"Veri etiketi: **{ev.data_label}**, tolerans ±{ev.tolerance_px:g} px, Macar algoritmasıyla eşleme. "
+    st.caption(f"Veri: **{ev.data_label}**, tolerans ±{ev.tolerance_px:g} px, Macar algoritmasıyla eşleme. "
                "Sentetik ve gerçek görüntü sonuçları ayrı raporlanır; sentetik başarı gerçek jel başarısı değildir.")
 
 

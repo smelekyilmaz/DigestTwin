@@ -285,6 +285,7 @@ table.dt-t tr:hover td {{ background: #ffffff05; }}
 .dt-cb s {{ right: calc(100% + 8px); }}
 .dt-co s {{ left: calc(100% + 6px); }}
 .dt-cb-miss s {{ color: #ff9b9b; }}
+.dt-cmp-out {{ position: absolute; left: 8px; right: 8px; bottom: 10px; font-size: 12px; color: {SOFT}; }}
 .dt-co-extra s {{ color: #ffbe5c; }}
 
 /* footer: three columns and the bottom line, full width */

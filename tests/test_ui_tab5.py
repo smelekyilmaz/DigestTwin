@@ -105,3 +105,22 @@ def test_dna_source_is_fixed_unknown_and_still_part_of_the_fingerprint() -> None
     src = {"fp": "x"}
     fps = {comparison_fingerprint({"dna_source_value": value}, src, 1, 10.0) for value in ("bilinmiyor", "okaryotik")}
     assert len(fps) == 2
+
+
+def test_new_photo_with_filled_notes_warns_and_clears_only_on_click() -> None:
+    """arayuz-siyah: a new gel photo while the notes are filled shows a warning and a "Notu temizle" button; the
+    notes are never deleted on their own."""
+    from ui.tab5 import NOTES_STALE
+
+    at = _full_flow()
+    at.text_area(key="cmp_notes").input("Şerit 2 soluk").run(timeout=T)
+    assert NOTES_STALE not in _text(at) and "cmp_notes_clear" not in {b.key for b in at.button}
+    at = _goto(at, 3)
+    make_synthetic(at, seed=2)  # another photo
+    at = _goto(at, 4)
+    assert not at.exception, [e.value for e in at.exception]
+    assert NOTES_STALE in _text(at)
+    assert at.text_area(key="cmp_notes").value == "Şerit 2 soluk"  # kept
+    at.button(key="cmp_notes_clear").click().run(timeout=T)
+    assert at.text_area(key="cmp_notes").value == ""
+    assert NOTES_STALE not in _text(at) and "cmp_notes_clear" not in {b.key for b in at.button}

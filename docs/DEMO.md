@@ -42,7 +42,7 @@ Başlangıç sayfasında **Yeni deney başlat →**.
 
 ## 5 · Karşılaştırma
 
-7. Beklenen kaynak: **Modül 01 sonucu: HindIII + VspI**; gözlenen şerit **Şerit 2** → **2 eşleşen, 0 eksik, 0 fazla,
+7. Beklenen kaynak: **HindIII + VspI**; gözlenen şerit **Şerit 2** → **2 eşleşen, 0 eksik, 0 fazla,
    uyum puanı 100,0**. Eşleştirme tablosunu, **Puan ayrıntıları ve puan nasıl hesaplandı?** bölümünü (bulanık
    mantık) ve **Olası nedenler** bölümünü (uzman sistem) gösterin.
 8. İsteğe bağlı **Notlar** kutusuna bir not yazın; **Raporu indir (PDF)** (Microsoft Edge gerekir) veya

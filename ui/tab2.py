@@ -351,7 +351,7 @@ def render() -> None:
     record = st.session_state.get(DNA_RECORD)
     circular = bool(st.session_state.get(DNA_CIRCULAR, False))
     if record is None:
-        st.info("Önce 01'de DNA yükleyin. Bu modül 01'deki DNA'yı ve topolojiyi kullanır.")
+        st.info("Önce DNA ve enzimler sayfasında bir DNA girin; enzim kombinasyonu o DNA ve yapısıyla aranır.")
         nav_button(MODULE_DNA, "goto_dna_tab2", primary=True)
         return
 

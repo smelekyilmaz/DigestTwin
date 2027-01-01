@@ -36,7 +36,7 @@ def _text(at: AppTest) -> str:
 def test_without_dna_asks_for_module_01() -> None:
     at = _goto(AppTest.from_file(APP).run(timeout=60), 1)
     assert not at.exception
-    assert "Önce 01'de DNA yükleyin" in _text(at)
+    assert "Önce DNA ve enzimler sayfasında bir DNA girin" in _text(at)  # arayuz-siyah: page name, not "01"
 
 
 def test_optimisation_end_to_end_and_setting_change_removes_result() -> None:
