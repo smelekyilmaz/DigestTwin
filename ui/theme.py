@@ -332,3 +332,174 @@ def apply_theme() -> None:
     st.html(css())
     st.html(PAGE_LANGUAGE, unsafe_allow_javascript=True)
 
+
+# --- start page (Başlangıç): hero with the DNA picture, the five steps with a preview, the turning DNA ------------
+
+HOME_JS = """<span class="dt-lang"></span><script>
+(function () {
+  var W = window;
+  if (W.__dtHome) W.__dtHome.stop();
+  var still = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var frame = 0, tries = 0, active = -1, offs = [];
+  function on(t, ev, fn, opt) { t.addEventListener(ev, fn, opt); offs.push(function () { t.removeEventListener(ev, fn, opt); }); }
+  function steps() { return Array.prototype.slice.call(document.querySelectorAll('[class*="st-key-dt_step_"]')); }
+  function show(i) {
+    if (i === active) return;
+    var pv = document.querySelectorAll('.dt-pv');
+    if (!pv.length) return;
+    active = i;
+    steps().forEach(function (e, j) { e.classList.toggle('dt-hot', i === j); });
+    Array.prototype.forEach.call(pv, function (e, j) { e.classList.toggle('dt-pv-on', i === j); });
+  }
+  function nearest() {
+    var list = steps(); if (!list.length) return;
+    var best = 0, d = 1e9;
+    list.forEach(function (el, j) { var r = el.getBoundingClientRect(); var x = Math.abs(r.top + r.height / 2 - innerHeight * .54); if (x < d) { d = x; best = j; } });
+    show(best);
+  }
+  function dna(c) {
+    var g = c.getContext('2d'), s = 42, r = function () { return (s = s * 16807 % 2147483647) / 2147483647; };
+    var pt = [], co = ['#9461ff', '#497aff', '#e2bcff'], t = .5, m = 0, mm = 0, la = 0;
+    for (var n = 0; n < 5200; n++) pt.push([r(), r(), r(), r(), r()]);
+    on(c.parentNode, 'pointermove', function (e) { m = e.clientX / innerWidth - .5; });
+    function q(x, b, e) { b = b || 0; e = e || 0; var f = x / 98 + t + mm * .7 + b; return [x, Math.cos(f) * (151 + e) + Math.sin(x / 170) * 32, .65 + Math.sin(f) * .32]; }
+    function draw() {
+      W.__dtDraws = (W.__dtDraws || 0) + 1;  // drawing counter (checked in the offline browser test)
+      var w = c.clientWidth, h = c.clientHeight, k = Math.min(W.devicePixelRatio || 1, 1.5);
+      if (!w || !h) return;
+      if (c.width !== ~~(w * k) || c.height !== ~~(h * k)) { c.width = ~~(w * k); c.height = ~~(h * k); }
+      g.setTransform(k, 0, 0, k, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
+      g.globalCompositeOperation = 'lighter';
+      var z = Math.min(w / 1370, h / 640); g.translate(w * .76, h * .5); g.scale(z, z); g.rotate(-.87 + mm * .1);
+      for (var j = 0; j < 2; j++) {
+        g.strokeStyle = co[j]; g.beginPath();
+        for (var i = -800; i < 800; i += 6) { var p = q(i, j * Math.PI); g.lineTo(p[0], p[1]); }
+        [[34, .06], [20, .09], [9, .16], [2, .7]].forEach(function (a) { g.lineWidth = a[0]; g.globalAlpha = a[1]; g.stroke(); });
+      }
+      for (var i2 = -720; i2 < 720; i2 += 19) {
+        var A = q(i2), B = q(i2, Math.PI), l = g.createLinearGradient(A[0], A[1], B[0], B[1]);
+        l.addColorStop(0, co[0]); l.addColorStop(1, co[1]); g.strokeStyle = l; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]);
+        g.lineWidth = 5; g.globalAlpha = .16; g.stroke(); g.lineWidth = 1.2; g.globalAlpha = .75; g.stroke();
+      }
+      pt.forEach(function (P) {
+        var j = +(P[4] > .5), Q = q(P[0] * 1380 - 690, j * Math.PI + (P[1] - .5) * .25, (P[2] - .5) * 36), S = (.6 + P[3] * P[3] * 2.3) * Q[2];
+        g.globalAlpha = Math.max(.1, Q[2] * .9); g.fillStyle = co[P[1] > .76 ? 2 : j]; g.fillRect(Q[0] - S, Q[1] - S, S * 2, S * 2);
+      });
+    }
+    var visible = false;
+    function loop(now) {
+      frame = 0;
+      if (!document.body.contains(c)) { stop(); return; }
+      if (!visible) { la = 0; return; }  // off screen: the loop stops; the observer restarts it
+      frame = requestAnimationFrame(loop);
+      if (la && now - la < 33) return;  // about 30 frames per second is enough
+      var dt = la ? Math.min(now - la, 80) : 0; la = now || 1; t += dt * .00028; mm += (m - mm) * .06; draw();
+    }
+    if (still) { draw(); return; }  // reduced motion: one still picture
+    var io = new IntersectionObserver(function (es) {
+      visible = es[es.length - 1].isIntersecting;
+      if (visible && !frame) frame = requestAnimationFrame(loop);
+    });
+    io.observe(c);
+    offs.push(function () { io.disconnect(); });
+  }
+  function stop() { cancelAnimationFrame(frame); offs.forEach(function (f) { f(); }); offs = []; }
+  function init() {
+    var c = document.querySelector('.dt-closing-canvas'), hero = document.querySelector('.st-key-dt_hero');
+    if (!c || !hero || !document.querySelector('.dt-pv')) { if (tries++ < 40) setTimeout(init, 250); return; }
+    steps().forEach(function (el, j) { on(el, 'mouseenter', function () { show(j); }); on(el, 'focusin', function () { show(j); }); });
+    on(document, 'scroll', nearest, {capture: true, passive: true});
+    var how = document.querySelector('.dt-howto');
+    if (how) on(how, 'click', function () { document.querySelector('.st-key-dt_story').scrollIntoView({behavior: still ? 'instant' : 'smooth'}); });
+    if (!still) on(W, 'pointermove', function (e) {
+      hero.style.setProperty('--mx', (e.clientX / innerWidth - .5) * -26 + 'px');
+      hero.style.setProperty('--my', (e.clientY / innerHeight - .5) * -16 + 'px');
+    }, {passive: true});
+    show(0);
+    dna(c);
+  }
+  W.__dtHome = {stop: stop};
+  init();
+})();
+</script>"""
+
+
+@lru_cache(maxsize=1)
+def home_css() -> str:
+    hero = data_uri("image/webp", (ASSETS / "dna_hero.webp").read_bytes())
+    full = ("width: 100vw !important; max-width: none !important; margin-left: calc(50% - 50vw); "
+            "padding-inline: max(32px, calc(50vw - 653px)) !important;")
+    return f"""<style>
+.st-key-dt_hero {{
+    {full} position: relative; overflow: hidden; isolation: isolate; background: {HERO_BG};
+    min-height: clamp(590px, 72vh, 840px); justify-content: center; padding-block: 60px !important;
+    margin-top: -1rem;
+}}
+.st-key-dt_hero::before, .st-key-dt_hero::after {{ content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }}
+.st-key-dt_hero::before {{
+    inset: -3%; background: url({hero}) right center / auto 100% no-repeat;
+    animation: dt-sway 16s ease-in-out infinite alternate; translate: var(--mx, 0) var(--my, 0);
+    transition: translate .7s ease-out;
+}}
+.st-key-dt_hero::after {{
+    background: linear-gradient(90deg, {HERO_BG} 5%, {HERO_BG} 34%, #100d20ce 43%, transparent 71%),
+                linear-gradient(0deg, {HERO_BG}, transparent 17%);
+}}
+@keyframes dt-sway {{ from {{ transform: scale(1) rotate(-.6deg); }} to {{ transform: scale(1.045) rotate(.9deg); }} }}
+.dt-hero-text h1 {{ font-size: clamp(44px, 4.65vw, 80px); letter-spacing: -.054em; line-height: 1.12; margin: 21px 0 24px;
+                    padding: 0; font-weight: 700; color: {TEXT}; }}
+.dt-hero-text h1 em {{ font-style: normal; color: {ACCENT}; display: block; }}
+.dt-hero-text p {{ color: {MUTED}; font-size: 19px; max-width: 510px; line-height: 1.65; margin: 0 0 14px; }}
+.st-key-dt_hero_btns button[kind="primary"] {{ padding: 16px 24px; font-size: 16px; }}
+.dt-howto {{ background: none; color: #fff; border: 0; padding: 15px 24px; font: inherit; font-weight: 700; font-size: 16px;
+             cursor: pointer; }}
+.dt-howto:hover {{ color: {ACCENT}; }}
+.st-key-dt_story {{ padding: 105px 0 100px; }}
+.dt-h2 {{ font-size: clamp(42px, 4.1vw, 65px); letter-spacing: -.045em; line-height: 1.15; margin: 16px 0 44px; padding: 0;
+          font-weight: 700; color: {TEXT}; }}
+[class*="st-key-dt_step_"] {{ padding: 34px 20px 36px 30px; border-left: 2px solid #352d47; transition: .3s; gap: 0 !important; }}
+[class*="st-key-dt_step_"] b {{ font-size: 27px; letter-spacing: -1px; color: {TEXT}; }}
+[class*="st-key-dt_step_"] small {{ color: {ACCENT}; font-size: 14px; margin-right: 14px; font-weight: 700; }}
+[class*="st-key-dt_step_"] p {{ margin: 10px 0; color: {MUTED}; font-size: 17px; }}
+[class*="st-key-dt_step_"] button[kind="tertiary"] p {{ font-size: 15px; font-weight: 700; color: {ACCENT}; }}
+[class*="st-key-dt_step_"].dt-hot {{ border-color: {ACCENT}; background: linear-gradient(90deg, #9970ff16, transparent); }}
+[class*="st-key-dt_step_"].dt-hot b {{ color: {ACCENT}; }}
+[data-testid="stColumn"]:has(.dt-display) {{ position: sticky; top: calc(50vh - 220px); align-self: flex-start; }}
+.dt-display {{
+    padding: 28px; border-radius: 24px; box-shadow: 0 30px 90px #0003; border: 1px solid {PANEL_BORDER};
+    background: radial-gradient(ellipse at 85% 5%, #261c40, transparent 72%), {PANEL};
+}}
+.dt-pv {{ display: none; }}
+.dt-pv.dt-pv-on {{ display: block; animation: dt-appear .32s ease-out; }}
+@keyframes dt-appear {{ from {{ opacity: .3; transform: translateY(8px); }} }}
+.dt-pv-line {{ display: flex; justify-content: space-between; align-items: center; gap: 15px; color: {MUTED};
+               margin-bottom: 18px; font-size: 14px; }}
+.dt-pv-line b {{ color: #fff; font-size: 18px; }}
+.dt-pv-body {{ height: 410px; display: grid; align-content: center; overflow: hidden; padding: 0 18px; }}
+.dt-pv-body .dt-big {{ font-size: 40px; }}
+.dt-pv-gel {{ position: relative; height: 380px; background: #05060d; border-radius: 12px; overflow: hidden; }}
+.dt-pv-ln {{ position: absolute; top: 0; width: 90px; text-align: center; color: {MUTED}; font-size: 13px; }}
+.dt-pv-ln::before {{ content: ""; display: block; margin: 30px 0 0; height: 8px; border-radius: 2px; background: #39405a; }}
+.dt-pv-ln em {{ position: absolute; top: 6px; left: -30px; right: -30px; font-style: normal; }}
+.dt-pv-bd {{ position: absolute; left: 0; width: 90px; height: 5px; border-radius: 2px; background: #eaf0ff;
+             box-shadow: 0 0 14px #9f8bff; }}
+.dt-pv-bd s {{ position: absolute; left: 98px; top: -9px; text-decoration: none; font-size: 13px; color: {TEXT}; white-space: nowrap; }}
+.dt-pv-sim {{ position: absolute; right: 14px; bottom: 10px; color: #ffbe5c; font-weight: 700; font-size: 13px; }}
+.dt-pv-box {{ position: absolute; top: 28px; bottom: 16px; width: 56px; border: 1.5px solid #5a7bd8; border-radius: 3px; }}
+.dt-pv-box.dt-lad {{ border-color: #e8c15a; }}
+.dt-pv-box i {{ position: absolute; left: 6px; right: 6px; height: 5px; border-radius: 2px; background: #d9e4ff; outline: 1.5px solid #4fd8e8; }}
+.dt-sc {{ font-size: clamp(90px, 9vw, 150px); font-weight: 700; letter-spacing: -.06em; line-height: .95; color: {BIG}; }}
+.dt-ct {{ display: flex; gap: 30px; margin-top: 18px; color: {MUTED}; }}
+.dt-ct b {{ display: block; font-size: 30px; color: {TEXT}; }}
+.st-key-dt_closing {{ {full} position: relative; overflow: hidden; padding-block: 104px !important; }}
+.st-key-dt_closing [data-testid="stElementContainer"]:has(.dt-closing-canvas) {{ position: absolute !important; inset: 0; margin: 0; }}
+.dt-closing-canvas {{ position: absolute; inset: 0; width: 100%; height: 100%; opacity: .62; display: block; }}
+.st-key-dt_closing .dt-h2 {{ margin-bottom: 30px; }}
+.st-key-dt_closing [data-testid="stElementContainer"] {{ position: relative; }}
+@media (max-width: 1000px) {{
+    .st-key-dt_hero::before {{ background-size: cover; opacity: .5; }}
+    [data-testid="stColumn"]:has(.dt-display) {{ display: none; }}
+    .dt-closing-canvas {{ opacity: .25; }}
+}}
+@media (prefers-reduced-motion: reduce) {{ .st-key-dt_hero::before {{ translate: none; animation: none; }} }}
+</style>"""

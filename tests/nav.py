@@ -132,3 +132,28 @@ def make_synthetic(at: AppTest, seed: int = 1, preset: str = "orta", rotation: f
     gel = generate(settings, lanes, dna=record.name if (lanes and record) else "", enzymes=enzymes)
     set_image(state, gel.png, gel.name, gel.label, "sentetik üretici")
     return at.run(timeout=60)
+
+
+# --- screen tables (arayuz-siyah) ------------------------------------------------------------------------------
+# The result tables are plain HTML tables now (<table class="dt-t" data-t="name">), not st.dataframe; these helpers
+# read them back as text.
+
+def html_text(at: AppTest) -> str:
+    """All st.html bodies of the current screen, joined."""
+    return " ".join(str(h.proto.body) for h in at.get("html"))
+
+
+def screen_table(at: AppTest, name: str) -> list[list[str]] | None:
+    """Rows (cell texts, header excluded) of the screen table ``name``; None when it is not on screen."""
+    import html as _html
+    import re
+
+    m = re.search(rf'<table class="dt-t" data-t="{re.escape(name)}">(.*?)</table>', html_text(at), re.S)
+    if m is None:
+        return None
+    rows = []
+    for tr in re.findall(r"<tr>(.*?)</tr>", m.group(1), re.S):
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)
+        if cells:
+            rows.append([_html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in cells])
+    return rows

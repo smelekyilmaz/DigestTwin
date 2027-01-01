@@ -7,7 +7,7 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 from tests.nav import current_page, enter_demo, goto, make_synthetic, open_module_01
-from ui.home import HERO_TITLE, NOTE
+from ui.home import HERO_LINES, HERO_TITLE, NOTE, PREVIEW_LABEL, STEPS
 from ui.sidebar import MENU_LABELS, STEP_HEADINGS, MODULE_DNA, MODULE_GA, MODULE_GEL, MODULE_HOME, MODULES, PAGES
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
@@ -58,7 +58,13 @@ def test_selected_menu_button_is_primary() -> None:
 def test_start_page_texts_and_start_button() -> None:
     at = AppTest.from_file(APP).run(timeout=T)
     html = _html(at)
-    assert HERO_TITLE == "Deneyini planla, sonucu tahmin et, gerçek jelle doğrula" and HERO_TITLE in html
+    # arayuz-siyah: the title is drawn on three lines (as in the example site), so its lines are checked
+    assert HERO_TITLE == "Deneyini planla, sonucu tahmin et, gerçek jelle doğrula"
+    assert " ".join(HERO_LINES).rstrip(".") == HERO_TITLE and all(line in html for line in HERO_LINES)
+    assert all(title in html for title, _ in STEPS)
+    # every step preview is labelled as an example view (its numbers are not this session's results)
+    assert html.count(PREVIEW_LABEL) == len(STEPS) == 5
+    assert {f"home_step_{i}" for i in range(1, 6)} | {"home_start_end"} <= {b.key for b in at.button}
     assert NOTE == "Eğitim ve araştırma amaçlıdır; laboratuvar doğrulamasının yerini almaz." and NOTE in html
     at.button(key="home_start").click().run(timeout=T)
     assert not at.exception
